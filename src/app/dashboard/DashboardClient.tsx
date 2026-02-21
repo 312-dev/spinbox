@@ -22,7 +22,7 @@ import { m, AnimatePresence } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import PlaylistCard from '@/components/PlaylistCard';
 import type { PlaylistData } from '@/components/PlaylistCard';
-import ActivityFeed from '@/components/ActivityFeed';
+import ActivitySnippet from '@/components/ActivitySnippet';
 import GlassDrawer from '@/components/ui/glass-drawer';
 import {
   Dialog,
@@ -474,7 +474,7 @@ export default function DashboardClient({
 
       {/* Greeting */}
       <m.header
-        className="relative z-1 px-5 pt-10 pb-2"
+        className="relative z-1 px-5 pt-10 pb-4"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...springs.gentle, delay: 0.05 }}
@@ -485,13 +485,10 @@ export default function DashboardClient({
         </h1>
       </m.header>
 
-      {/* Activity feed — cross-circle, above circle switcher */}
-      <ActivityFeed />
-
       {/* Circle switcher — centered at top, Life360 style */}
       {circles.length > 0 && (
         <m.div
-          className="relative z-1 pt-2 pb-2 flex justify-center"
+          className="relative z-1 pt-1 pb-3 flex justify-center"
           data-tour="circle-switcher"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -505,10 +502,13 @@ export default function DashboardClient({
         </m.div>
       )}
 
+      {/* Activity snippet — list-style, below circle switcher */}
+      <ActivitySnippet />
+
       {/* Playlist sections — horizontal carousels */}
       {playlists.length === 0 ? (
         <m.div
-          className="relative z-1 px-4 pt-2 pb-6"
+          className="relative z-1 px-4 pt-4 pb-6"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...springs.gentle, delay: 0.15 }}

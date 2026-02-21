@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { LazyMotion, domAnimation } from 'motion/react';
-import TopNav from './BottomNav';
+import BottomNav from './BottomNav';
 import TooltipProvider from './TooltipProvider';
 import PageTransition from './PageTransition';
 import { TransitionDirectionProvider } from '@/lib/TransitionContext';
@@ -10,33 +10,25 @@ import UnreadActivityProvider from './UnreadActivityProvider';
 
 const AUTHENTICATED_PREFIXES = ['/dashboard', '/activity', '/profile', '/playlist', '/circle'];
 
-interface LayoutShellProps {
-  children: React.ReactNode;
-  user?: {
-    displayName: string;
-    avatarUrl: string | null;
-  };
-}
-
-export default function LayoutShell({ children, user }: Readonly<LayoutShellProps>) {
+export default function LayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  const showNav = AUTHENTICATED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const showBottomNav = AUTHENTICATED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   return (
     <LazyMotion features={domAnimation}>
       <TransitionDirectionProvider>
         <UnreadActivityProvider>
-          <div className={showNav ? 'pt-14' : ''}>
-            {showNav ? (
-              <div className="max-w-2xl sm:max-w-4xl mx-auto w-full">
+          <div className={showBottomNav ? 'pb-20 sm:pb-0 sm:pt-20' : ''}>
+            {showBottomNav ? (
+              <div className="max-w-4xl mx-auto w-full">
                 <PageTransition>{children}</PageTransition>
               </div>
             ) : (
               children
             )}
           </div>
-          <TopNav user={user} />
+          <BottomNav />
           <TooltipProvider />
         </UnreadActivityProvider>
       </TransitionDirectionProvider>

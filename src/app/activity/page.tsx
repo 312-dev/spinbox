@@ -1,5 +1,7 @@
-import { redirect } from 'next/navigation';
+import { requireVerifiedEmail } from '@/lib/auth';
+import ActivityClient from './ActivityClient';
 
-export default function ActivityPage() {
-  redirect('/dashboard');
+export default async function ActivityPage() {
+  await requireVerifiedEmail();
+  return <ActivityClient />;
 }
