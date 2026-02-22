@@ -102,6 +102,16 @@ export const SORT_MODE_DESCRIPTIONS: Record<SortMode, string> = {
   round_robin: 'Alternates between contributors so everyone gets equal play time.',
 };
 
+/** Linear-time email validation without regex (avoids ReDoS) */
+export function isValidEmail(email: string): boolean {
+  if (!email || typeof email !== 'string') return false;
+  const at = email.indexOf('@');
+  if (at < 1 || at !== email.lastIndexOf('@')) return false;
+  const domain = email.slice(at + 1);
+  const dot = domain.lastIndexOf('.');
+  return dot > 0 && dot < domain.length - 1 && !/\s/.test(email);
+}
+
 export function formatRelativeTime(date: Date): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();

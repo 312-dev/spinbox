@@ -5,13 +5,13 @@ import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { sendEmail } from '@/lib/email';
+import { isValidEmail } from '@/lib/utils';
 
 export async function POST(request: Request) {
   const user = await requireAuth();
   const { email } = await request.json();
 
-  // eslint-disable-next-line sonarjs/slow-regex -- linear-time: no nested quantifiers
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isValidEmail(email)) {
     return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
   }
 

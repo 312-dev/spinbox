@@ -6,9 +6,8 @@ import { playlists, playlistMembers, emailInvites } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { sendEmail } from '@/lib/email';
+import { isValidEmail } from '@/lib/utils';
 
-// eslint-disable-next-line sonarjs/slow-regex -- linear-time: no nested quantifiers
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export async function POST(
@@ -25,7 +24,7 @@ export async function POST(
   const body = await request.json();
   const email = (body.email as string)?.trim().toLowerCase();
 
-  if (!email || !EMAIL_RE.test(email)) {
+  if (!isValidEmail(email)) {
     return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
   }
 

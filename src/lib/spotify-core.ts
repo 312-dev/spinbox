@@ -306,7 +306,11 @@ export async function spotifyFetch(
 
   trackCircleApiCall(circleId);
   const start = Date.now();
-  const res = await fetch(`${SPOTIFY_API}${path}`, {
+  const url = new URL(`${SPOTIFY_API}${path}`);
+  if (url.origin !== 'https://api.spotify.com') {
+    throw new Error(`[Spotify] URL origin mismatch: ${sanitizeForLog(url.origin)}`);
+  }
+  const res = await fetch(url, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
