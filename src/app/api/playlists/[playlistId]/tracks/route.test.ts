@@ -46,6 +46,14 @@ vi.mock('@/lib/spotify', () => ({
       this.retryAfterSeconds = retryAfterSeconds;
     }
   },
+  AppInvalidError: class AppInvalidError extends Error {
+    circleId: string;
+    constructor(circleId: string, message?: string) {
+      super(message);
+      this.name = 'AppInvalidError';
+      this.circleId = circleId;
+    }
+  },
 }));
 
 vi.mock('@/lib/rate-limit', () => ({

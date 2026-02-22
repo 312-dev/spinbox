@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 
 interface AlbumArtProps {
   src: string | null | undefined;
@@ -30,11 +31,8 @@ export default function AlbumArt({
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      className={`${className} object-cover shrink-0`}
-      onError={() => setFailed(true)}
-    />
+    <div className={`${className} relative shrink-0 overflow-hidden`}>
+      <Image src={src} alt={alt} fill className="object-cover" onError={() => setFailed(true)} />
+    </div>
   );
 }

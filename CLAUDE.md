@@ -117,6 +117,7 @@ Schema exports use generic camelCase naming: `playlists`, `playlistMembers`, `pl
 - **Dark-only theme** — shadcn CSS vars mapped directly in `:root` (no `.dark` class toggle)
 - **Color palette**: "Arctic Aurora" — `--brand: #38BDF8` (sky blue primary), `--brand-hover: #7DD3FC`, `--accent-green: #4ADE80` (aurora green accent). Tailwind classes: `text-brand`, `bg-brand`, etc. Gradient start: `#081420` (deep navy)
 - **Design tokens**: glassmorphism (`glass` class), gradients (`gradient-bg`, `gradient-bg-radial`), `input-glass`, `btn-pill btn-pill-primary/secondary`
+- **Letter-spacing rule**: `tracking-tight` is **logo-only** (the "Swapify" wordmark). All other text uses default tracking or wider (`tracking-wider`, `tracking-widest` for uppercase labels/codes).
 
 ## Spotify Dev Mode (`SPOTIFY_DEV_MODE`)
 
@@ -129,10 +130,55 @@ Set `SPOTIFY_DEV_MODE=true` for Spotify apps in development mode (max 5 users). 
 
 Config lives in `src/lib/spotify-config.ts`. All values are getters that read `process.env.SPOTIFY_DEV_MODE` at call time.
 
+## Spotify Rate Limiting
+
+Spotify enforces rate limits with escalating `Retry-After` penalties. **Violations compound** — each request made during a cooldown increases the penalty duration. The app must respect the full `Retry-After` value from Spotify headers, never cap or ignore it.
+
+### Architecture
+
+- **`spotifyFetch()`** in [src/lib/spotify.ts](src/lib/spotify.ts) is the single gateway for all Spotify API calls. It checks `isRateLimited()` and throws `SpotifyRateLimitError` immediately if in cooldown — no request is made.
+- **Rate limit state is persisted** to `data/spotify-rate-limit.json` so it survives server restarts and HMR. Without this, a dev server restart would lose the cooldown and re-violate.
+- **`isRateLimited()`** / **`rateLimitRemainingMs()`** — check current status. **`clearRateLimit()`** — manual override.
+- **`GET/DELETE /api/spotify/rate-limit`** — check status or manually clear the cooldown.
+
+### Required Pattern for API Routes That Call Spotify
+
+Any API route that calls Spotify functions **must** follow this pattern:
+
+1. **Check `isRateLimited()` early** — before doing DB work that would be wasted
+2. **Return a graceful default** for read operations (don't return 429 if you can serve from DB)
+3. **Return 429 with `rateLimited: true`** for mutations that genuinely require Spotify
+
+```typescript
+import { isRateLimited, SpotifyRateLimitError, TokenInvalidError } from '@/lib/spotify';
+
+// For READ routes — degrade gracefully:
+if (isRateLimited()) {
+  return NextResponse.json({ isFollowing: true }); // safe default
+}
+
+// For MUTATION routes — fail fast with clear error:
+if (isRateLimited()) {
+  return NextResponse.json(
+    { error: 'Spotify rate-limited — please try again later', rateLimited: true },
+    { status: 429 }
+  );
+}
+```
+
+### Rules
+
+- **NEVER cap `Retry-After`** — store and respect the full value from Spotify
+- **NEVER retry on 429** — throw immediately, let callers handle gracefully
+- **NEVER make a Spotify request when `isRateLimited()` is true** — `spotifyFetch` enforces this, but routes should check early to avoid wasted DB work
+- **Polling (`src/lib/polling.ts`) skips entire cycles** when rate-limited
+- Only retry on **401** (token refresh), with max 1 retry
+
 ## Security
 
 - **Rate limiting**: In-memory token-bucket with profiles (api, search, mutation, invite, public) — all dev-mode-aware
 - **Spotify API budget**: Rolling 30s window call tracker prevents hitting Spotify's per-app rate limit
+- **Spotify rate limit compliance**: Full `Retry-After` respect, persisted to disk, fail-fast on cooldown (see above)
 - **Token encryption**: AES-256-GCM, backward-compatible with plaintext (no-op if key unset)
 - **Security headers**: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy
 - **Session**: iron-session, `sameSite: 'lax'`, `httpOnly: true`, `secure` in production

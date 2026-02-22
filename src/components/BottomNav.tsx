@@ -3,12 +3,21 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ListMusic, LogOut } from 'lucide-react';
-import { motion } from 'motion/react';
+import { Home, ListMusic, LogOut } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { useState, useRef, useEffect } from 'react';
 import { useUnreadActivity } from '@/components/UnreadActivityProvider';
+import { useUnplayedCount } from '@/components/UnplayedCountProvider';
 import { springs } from '@/lib/motion';
 
-const AUTHENTICATED_PREFIXES = ['/dashboard', '/activity', '/profile', '/playlist', '/circle'];
+const AUTHENTICATED_PREFIXES = [
+  '/dashboard',
+  '/swaplists',
+  '/activity',
+  '/profile',
+  '/playlist',
+  '/circle',
+];
 
 function ActivityIcon({ className }: { className?: string }) {
   return (
@@ -48,21 +57,116 @@ function ProfileIcon({ className }: { className?: string }) {
 }
 
 const tabs = [
-  { label: 'Swaplists', href: '/dashboard', icon: ListMusic },
+  { label: 'Home', href: '/dashboard', icon: Home },
+  { label: 'Swaplists', href: '/swaplists', icon: ListMusic },
   { label: 'Activity', href: '/activity', icon: ActivityIcon },
   { label: 'Profile', href: '/profile', icon: ProfileIcon },
 ] as const;
 
 function getActiveTab(pathname: string): string {
+  if (pathname === '/swaplists' || pathname.startsWith('/swaplists/')) return '/swaplists';
   if (pathname === '/activity') return '/activity';
   if (pathname === '/profile' || pathname.startsWith('/profile/')) return '/profile';
-  // Everything else on authenticated paths defaults to "Swaplists"
   return '/dashboard';
+}
+
+/* ── Looping animated wordmark for nav bar ── */
+
+const NAV_LETTERS = ['S', 'w', 'a', 'p', 'i', 'f', 'y'];
+const NAV_LAST_IDX = NAV_LETTERS.length - 1;
+const NAV_STAGGER_IN = 0.13;
+const NAV_DROP_DURATION = 0.6;
+const NAV_HOLD_MS = 3000;
+const NAV_STAGGER_OUT = 0.1;
+const NAV_FALL_DURATION = 0.5;
+const NAV_PAUSE_MS = 1200; // pause between cycles
+
+function AnimatedNavLogo() {
+  const [phase, setPhase] = useState<'drop' | 'hold' | 'fall' | 'pause'>('drop');
+  const [cycle, setCycle] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    if (phase === 'drop') {
+      const ms = (NAV_DROP_DURATION + NAV_LAST_IDX * NAV_STAGGER_IN) * 1000;
+      const t = setTimeout(() => setPhase('hold'), ms);
+      return () => clearTimeout(t);
+    }
+    if (phase === 'hold') {
+      const t = setTimeout(() => setPhase('fall'), NAV_HOLD_MS);
+      return () => clearTimeout(t);
+    }
+    if (phase === 'fall') {
+      const ms = (NAV_FALL_DURATION + NAV_LAST_IDX * NAV_STAGGER_OUT) * 1000 + 300;
+      const t = setTimeout(() => setPhase('pause'), ms);
+      return () => clearTimeout(t);
+    }
+    if (phase === 'pause') {
+      const t = setTimeout(() => {
+        setCycle((c) => c + 1);
+        setPhase('drop');
+      }, NAV_PAUSE_MS);
+      return () => clearTimeout(t);
+    }
+  }, [phase, prefersReducedMotion]);
+
+  if (prefersReducedMotion) {
+    return <span className="font-display text-lg text-white">Swapify</span>;
+  }
+
+  // drop/hold = letters visible in place, fall/pause = letters tumbled off
+  const isVisible = phase === 'drop' || phase === 'hold';
+
+  return (
+    <span className="overflow-hidden h-6 flex items-center" style={{ minWidth: 68 }}>
+      <span className="flex">
+        {NAV_LETTERS.map((letter, i) => {
+          const reverseIdx = NAV_LAST_IDX - i;
+
+          return (
+            <motion.span
+              // Key only changes at cycle boundary (pause→drop) when letters
+              // are already invisible, so the remount is seamless
+              key={`${cycle}-${i}`}
+              className="font-display text-lg text-white inline-block"
+              style={{ transformOrigin: 'bottom center' }}
+              initial={{ y: -24, rotate: -12, opacity: 0 }}
+              animate={
+                isVisible
+                  ? { y: 0, rotate: 0, opacity: 1 }
+                  : { y: 28, rotate: 14 + reverseIdx * 2.5, opacity: 0 }
+              }
+              transition={
+                isVisible
+                  ? {
+                      delay: i * NAV_STAGGER_IN,
+                      duration: NAV_DROP_DURATION,
+                      ease: [0.34, 1.56, 0.64, 1],
+                    }
+                  : {
+                      delay: reverseIdx * NAV_STAGGER_OUT,
+                      duration: NAV_FALL_DURATION,
+                      ease: [0.55, 0, 1, 0.45],
+                    }
+              }
+            >
+              {letter}
+            </motion.span>
+          );
+        })}
+      </span>
+    </span>
+  );
 }
 
 export default function BottomNav() {
   const pathname = usePathname();
   const { unreadCount } = useUnreadActivity();
+  const { unplayedCount } = useUnplayedCount();
+  const [hoverRect, setHoverRect] = useState<{ left: number; width: number } | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const isAuthenticatedPath = AUTHENTICATED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
@@ -70,28 +174,60 @@ export default function BottomNav() {
 
   const activeTab = getActiveTab(pathname);
 
+  const handleMouseEnter = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const el = e.currentTarget;
+    const container = containerRef.current;
+    if (!container) return;
+    const elRect = el.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    setHoverRect({ left: elRect.left - containerRect.left, width: elRect.width });
+  };
+
   return (
     <nav
-      className="fixed left-0 w-screen z-50 bg-black/80 backdrop-blur-xl bottom-0 border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)] sm:top-0 sm:bottom-auto sm:border-t-0 sm:border-b sm:border-white/[0.08] sm:pb-0"
+      className="fixed left-0 w-screen z-50 bg-black/80 bottom-0 border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)] sm:top-0 sm:bottom-auto sm:border-t-0 sm:border-b sm:border-white/[0.08] sm:pb-0"
+      style={{
+        backdropFilter: 'blur(24px) saturate(1.4)',
+        WebkitBackdropFilter: 'blur(24px) saturate(1.4)',
+      }}
       data-tour="bottom-nav"
     >
-      <div className="flex items-center justify-around h-16 max-w-4xl mx-auto w-full sm:justify-start sm:gap-2 sm:px-4">
+      <div
+        ref={containerRef}
+        className="relative flex items-center justify-around h-16 max-w-4xl mx-auto w-full sm:justify-start sm:gap-2 sm:px-4"
+      >
+        {/* Sliding hover background — desktop only */}
+        <AnimatePresence>
+          {hoverRect && (
+            <motion.span
+              className="absolute top-1/2 -translate-y-1/2 h-10 rounded-lg bg-white/6 pointer-events-none hidden sm:block"
+              initial={{ opacity: 0, left: hoverRect.left, width: hoverRect.width }}
+              animate={{ opacity: 1, left: hoverRect.left, width: hoverRect.width }}
+              exit={{ opacity: 0 }}
+              transition={springs.snappy}
+            />
+          )}
+        </AnimatePresence>
+
         {/* Logo — desktop only */}
         <Link href="/dashboard" className="hidden sm:flex items-center gap-2 mr-4 shrink-0">
           <Image src="/icons/swapify-logo.svg" alt="" width={24} height={24} className="w-6 h-6" />
-          <span className="font-display text-lg text-white">Swapify</span>
+          <AnimatedNavLogo />
         </Link>
         {/* Separator — desktop only */}
         <div className="hidden sm:block w-px h-6 bg-white/10 mr-2 shrink-0" />
         {tabs.map(({ label, href, icon: Icon }) => {
           const isActive = activeTab === href;
           const showBadge = href === '/activity' && unreadCount > 0;
+          const showUnplayedBadge = href === '/swaplists' && unplayedCount > 0;
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center justify-center transition-colors duration-200 flex-col flex-1 h-full sm:flex-row sm:flex-initial sm:gap-2 sm:px-5 sm:rounded-lg sm:h-10 sm:hover:bg-white/[0.06] ${
-                isActive ? 'text-brand' : 'text-text-secondary'
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={() => setHoverRect(null)}
+              className={`flex items-center justify-center transition-colors duration-200 flex-col flex-1 h-full sm:flex-row sm:flex-initial sm:gap-2 sm:px-5 sm:rounded-lg sm:h-10 ${
+                isActive ? 'text-accent-lime' : 'text-text-muted'
               }`}
             >
               <motion.span
@@ -103,12 +239,23 @@ export default function BottomNav() {
                 <span className="relative">
                   <Icon />
                   {showBadge && (
-                    <span className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white leading-none">
+                    <span
+                      className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-accent-lime text-[10px] font-bold text-black leading-none"
+                      style={{ boxShadow: '0 0 8px rgba(196, 244, 65, 0.4)' }}
+                    >
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                   )}
+                  {showUnplayedBadge && (
+                    <span
+                      className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-brand text-[10px] font-bold text-black leading-none"
+                      style={{ boxShadow: '0 0 8px rgba(56, 189, 248, 0.4)' }}
+                    >
+                      {unplayedCount > 99 ? '99+' : unplayedCount}
+                    </span>
+                  )}
                 </span>
-                <span className="text-xs font-medium mt-1 sm:mt-0 sm:text-sm">{label}</span>
+                <span className="text-[10px] font-medium mt-1 sm:mt-0 sm:text-sm">{label}</span>
               </motion.span>
             </Link>
           );

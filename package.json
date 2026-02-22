@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "lint:strict": "eslint --max-warnings 0",
+    "lint:ci": "eslint --max-warnings 44",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "type-check": "tsc --noEmit",
@@ -19,11 +20,13 @@
     "db:generate": "drizzle-kit generate",
     "db:seed": "npx tsx src/db/seed.ts",
     "db:validate": "npx tsx src/db/validate-migrations.ts",
+    "worker": "npx tsx src/worker.ts",
+    "worker:build": "npx esbuild src/worker.ts --bundle --platform=node --outfile=worker.js --packages=external",
     "prepare": "husky"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "eslint --fix",
+      "eslint --fix --max-warnings 0",
       "prettier --write"
     ],
     "*.css": [
@@ -67,8 +70,11 @@
     "@types/web-push": "^3.6.4",
     "@vitest/coverage-v8": "^4.0.18",
     "drizzle-kit": "^0.31.9",
+    "esbuild": "^0.27.3",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-sonarjs": "^4.0.0",
     "happy-dom": "^20.6.3",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",

@@ -3,44 +3,64 @@
 @import 'shadcn/tailwind.css';
 
 :root {
-  /* Swapify design tokens — Arctic Aurora palette */
+  /* Swapify design tokens — Midnight Jukebox palette */
   --brand: #38bdf8;
   --brand-hover: #7dd3fc;
   --accent-green: #4ade80;
-  --card-bg: #181818;
-  --card-hover: #282828;
+  --accent-lime: #c4f441;
+  --accent-magenta: #d946ef;
+  --accent-warm: #fb923c;
   --danger: #e74c3c;
+
+  /* Deepened surface layers */
+  --bg-deep: #060d16;
+  --bg-surface: #0c1824;
+  --bg-elevated: #132030;
+  --card-bg: var(--bg-surface);
+  --card-hover: #1a2a3c;
+  --surface-elevated: var(--bg-elevated);
+
+  /* Gradients */
   --bg-gradient-start: #081420;
-  --bg-gradient-end: #0a0a0a;
-  --glass-bg: rgba(255, 255, 255, 0.05);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-bg-hover: rgba(255, 255, 255, 0.1);
-  --surface-elevated: #1a1a1a;
-  --text-primary: #ffffff;
-  --text-secondary: #d4d4d8;
-  --text-tertiary: #a1a1aa;
+  --bg-gradient-end: var(--bg-deep);
+  --gradient-featured: linear-gradient(135deg, #d946ef 0%, #8b5cf6 50%, #38bdf8 100%);
+  --gradient-lime: linear-gradient(135deg, #c4f441 0%, #4ade80 100%);
+  --gradient-surface: linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, transparent 60%);
+
+  /* Glass */
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-bg-hover: rgba(255, 255, 255, 0.08);
+
+  /* Text */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-tertiary: #64748b;
+  --text-muted: #475569;
+  --text-on-accent: #0a0a0a;
+
   --bottom-nav-height: 5rem;
 
   /* shadcn semantic tokens — mapped to dark theme */
   --radius: 0.625rem;
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --background: var(--bg-deep);
+  --foreground: var(--text-primary);
   --card: var(--card-bg);
   --card-foreground: var(--text-primary);
-  --popover: var(--surface-elevated);
+  --popover: var(--bg-elevated);
   --popover-foreground: var(--text-primary);
-  --primary: var(--brand);
-  --primary-foreground: #000000;
+  --primary: var(--accent-lime);
+  --primary-foreground: var(--text-on-accent);
   --secondary: var(--glass-bg);
   --secondary-foreground: var(--text-primary);
-  --muted: var(--surface-elevated);
+  --muted: var(--bg-elevated);
   --muted-foreground: var(--text-secondary);
   --accent: var(--glass-bg-hover);
   --accent-foreground: var(--text-primary);
   --destructive: var(--danger);
   --border: var(--glass-border);
   --input: var(--glass-border);
-  --ring: var(--brand);
+  --ring: var(--accent-lime);
 }
 
 @theme inline {
@@ -48,15 +68,23 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-accent-green: var(--accent-green);
+  --color-accent-lime: var(--accent-lime);
+  --color-accent-magenta: var(--accent-magenta);
+  --color-accent-warm: var(--accent-warm);
   --color-card-hover: var(--card-hover);
   --color-danger: var(--danger);
   --color-glass: var(--glass-bg);
   --color-glass-border: var(--glass-border);
   --color-glass-hover: var(--glass-bg-hover);
   --color-surface: var(--surface-elevated);
+  --color-bg-deep: var(--bg-deep);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-elevated: var(--bg-elevated);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
+  --color-text-muted: var(--text-muted);
+  --color-text-on-accent: var(--text-on-accent);
   --font-sans: var(--font-gabarito);
   --font-body: var(--font-jakarta);
   --font-display: var(--font-cal-sans);
@@ -150,12 +178,31 @@ blockquote,
 .glass {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+}
+
+.glass-elevated {
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(32px) saturate(1.6);
+  -webkit-backdrop-filter: blur(32px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .glass-hover:hover {
   background: var(--glass-bg-hover);
+}
+
+/* Opaque frosted glass for menus/dropdowns — dark navy base at high opacity */
+.glass-menu {
+  background: rgba(10, 20, 33, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 /* Gradient backgrounds — full-bleed so they aren't boxed in by max-w containers */
@@ -193,7 +240,7 @@ blockquote,
 @media (min-width: 640px) {
   .gradient-bg::before,
   .gradient-bg-radial::before {
-    top: -5rem;
+    top: -4rem;
   }
 }
 
@@ -328,7 +375,12 @@ blockquote,
 }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--card-bg) 25%, var(--card-hover) 50%, var(--card-bg) 75%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
   border-radius: 8px;
@@ -425,19 +477,19 @@ input[type='search']::-webkit-search-cancel-button {
 }
 
 .btn-pill-primary {
-  background: var(--brand);
-  color: #000;
-  box-shadow: 0 4px 24px rgba(56, 189, 248, 0.2);
+  background: var(--accent-lime);
+  color: var(--text-on-accent);
+  box-shadow: 0 4px 24px rgba(196, 244, 65, 0.2);
 }
 
 .btn-pill-primary:hover {
-  background: var(--brand-hover);
+  background: #d4ff5a;
   transform: scale(1.02);
-  box-shadow: 0 6px 32px rgba(56, 189, 248, 0.3);
+  box-shadow: 0 6px 32px rgba(196, 244, 65, 0.35);
 }
 
 .btn-pill-primary:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .btn-pill-secondary {
@@ -470,7 +522,7 @@ input[type='search']::-webkit-search-cancel-button {
 
 /* Swipe action backgrounds */
 .swipe-action-positive {
-  background: linear-gradient(90deg, rgba(74, 222, 128, 0.3), rgba(74, 222, 128, 0.6));
+  background: linear-gradient(90deg, rgba(196, 244, 65, 0.2), rgba(74, 222, 128, 0.5));
 }
 
 .swipe-action-negative {
@@ -479,7 +531,7 @@ input[type='search']::-webkit-search-cancel-button {
 
 /* Unread tracks badge */
 .unread-badge {
-  box-shadow: 0 0 6px rgba(56, 189, 248, 0.4);
+  box-shadow: 0 0 6px rgba(196, 244, 65, 0.4);
 }
 
 /* Brand glow — colored shadow for interactive elements */
@@ -499,6 +551,24 @@ input[type='search']::-webkit-search-cancel-button {
   box-shadow:
     0 0 20px rgba(74, 222, 128, 0.15),
     0 0 60px rgba(74, 222, 128, 0.05);
+}
+
+.glow-lime {
+  box-shadow:
+    0 0 20px rgba(196, 244, 65, 0.15),
+    0 0 60px rgba(196, 244, 65, 0.05);
+}
+
+.glow-lime-hover:hover {
+  box-shadow:
+    0 0 24px rgba(196, 244, 65, 0.25),
+    0 0 80px rgba(196, 244, 65, 0.08);
+}
+
+.glow-magenta {
+  box-shadow:
+    0 0 20px rgba(217, 70, 239, 0.15),
+    0 0 60px rgba(217, 70, 239, 0.05);
 }
 
 /* Aurora accent — subtle animated gradient for decorative depth */
@@ -591,6 +661,20 @@ input[type='search']::-webkit-search-cancel-button {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* Unplayed track idle thump — scale pulse cascading top-to-bottom */
+@keyframes unplayed-thump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  8% {
+    transform: scale(1.015, 1.025);
+  }
+  22% {
+    transform: scale(1);
+  }
 }
 
 @layer base {

@@ -80,6 +80,7 @@ const FlameIcon = forwardRef<FlameIconHandle, FlameIconProps>(
 
     return (
       <div
+        role="img"
         className={cn(className)}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

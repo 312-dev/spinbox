@@ -14,11 +14,333 @@ import {
   addItemsToPlaylist,
   getPlaylistItems,
   checkSavedTracks,
-  isRateLimited,
   TokenInvalidError,
+  AppInvalidError,
   SpotifyRateLimitError,
 } from '@/lib/spotify';
+import { isCircleRateLimited } from '@/lib/spotify-budget';
 import { generateId } from '@/lib/utils';
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+
+/** Map known Spotify errors to JSON responses; returns null for unknown errors. */
+function handleSpotifyError(err: unknown): NextResponse | null {
+  if (err instanceof SpotifyRateLimitError) {
+    return NextResponse.json(
+      {
+        error: 'Spotify is a bit busy right now. Please try again in a minute.',
+        rateLimited: true,
+      },
+      { status: 429 }
+    );
+  }
+  if (err instanceof AppInvalidError) {
+    return NextResponse.json(
+      { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+      { status: 503 }
+    );
+  }
+  if (err instanceof TokenInvalidError) {
+    return NextResponse.json(
+      { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
+      { status: 401 }
+    );
+  }
+  return null;
+}
+
+interface MemberInfo {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+interface PlaybackInfo {
+  trackId: string;
+  progressMs: number;
+  durationMs: number;
+  capturedAt: number;
+}
+
+// ---------------------------------------------------------------------------
+// GET helpers
+// ---------------------------------------------------------------------------
+
+type DbTrackWithAddedBy = typeof playlistTracks.$inferSelect & {
+  addedBy: typeof import('@/db/schema').users.$inferSelect;
+};
+
+/** Sort DB tracks to match Spotify playlist order, falling back to addedAt order. */
+async function sortTracksBySpotifyOrder(
+  playlist: typeof playlists.$inferSelect,
+  dbTracks: DbTrackWithAddedBy[]
+): Promise<DbTrackWithAddedBy[] | NextResponse> {
+  if (dbTracks.length <= 1 || isCircleRateLimited(playlist.circleId)) {
+    return dbTracks;
+  }
+
+  try {
+    const spotifyItems = await getPlaylistItems(
+      playlist.ownerId,
+      playlist.circleId,
+      playlist.spotifyPlaylistId
+    );
+    const spotifyOrder = new Map(spotifyItems.map((item, i) => [item.item.uri, i]));
+    return [...dbTracks].sort((a, b) => {
+      const posA = spotifyOrder.get(a.spotifyTrackUri) ?? Infinity;
+      const posB = spotifyOrder.get(b.spotifyTrackUri) ?? Infinity;
+      return posA - posB;
+    });
+  } catch (err) {
+    const appError = err instanceof AppInvalidError;
+    const tokenError = err instanceof TokenInvalidError;
+    if (appError) {
+      return NextResponse.json(
+        { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+        { status: 503 }
+      );
+    }
+    if (tokenError) {
+      return NextResponse.json(
+        { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
+        { status: 401 }
+      );
+    }
+    // Fall back to addedAt order (including rate limits)
+    return [...dbTracks].sort(
+      (a, b) => new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime()
+    );
+  }
+}
+
+/** Load playback snapshots for all circle members, filtering out stale data. */
+async function loadMemberPlayback(circleId: string): Promise<Map<string, PlaybackInfo>> {
+  const PLAYBACK_FRESHNESS_MS = 90_000; // 90s = 3 poll cycles
+  const now = Date.now();
+  const result = new Map<string, PlaybackInfo>();
+
+  const { circleMembers } = await import('@/db/schema');
+  const circleMemberRows = await db.query.circleMembers.findMany({
+    where: eq(circleMembers.circleId, circleId),
+  });
+
+  for (const cm of circleMemberRows) {
+    if (!cm.lastPlaybackJson) continue;
+    try {
+      const snap = JSON.parse(cm.lastPlaybackJson) as PlaybackInfo;
+      const isFresh = snap.trackId && now - snap.capturedAt < PLAYBACK_FRESHNESS_MS;
+      if (isFresh) {
+        result.set(cm.userId, snap);
+      }
+    } catch {
+      // Invalid JSON, skip
+    }
+  }
+
+  return result;
+}
+
+/** Build the active listeners list for a track. */
+function buildActiveListeners(
+  track: DbTrackWithAddedBy,
+  memberList: MemberInfo[],
+  memberPlayback: Map<string, PlaybackInfo>
+) {
+  const now = Date.now();
+  return memberList
+    .filter((m) => {
+      const snap = memberPlayback.get(m.id);
+      if (!snap || snap.trackId !== track.spotifyTrackId) return false;
+      const estimatedMs = snap.progressMs + (now - snap.capturedAt);
+      return estimatedMs < snap.durationMs;
+    })
+    .map((m) => {
+      const snap = memberPlayback.get(m.id)!;
+      return {
+        ...m,
+        progressMs: snap.progressMs,
+        durationMs: snap.durationMs,
+        capturedAt: snap.capturedAt,
+      };
+    });
+}
+
+/** Build the enriched active track object for a single track. */
+function buildActiveTrack(
+  track: DbTrackWithAddedBy,
+  memberList: MemberInfo[],
+  listens: (typeof trackListens.$inferSelect & {
+    user: typeof import('@/db/schema').users.$inferSelect;
+  })[],
+  reactions: (typeof trackReactions.$inferSelect & {
+    user: typeof import('@/db/schema').users.$inferSelect;
+  })[],
+  memberPlayback: Map<string, PlaybackInfo>
+) {
+  const requiredListeners = memberList.filter((m) => m.id !== track.addedByUserId);
+  const trackListenRecords = listens.filter((l) => l.spotifyTrackId === track.spotifyTrackId);
+  const trackReactionRecords = reactions.filter((r) => r.spotifyTrackId === track.spotifyTrackId);
+
+  const progress = requiredListeners.map((member) => {
+    const listen = trackListenRecords.find((l) => l.userId === member.id);
+    const reaction = trackReactionRecords.find((r) => r.userId === member.id);
+    return {
+      ...member,
+      hasListened: !!listen || !!reaction,
+      listenedAt: listen?.listenedAt ?? reaction?.createdAt ?? null,
+      listenCount: listen?.listenCount ?? 0,
+    };
+  });
+
+  return {
+    id: track.id,
+    spotifyTrackId: track.spotifyTrackId,
+    spotifyTrackUri: track.spotifyTrackUri,
+    trackName: track.trackName,
+    artistName: track.artistName,
+    albumName: track.albumName,
+    albumImageUrl: track.albumImageUrl,
+    durationMs: track.durationMs,
+    addedBy: {
+      id: track.addedBy.id,
+      displayName: track.addedBy.displayName,
+      avatarUrl: track.addedBy.avatarUrl,
+    },
+    addedAt: track.addedAt,
+    progress,
+    listenedCount: progress.filter((p) => p.hasListened).length,
+    totalRequired: requiredListeners.length,
+    reactions: trackReactionRecords.map((r) => ({
+      userId: r.userId,
+      displayName: r.user.displayName,
+      avatarUrl: r.user.avatarUrl,
+      reaction: r.reaction,
+      isAuto: r.isAuto,
+      createdAt: r.createdAt,
+    })),
+    activeListeners: buildActiveListeners(track, memberList, memberPlayback),
+  };
+}
+
+/** Build liked-tracks list for the current user. */
+function buildLikedTracks(
+  allDbTracks: DbTrackWithAddedBy[],
+  userLikedTrackIds: Set<string>,
+  memberList: MemberInfo[],
+  listens: (typeof trackListens.$inferSelect & {
+    user: typeof import('@/db/schema').users.$inferSelect;
+  })[]
+) {
+  return allDbTracks
+    .filter((t) => userLikedTrackIds.has(t.spotifyTrackId))
+    .map((track) => {
+      const trackListenRecords = listens.filter((l) => l.spotifyTrackId === track.spotifyTrackId);
+      const memberListenCounts = memberList.map((member) => {
+        const listen = trackListenRecords.find((l) => l.userId === member.id);
+        return {
+          userId: member.id,
+          displayName: member.displayName,
+          avatarUrl: member.avatarUrl,
+          listenCount: listen?.listenCount ?? 0,
+        };
+      });
+
+      return {
+        spotifyTrackId: track.spotifyTrackId,
+        spotifyTrackUri: track.spotifyTrackUri,
+        trackName: track.trackName,
+        artistName: track.artistName,
+        albumName: track.albumName,
+        albumImageUrl: track.albumImageUrl,
+        durationMs: track.durationMs,
+        addedBy: {
+          id: track.addedBy.id,
+          displayName: track.addedBy.displayName,
+          avatarUrl: track.addedBy.avatarUrl,
+        },
+        addedAt: track.addedAt,
+        removedAt: track.removedAt,
+        isActive: !track.removedAt,
+        memberListenCounts,
+      };
+    });
+}
+
+// ---------------------------------------------------------------------------
+// POST helpers
+// ---------------------------------------------------------------------------
+
+/** Enforce per-user active track limit. Returns error response or null. */
+async function checkTrackLimit(
+  playlistId: string,
+  userId: string,
+  maxTracksPerUser: number | null
+): Promise<NextResponse | null> {
+  if (maxTracksPerUser === null) return null;
+
+  const countResult = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(playlistTracks)
+    .where(
+      and(
+        eq(playlistTracks.playlistId, playlistId),
+        eq(playlistTracks.addedByUserId, userId),
+        isNull(playlistTracks.removedAt)
+      )
+    );
+
+  const count = countResult[0]?.count ?? 0;
+  if (count >= maxTracksPerUser) {
+    return NextResponse.json(
+      {
+        error: `You can only have ${maxTracksPerUser} active track${maxTracksPerUser === 1 ? '' : 's'} in this Swaplist`,
+      },
+      { status: 400 }
+    );
+  }
+  return null;
+}
+
+/** Fire-and-forget: check if other members already have this track saved. */
+function triggerAutoLikeChecks(
+  playlist: typeof playlists.$inferSelect,
+  playlistId: string,
+  spotifyTrackId: string,
+  addedByUserId: string
+) {
+  (async () => {
+    try {
+      const { setAutoReaction } = await import('@/lib/polling');
+      const otherMembers = (
+        await db.query.playlistMembers.findMany({
+          where: eq(playlistMembers.playlistId, playlistId),
+        })
+      ).filter((m) => m.userId !== addedByUserId);
+
+      for (const member of otherMembers) {
+        if (isCircleRateLimited(playlist.circleId)) break;
+        try {
+          const [isSaved] = await checkSavedTracks(member.userId, playlist.circleId, [
+            spotifyTrackId,
+          ]);
+          if (isSaved) {
+            await setAutoReaction(playlistId, spotifyTrackId, member.userId, 'thumbs_up');
+          }
+        } catch {
+          // Token expired or rate limited — skip this member
+        }
+      }
+    } catch (err) {
+      console.error('[Swapify] Auto-like library check failed:', err);
+    }
+  })();
+}
+
+// ---------------------------------------------------------------------------
+// Route handlers
+// ---------------------------------------------------------------------------
 
 // GET /api/playlists/[playlistId]/tracks — tracks with listen progress + reactions
 export async function GET(
@@ -55,40 +377,10 @@ export async function GET(
 
   // Sort tracks to match Spotify playlist order
   let tracks = dbTracks;
-  if (playlist && dbTracks.length > 1) {
-    try {
-      const spotifyItems = await getPlaylistItems(
-        playlist.ownerId,
-        playlist.circleId,
-        playlist.spotifyPlaylistId
-      );
-      const spotifyOrder = new Map(spotifyItems.map((item, i) => [item.item.uri, i]));
-      tracks = [...dbTracks].sort((a, b) => {
-        const posA = spotifyOrder.get(a.spotifyTrackUri) ?? Infinity;
-        const posB = spotifyOrder.get(b.spotifyTrackUri) ?? Infinity;
-        return posA - posB;
-      });
-    } catch (err) {
-      if (err instanceof SpotifyRateLimitError) {
-        return NextResponse.json(
-          {
-            error: 'Spotify is a bit busy right now. Please try again in a minute.',
-            rateLimited: true,
-          },
-          { status: 429 }
-        );
-      }
-      if (err instanceof TokenInvalidError) {
-        return NextResponse.json(
-          { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-          { status: 401 }
-        );
-      }
-      // Fall back to addedAt order if Spotify fetch fails
-      tracks = dbTracks.sort(
-        (a, b) => new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime()
-      );
-    }
+  if (playlist) {
+    const sortResult = await sortTracksBySpotifyOrder(playlist, dbTracks);
+    if (sortResult instanceof NextResponse) return sortResult;
+    tracks = sortResult;
   }
 
   // Get removed tracks (previously played)
@@ -111,104 +403,20 @@ export async function GET(
   });
 
   // Build track data with progress
-  const memberList = members.map((m) => ({
+  const memberList: MemberInfo[] = members.map((m) => ({
     id: m.user.id,
     displayName: m.user.displayName,
     avatarUrl: m.user.avatarUrl,
   }));
 
   // Parse active playback for each member (for "now listening" indicators)
-  const PLAYBACK_FRESHNESS_MS = 90_000; // 90s = 3 poll cycles
-  const now = Date.now();
-  interface PlaybackInfo {
-    trackId: string;
-    progressMs: number;
-    durationMs: number;
-    capturedAt: number;
-  }
-  const memberPlayback = new Map<string, PlaybackInfo>(); // userId -> playback snapshot
+  const memberPlayback = playlist
+    ? await loadMemberPlayback(playlist.circleId)
+    : new Map<string, PlaybackInfo>();
 
-  // Playback data is stored per-circle on circle_members, not on users
-  if (playlist) {
-    const { circleMembers } = await import('@/db/schema');
-    const circleMemberRows = await db.query.circleMembers.findMany({
-      where: eq(circleMembers.circleId, playlist.circleId),
-    });
-    for (const cm of circleMemberRows) {
-      if (cm.lastPlaybackJson) {
-        try {
-          const snap = JSON.parse(cm.lastPlaybackJson) as PlaybackInfo;
-          if (snap.trackId && now - snap.capturedAt < PLAYBACK_FRESHNESS_MS) {
-            memberPlayback.set(cm.userId, snap);
-          }
-        } catch {
-          // Invalid JSON, skip
-        }
-      }
-    }
-  }
-
-  const activeTracks = tracks.map((track) => {
-    const requiredListeners = memberList.filter((m) => m.id !== track.addedByUserId);
-    const trackListenRecords = listens.filter((l) => l.spotifyTrackId === track.spotifyTrackId);
-    const trackReactionRecords = reactions.filter((r) => r.spotifyTrackId === track.spotifyTrackId);
-
-    const progress = requiredListeners.map((member) => {
-      const listen = trackListenRecords.find((l) => l.userId === member.id);
-      const reaction = trackReactionRecords.find((r) => r.userId === member.id);
-      return {
-        ...member,
-        hasListened: !!listen || !!reaction,
-        listenedAt: listen?.listenedAt ?? reaction?.createdAt ?? null,
-        listenCount: listen?.listenCount ?? 0,
-      };
-    });
-
-    return {
-      id: track.id,
-      spotifyTrackId: track.spotifyTrackId,
-      spotifyTrackUri: track.spotifyTrackUri,
-      trackName: track.trackName,
-      artistName: track.artistName,
-      albumName: track.albumName,
-      albumImageUrl: track.albumImageUrl,
-      durationMs: track.durationMs,
-      addedBy: {
-        id: track.addedBy.id,
-        displayName: track.addedBy.displayName,
-        avatarUrl: track.addedBy.avatarUrl,
-      },
-      addedAt: track.addedAt,
-      progress,
-      listenedCount: progress.filter((p) => p.hasListened).length,
-      totalRequired: requiredListeners.length,
-      reactions: trackReactionRecords.map((r) => ({
-        userId: r.userId,
-        displayName: r.user.displayName,
-        avatarUrl: r.user.avatarUrl,
-        reaction: r.reaction,
-        isAuto: r.isAuto,
-        createdAt: r.createdAt,
-      })),
-      activeListeners: memberList
-        .filter((m) => {
-          const snap = memberPlayback.get(m.id);
-          if (!snap || snap.trackId !== track.spotifyTrackId) return false;
-          // Estimate current position — stop showing if past track duration
-          const estimatedMs = snap.progressMs + (now - snap.capturedAt);
-          return estimatedMs < snap.durationMs;
-        })
-        .map((m) => {
-          const snap = memberPlayback.get(m.id)!;
-          return {
-            ...m,
-            progressMs: snap.progressMs,
-            durationMs: snap.durationMs,
-            capturedAt: snap.capturedAt,
-          };
-        }),
-    };
-  });
+  const activeTracks = tracks.map((track) =>
+    buildActiveTrack(track, memberList, listens, reactions, memberPlayback)
+  );
 
   // Previously played tracks
   const previousTracks = removedTracks.map((track) => ({
@@ -235,37 +443,7 @@ export async function GET(
   );
 
   const allDbTracks = [...tracks, ...removedTracks];
-  const likedTracks = allDbTracks
-    .filter((t) => userLikedTrackIds.has(t.spotifyTrackId))
-    .map((track) => {
-      const trackListenRecords = listens.filter((l) => l.spotifyTrackId === track.spotifyTrackId);
-      const memberListenCounts = memberList.map((member) => {
-        const listen = trackListenRecords.find((l) => l.userId === member.id);
-        return {
-          userId: member.id,
-          displayName: member.displayName,
-          avatarUrl: member.avatarUrl,
-          listenCount: listen?.listenCount ?? 0,
-        };
-      });
-
-      return {
-        spotifyTrackId: track.spotifyTrackId,
-        spotifyTrackUri: track.spotifyTrackUri,
-        trackName: track.trackName,
-        artistName: track.artistName,
-        albumImageUrl: track.albumImageUrl,
-        addedBy: {
-          id: track.addedBy.id,
-          displayName: track.addedBy.displayName,
-          avatarUrl: track.addedBy.avatarUrl,
-        },
-        addedAt: track.addedAt,
-        removedAt: track.removedAt,
-        isActive: !track.removedAt,
-        memberListenCounts,
-      };
-    });
+  const likedTracks = buildLikedTracks(allDbTracks, userLikedTrackIds, memberList, listens);
 
   // Outcast tracks: removed tracks where current user does NOT have thumbs_up
   const outcastTracks = removedTracks
@@ -279,7 +457,9 @@ export async function GET(
         spotifyTrackUri: track.spotifyTrackUri,
         trackName: track.trackName,
         artistName: track.artistName,
+        albumName: track.albumName,
         albumImageUrl: track.albumImageUrl,
+        durationMs: track.durationMs,
         addedBy: {
           id: track.addedBy.id,
           displayName: track.addedBy.displayName,
@@ -357,29 +537,8 @@ export async function POST(
   }
 
   // Check per-user track limit
-  if (playlist.maxTracksPerUser !== null) {
-    const countResult = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(playlistTracks)
-      .where(
-        and(
-          eq(playlistTracks.playlistId, playlistId),
-          eq(playlistTracks.addedByUserId, user.id),
-          isNull(playlistTracks.removedAt)
-        )
-      );
-
-    const count = countResult[0]?.count ?? 0;
-
-    if (count >= playlist.maxTracksPerUser) {
-      return NextResponse.json(
-        {
-          error: `You can only have ${playlist.maxTracksPerUser} active track${playlist.maxTracksPerUser === 1 ? '' : 's'} in this Swaplist`,
-        },
-        { status: 400 }
-      );
-    }
-  }
+  const limitError = await checkTrackLimit(playlistId, user.id, playlist.maxTracksPerUser);
+  if (limitError) return limitError;
 
   // Add to Spotify playlist using owner's token
   try {
@@ -387,21 +546,8 @@ export async function POST(
       spotifyTrackUri,
     ]);
   } catch (err) {
-    if (err instanceof SpotifyRateLimitError) {
-      return NextResponse.json(
-        {
-          error: 'Spotify is a bit busy right now. Please try again in a minute.',
-          rateLimited: true,
-        },
-        { status: 429 }
-      );
-    }
-    if (err instanceof TokenInvalidError) {
-      return NextResponse.json(
-        { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-        { status: 401 }
-      );
-    }
+    const errorResponse = handleSpotifyError(err);
+    if (errorResponse) return errorResponse;
     console.error('Spotify addItemsToPlaylist failed:', err);
     return NextResponse.json(
       { error: 'Unable to add track to playlist. Please try again.' },
@@ -444,34 +590,8 @@ export async function POST(
   });
 
   // Auto-like: check if other members already have this track saved in their library
-  // Only runs if the host has auto-reactions enabled for this playlist
   if (playlist.autoReactionsEnabled) {
-    (async () => {
-      try {
-        const { setAutoReaction } = await import('@/lib/polling');
-        const otherMembers = (
-          await db.query.playlistMembers.findMany({
-            where: eq(playlistMembers.playlistId, playlistId),
-          })
-        ).filter((m) => m.userId !== user.id);
-
-        for (const member of otherMembers) {
-          if (isRateLimited()) break;
-          try {
-            const [isSaved] = await checkSavedTracks(member.userId, playlist.circleId, [
-              spotifyTrackId,
-            ]);
-            if (isSaved) {
-              await setAutoReaction(playlistId, spotifyTrackId, member.userId, 'thumbs_up');
-            }
-          } catch {
-            // Token expired or rate limited — skip this member
-          }
-        }
-      } catch (err) {
-        console.error('[Swapify] Auto-like library check failed:', err);
-      }
-    })();
+    triggerAutoLikeChecks(playlist, playlistId, spotifyTrackId, user.id);
   }
 
   return NextResponse.json({ id: trackId, success: true });

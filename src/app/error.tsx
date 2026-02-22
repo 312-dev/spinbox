@@ -16,7 +16,7 @@ export default function Error({
 
   return (
     <div className="min-h-screen gradient-bg-radial flex flex-col items-center justify-center px-6 text-center">
-      <div className="mb-6 flex items-center justify-center gap-3">
+      <div className="mb-6 flex items-center justify-center gap-3 md:hidden">
         <svg
           width="36"
           height="36"

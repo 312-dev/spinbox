@@ -9,6 +9,7 @@ interface SwipeableTrackCardProps {
   onSwipeRight?: () => void; // thumbs up
   onSwipeLeft?: () => void; // thumbs down
   onReaction?: (reaction: string) => void;
+  onSingleTap?: () => void; // fires after 300ms if no double-tap (e.g., play track)
   disabled?: boolean; // disable swiping (e.g., for own tracks)
   currentReaction?: string | null;
 }
@@ -18,6 +19,7 @@ export default function SwipeableTrackCard({
   onSwipeRight,
   onSwipeLeft,
   onReaction,
+  onSingleTap,
   disabled = false,
   currentReaction = null,
 }: SwipeableTrackCardProps) {
@@ -63,37 +65,49 @@ export default function SwipeableTrackCard({
     [onSwipeRight, onSwipeLeft]
   );
 
-  const handleTap = useCallback((event: MouseEvent | TouchEvent | PointerEvent) => {
-    // Don't trigger double-tap on the play button
-    const target = event.target as HTMLElement;
-    if (target.closest('[data-play-button]')) return;
+  const handleTap = useCallback(
+    (event: MouseEvent | TouchEvent | PointerEvent) => {
+      // Don't trigger on the play button or external links
+      const target = event.target as HTMLElement;
+      if (target.closest('[data-play-button]')) return;
+      if (target.closest('a[href]')) return;
 
-    const now = Date.now();
-    const timeSinceLastTap = now - lastTapRef.current;
-
-    if (timeSinceLastTap < 300 && timeSinceLastTap > 0) {
-      // Double tap detected — capture tap coordinates for overlay positioning
-      navigator?.vibrate?.(10);
       const clientX =
-        'clientX' in event
-          ? event.clientX
-          : ((event as TouchEvent).changedTouches?.[0]?.clientX ?? 0);
+        'clientX' in event ? event.clientX : (event.changedTouches?.[0]?.clientX ?? 0);
       const clientY =
-        'clientY' in event
-          ? event.clientY
-          : ((event as TouchEvent).changedTouches?.[0]?.clientY ?? 0);
-      setTapPosition({ x: clientX, y: clientY });
-      setShowReactionOverlay(true);
-      lastTapRef.current = 0;
-      if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
-    } else {
-      lastTapRef.current = now;
-      if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
-      tapTimerRef.current = setTimeout(() => {
+        'clientY' in event ? event.clientY : (event.changedTouches?.[0]?.clientY ?? 0);
+
+      // Single tap on the reaction icon — open overlay immediately
+      if (target.closest('[data-reaction-trigger]')) {
+        navigator?.vibrate?.(10);
+        setTapPosition({ x: clientX, y: clientY });
+        setShowReactionOverlay(true);
         lastTapRef.current = 0;
-      }, 300);
-    }
-  }, []);
+        if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
+        return;
+      }
+
+      const now = Date.now();
+      const timeSinceLastTap = now - lastTapRef.current;
+
+      if (timeSinceLastTap < 300 && timeSinceLastTap > 0) {
+        // Double tap detected — capture tap coordinates for overlay positioning
+        navigator?.vibrate?.(10);
+        setTapPosition({ x: clientX, y: clientY });
+        setShowReactionOverlay(true);
+        lastTapRef.current = 0;
+        if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
+      } else {
+        lastTapRef.current = now;
+        if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
+        tapTimerRef.current = setTimeout(() => {
+          lastTapRef.current = 0;
+          onSingleTap?.();
+        }, 300);
+      }
+    },
+    [onSingleTap]
+  );
 
   const handleOverlaySelect = useCallback(
     (reaction: string) => {

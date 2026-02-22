@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { requireAuth, getSession } from '@/lib/auth';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
-import { getPlaylistDetails, TokenInvalidError, SpotifyRateLimitError } from '@/lib/spotify';
+import {
+  getPlaylistDetails,
+  TokenInvalidError,
+  AppInvalidError,
+  SpotifyRateLimitError,
+} from '@/lib/spotify';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ playlistId: string }> }) {
   const user = await requireAuth();
@@ -28,6 +33,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ playlis
           rateLimited: true,
         },
         { status: 429 }
+      );
+    }
+    if (err instanceof AppInvalidError) {
+      return NextResponse.json(
+        { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+        { status: 503 }
       );
     }
     if (err instanceof TokenInvalidError) {

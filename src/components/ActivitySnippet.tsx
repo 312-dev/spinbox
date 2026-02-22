@@ -2,74 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { m } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import AlbumArt from '@/components/AlbumArt';
-import type { ActivityEvent } from '@/app/api/activity/route';
-
-const REACTION_EMOJI: Record<string, string> = {
-  thumbs_up: '\uD83D\uDC4D',
-  thumbs_down: '\uD83D\uDC4E',
-  fire: '\uD83D\uDD25',
-  heart: '\u2764\uFE0F',
-};
-
-function reactionToEmoji(reaction: string): string {
-  return REACTION_EMOJI[reaction] ?? reaction;
-}
-
-function formatTimeAgo(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return 'just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
-function getEventDescription(event: ActivityEvent): string {
-  switch (event.type) {
-    case 'track_added':
-      return `added ${event.data.trackName}`;
-    case 'reaction':
-      return `reacted ${reactionToEmoji(event.data.reaction ?? '')} to \u201c${event.data.trackName}\u201d`;
-    case 'member_joined':
-      return `joined ${event.data.playlistName}`;
-    case 'track_removed':
-      return `removed \u201c${event.data.trackName}\u201d`;
-    case 'swaplist_created':
-      return `created \u201c${event.data.playlistName}\u201d`;
-    case 'circle_joined':
-      return `joined ${event.data.circleName ?? 'your circle'}`;
-    case 'circle_created':
-      return `created ${event.data.circleName ?? 'a circle'}`;
-    default:
-      return '';
-  }
-}
-
-function getEventSubtext(event: ActivityEvent): string {
-  switch (event.type) {
-    case 'track_added':
-      return `${event.data.artistName} \u00b7 ${event.data.playlistName}`;
-    case 'reaction':
-      return event.data.playlistName ?? '';
-    case 'member_joined':
-    case 'track_removed':
-    case 'swaplist_created':
-      return event.data.playlistName ?? '';
-    case 'circle_joined':
-    case 'circle_created':
-      return event.data.circleName ?? '';
-    default:
-      return '';
-  }
-}
+import { formatTimeAgo, getEventDescription, getEventSubtext } from '@/lib/activity-utils';
+import type { ActivityEvent } from '@/lib/activity-utils';
 
 export default function ActivitySnippet() {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
@@ -89,13 +28,13 @@ export default function ActivitySnippet() {
 
   return (
     <m.section
-      className="relative z-1 px-4 pt-4 pb-6"
+      className="relative z-1 px-4 pt-6 pb-2"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ ...springs.gentle, delay: 0.15 }}
     >
       <div className="flex items-center justify-between px-1 mb-2">
-        <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wider">
+        <h3 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
           Recent Activity
         </h3>
         <Link
@@ -140,9 +79,11 @@ export default function ActivitySnippet() {
                 >
                   {/* User avatar */}
                   {event.user.avatarUrl ? (
-                    <img
+                    <Image
                       src={event.user.avatarUrl}
                       alt={event.user.displayName}
+                      width={36}
+                      height={36}
                       className="w-9 h-9 rounded-full object-cover shrink-0"
                     />
                   ) : (

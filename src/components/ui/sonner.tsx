@@ -11,7 +11,7 @@ const Toaster = (props: ToasterProps) => {
       offset={16}
       style={
         {
-          '--normal-bg': 'rgba(24, 24, 24, 0.85)',
+          '--normal-bg': 'rgba(19, 32, 48, 0.9)',
           '--normal-text': 'var(--text-primary)',
           '--normal-border': 'rgba(255, 255, 255, 0.12)',
           '--border-radius': '16px',

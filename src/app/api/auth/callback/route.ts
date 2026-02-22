@@ -192,6 +192,7 @@ async function handleJoinCircle(
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken ?? existingMembership.refreshToken,
         tokenExpiresAt: tokens.tokenExpiresAt,
+        tokenStatus: 'healthy',
       })
       .where(eq(circleMembers.id, existingMembership.id));
   } else {
@@ -258,6 +259,15 @@ async function handleReauth(
     where: eq(circles.id, pendingCircleId),
   });
 
+  // Update health status
+  const { markMemberHealthy, completeCircleMigration } = await import('@/lib/circle-health');
+  await markMemberHealthy(userId, pendingCircleId);
+
+  // If circle is migrating and this is the host re-authenticating, complete migration
+  if (circle?.appStatus === 'migrating' && circle.hostUserId === userId) {
+    await completeCircleMigration(pendingCircleId);
+  }
+
   return { circleId: pendingCircleId, circleName: circle?.name ?? 'Circle' };
 }
 
@@ -304,12 +314,111 @@ async function resolveCircle(opts: ResolveCircleOptions): Promise<CircleResult |
   return { redirectTo: '/login?error=invalid_callback_state' };
 }
 
+// ─── Access Denied Handler ──────────────────────────────────────────────────
+
+/** Look up the circle by pending circle ID or client ID. */
+async function lookupCircleForAccessDenied(
+  pendingCircleId: string | undefined,
+  spotifyClientId: string | undefined
+) {
+  if (pendingCircleId) {
+    return db.query.circles.findFirst({
+      where: eq(circles.id, pendingCircleId),
+      with: { host: true },
+    });
+  }
+  if (spotifyClientId) {
+    return db.query.circles.findFirst({
+      where: eq(circles.spotifyClientId, spotifyClientId),
+      with: { host: true },
+    });
+  }
+  return null;
+}
+
+/** Clear all transient OAuth session fields. */
+function clearTransientSessionFields(session: SessionData) {
+  session.codeVerifier = undefined;
+  session.spotifyClientId = undefined;
+  session.pendingCircleId = undefined;
+  session.pendingCircleAction = undefined;
+  session.pendingInviteToken = undefined;
+  session.returnTo = undefined;
+}
+
+/** Handle Spotify access_denied error — user not on app's authorized user list. */
+async function handleAccessDenied(baseUrl: string): Promise<NextResponse> {
+  const cookieStore = await cookies();
+  const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
+  const { spotifyClientId, pendingCircleId } = session;
+
+  let hostName = '';
+  let clientId = spotifyClientId || '';
+
+  const circle = await lookupCircleForAccessDenied(pendingCircleId, spotifyClientId);
+  if (circle) {
+    hostName = circle.host.displayName.split(' ')[0] ?? circle.host.displayName;
+    clientId = circle.spotifyClientId;
+  }
+
+  clearTransientSessionFields(session);
+  await session.save();
+
+  const params = new URLSearchParams({ error: 'not_authorized' });
+  if (hostName) params.set('hostName', hostName);
+  if (clientId) params.set('clientId', clientId);
+
+  return NextResponse.redirect(new URL(`/login?${params}`, baseUrl));
+}
+
+// ─── Invite Token Processing ────────────────────────────────────────────────
+
+/** Auto-verify email from a pending invite token (fire-and-forget semantics). */
+async function processInviteToken(inviteToken: string, userId: string): Promise<void> {
+  try {
+    const invite = await db.query.circleInvites.findFirst({
+      where: eq(circleInvites.inviteToken, inviteToken),
+    });
+
+    const isValidInvite = invite && !invite.usedAt && invite.expiresAt >= Date.now();
+    if (!isValidInvite) return;
+
+    // Only auto-set email if user doesn't already have one
+    const currentUser = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+    });
+    if (currentUser && !currentUser.email) {
+      await db
+        .update(users)
+        .set({
+          email: invite.recipientEmail,
+          pendingEmail: null,
+          emailVerifyToken: null,
+          emailVerifyExpiresAt: null,
+        })
+        .where(eq(users.id, userId));
+    }
+
+    // Mark invite as used
+    await db
+      .update(circleInvites)
+      .set({ usedAt: new Date(), usedByUserId: userId })
+      .where(eq(circleInvites.id, invite.id));
+  } catch (err) {
+    logger.error(`[Swapify] Failed to process invite token auto-verify: ${err}`);
+  }
+}
+
 // ─── Route Handler ──────────────────────────────────────────────────────────
 
 export async function GET(request: NextRequest) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || request.url;
   const code = request.nextUrl.searchParams.get('code');
   const error = request.nextUrl.searchParams.get('error');
+
+  if (error === 'access_denied') {
+    return handleAccessDenied(baseUrl);
+  }
 
   if (error || !code) {
     return NextResponse.redirect(new URL(`/login?error=${error || 'no_code'}`, baseUrl));
@@ -375,39 +484,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(result.redirectTo, baseUrl));
   }
 
-  // Auto-verify email from invite token (only if user has no verified email yet)
+  // Auto-verify email from invite token
   if (pendingInviteToken) {
-    try {
-      const invite = await db.query.circleInvites.findFirst({
-        where: eq(circleInvites.inviteToken, pendingInviteToken),
-      });
-
-      if (invite && !invite.usedAt && invite.expiresAt >= Date.now()) {
-        // Only auto-set email if user doesn't already have one
-        const currentUser = await db.query.users.findFirst({
-          where: eq(users.id, userId),
-        });
-        if (currentUser && !currentUser.email) {
-          await db
-            .update(users)
-            .set({
-              email: invite.recipientEmail,
-              pendingEmail: null,
-              emailVerifyToken: null,
-              emailVerifyExpiresAt: null,
-            })
-            .where(eq(users.id, userId));
-        }
-
-        // Mark invite as used
-        await db
-          .update(circleInvites)
-          .set({ usedAt: new Date(), usedByUserId: userId })
-          .where(eq(circleInvites.id, invite.id));
-      }
-    } catch (err) {
-      logger.error(`[Swapify] Failed to process invite token auto-verify: ${err}`);
-    }
+    await processInviteToken(pendingInviteToken, userId);
   }
 
   // Set session with circle context
@@ -419,12 +498,7 @@ export async function GET(request: NextRequest) {
   session.activeCircleName = result.circleName;
 
   // Clear transient OAuth fields
-  session.codeVerifier = undefined;
-  session.spotifyClientId = undefined;
-  session.pendingCircleId = undefined;
-  session.pendingCircleAction = undefined;
-  session.pendingInviteToken = undefined;
-  session.returnTo = undefined;
+  clearTransientSessionFields(session);
   await session.save();
 
   return NextResponse.redirect(new URL(returnTo || '/dashboard', baseUrl));

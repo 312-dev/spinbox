@@ -1,68 +1,74 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
-import { springs, STAGGER_DELAY } from '@/lib/motion';
-import Link from 'next/link';
-import AlbumArt from '@/components/AlbumArt';
+import { motion, AnimatePresence } from 'motion/react';
+import { springs } from '@/lib/motion';
 import { useUnreadActivity } from '@/components/UnreadActivityProvider';
 import { ActivityIcon, type ActivityIconHandle } from '@/components/ui/activity';
+import { groupByDate, groupActivityEvents } from '@/lib/activity-utils';
+import type { ActivityEvent } from '@/lib/activity-utils';
+import ActivityEventCard from '@/components/ActivityEventCard';
 
-interface ActivityEvent {
-  id: string;
-  type: 'track_added';
-  timestamp: string;
-  user: {
-    displayName: string;
-    avatarUrl: string | null;
-  };
-  data: {
-    trackName: string;
-    artistName: string;
-    albumImageUrl: string | null;
-    playlistName: string;
-    playlistId: string;
-  };
-}
+const LAST_VISIT_KEY = 'swapify_last_activity_visit';
 
-function formatTimeAgo(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return 'just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString();
-}
+function ActivityRecap({
+  count,
+  latestEvent,
+}: {
+  count: number;
+  latestEvent?: ActivityEvent | null;
+}) {
+  if (count <= 0) return null;
 
-function groupByDate(events: ActivityEvent[]): { label: string; events: ActivityEvent[] }[] {
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const groups: Record<string, ActivityEvent[]> = {};
-
-  for (const event of events) {
-    const date = new Date(event.timestamp);
-    let label: string;
-    if (date.toDateString() === today.toDateString()) label = 'Today';
-    else if (date.toDateString() === yesterday.toDateString()) label = 'Yesterday';
-    else label = 'Earlier';
-
-    if (!groups[label]) groups[label] = [];
-    groups[label]!.push(event);
-  }
-
-  const order = ['Today', 'Yesterday', 'Earlier'];
-  return order.filter((l) => groups[l]).map((label) => ({ label, events: groups[label]! }));
+  return (
+    <motion.div
+      className="mx-4 mb-6 rounded-2xl overflow-hidden"
+      initial={{ opacity: 0, y: -8, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -8, scale: 0.97 }}
+      transition={springs.gentle}
+    >
+      <div className="relative px-4 py-3.5 bg-accent-lime/[0.08] border border-accent-lime/[0.12] rounded-2xl">
+        {/* Subtle lime glow */}
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-accent-lime/[0.04] to-transparent pointer-events-none" />
+        <div className="relative flex items-center gap-3">
+          {/* Animated count badge */}
+          <div className="w-10 h-10 rounded-full bg-accent-lime/15 flex items-center justify-center shrink-0">
+            <span className="text-lg font-bold text-accent-lime">{count}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-text-primary">
+              {count} new {count === 1 ? 'update' : 'updates'} since your last visit
+            </p>
+            {latestEvent && (
+              <p className="text-xs text-text-tertiary truncate mt-0.5">
+                Latest: <span className="text-text-secondary">{latestEvent.user.displayName}</span>{' '}
+                added {latestEvent.data.trackName}
+              </p>
+            )}
+          </div>
+          {/* Chevron */}
+          <svg
+            className="w-4 h-4 text-accent-lime/50 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </div>
+      </div>
+    </motion.div>
+  );
 }
 
 export default function ActivityClient() {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [newCount, setNewCount] = useState(0);
   const { markRead } = useUnreadActivity();
   const activityIconRef = useRef<ActivityIconHandle>(null);
 
@@ -70,8 +76,28 @@ export default function ActivityClient() {
     fetch('/api/activity')
       .then((res) => res.json())
       .then((data) => {
-        setEvents(data.events || []);
+        const loadedEvents: ActivityEvent[] = data.events || [];
+        setEvents(loadedEvents);
         setLoading(false);
+
+        // Compute recap count from localStorage
+        try {
+          const lastVisit = localStorage.getItem(LAST_VISIT_KEY);
+          if (lastVisit) {
+            const lastVisitTime = new Date(lastVisit).getTime();
+            const count = loadedEvents.filter(
+              (e) => new Date(e.timestamp).getTime() > lastVisitTime
+            ).length;
+            setNewCount(count);
+          }
+          // Preserve previous visit for unread dot indicators
+          if (lastVisit) {
+            localStorage.setItem(LAST_VISIT_KEY + '_prev', lastVisit);
+          }
+          localStorage.setItem(LAST_VISIT_KEY, new Date().toISOString());
+        } catch {
+          // localStorage unavailable (SSR, private browsing, etc.)
+        }
       })
       .catch(() => setLoading(false));
     markRead();
@@ -89,26 +115,56 @@ export default function ActivityClient() {
 
   const grouped = groupByDate(events);
 
+  // Determine which events are "new" (since last visit) for unread indicators
+  const [lastVisitTime] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const stored = localStorage.getItem(LAST_VISIT_KEY + '_prev');
+      return stored ? new Date(stored).getTime() : null;
+    } catch {
+      return null;
+    }
+  });
+  const isNew = (event: ActivityEvent) => {
+    if (!lastVisitTime) return false;
+    return new Date(event.timestamp).getTime() > lastVisitTime;
+  };
+
+  // Find the latest new event for the recap preview
+  const latestNewEvent = events.length > 0 && newCount > 0 ? events[0] : null;
+
   return (
     <div className="min-h-screen">
       <motion.div
-        className="px-5 pt-8 pb-4"
+        className="px-5 pt-8 pb-5"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...springs.gentle, delay: 0.05 }}
       >
         <h1 className="text-3xl font-bold text-text-primary">Activity</h1>
-        <p className="text-base text-text-secondary mt-1">Recent updates across your Swaplists</p>
+        <p className="text-sm text-text-secondary mt-1">Recent updates across your Swaplists</p>
       </motion.div>
 
       {loading ? (
-        <div className="px-5 space-y-3 loading-delayed">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="flex items-center gap-3 p-3">
-              <div className="w-10 h-10 rounded-full skeleton" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 skeleton w-3/4" />
-                <div className="h-2.5 skeleton w-1/2" />
+        <div className="px-4 space-y-3 loading-delayed">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="glass rounded-2xl p-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full skeleton shrink-0" />
+                <div className="flex-1 space-y-2.5">
+                  <div className="flex justify-between">
+                    <div className="h-3.5 skeleton w-32" />
+                    <div className="h-3 skeleton w-12" />
+                  </div>
+                  <div className="h-3 skeleton w-48" />
+                  <div className="flex items-center gap-3 mt-2 p-2.5 rounded-xl bg-white/[0.02]">
+                    <div className="w-11 h-11 rounded-lg skeleton shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3 skeleton w-28" />
+                      <div className="h-2.5 skeleton w-20" />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           ))}
@@ -126,74 +182,48 @@ export default function ActivityClient() {
             className="text-text-tertiary w-fit mx-auto mb-4"
           />
           <h2 className="text-xl font-semibold text-text-primary">No activity yet</h2>
-          <p className="text-base text-text-secondary mt-2">
+          <p className="text-sm text-text-secondary mt-2">
             Activity from your Swaplists will show up here.
           </p>
         </motion.div>
       ) : (
         <motion.div
-          className="px-4"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...springs.gentle, delay: 0.1 }}
         >
-          {grouped.map((group) => (
-            <div key={group.label} className="mb-6">
-              <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wider px-1 mb-2">
-                {group.label}
-              </h3>
-              <div className="space-y-1">
-                {group.events.map((event, i) => (
-                  <motion.div
-                    key={event.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...springs.gentle, delay: i * STAGGER_DELAY }}
-                  >
-                    <Link
-                      href={`/playlist/${event.data.playlistId}`}
-                      className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03] transition-colors"
-                    >
-                      {/* User avatar */}
-                      {event.user.avatarUrl ? (
-                        <img
-                          src={event.user.avatarUrl}
-                          alt={event.user.displayName}
-                          className="w-10 h-10 rounded-full shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-base text-text-secondary shrink-0">
-                          {event.user.displayName[0]}
-                        </div>
-                      )}
+          <AnimatePresence>
+            {newCount > 0 && <ActivityRecap count={newCount} latestEvent={latestNewEvent} />}
+          </AnimatePresence>
+          <div className="px-4">
+            {grouped.map((group) => (
+              <div key={group.label} className="mb-8">
+                {/* Section header */}
+                <div className="flex items-center gap-2.5 px-1 mb-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                    {group.label}
+                  </span>
+                  <span className="text-[11px] font-medium text-text-muted">
+                    {group.events.length}
+                  </span>
+                  <div className="flex-1 h-px bg-white/[0.04]" />
+                </div>
 
-                      {/* Event text */}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-base text-text-primary">
-                          <span className="font-semibold">{event.user.displayName}</span>
-                          {' added '}
-                          <span className="font-semibold">{event.data.trackName}</span>
-                        </p>
-                        <p className="text-sm text-text-tertiary truncate">
-                          {event.data.artistName} · {event.data.playlistName} ·{' '}
-                          {formatTimeAgo(new Date(event.timestamp))}
-                        </p>
-                      </div>
-
-                      {/* Album art */}
-                      {event.data.albumImageUrl && (
-                        <AlbumArt
-                          src={event.data.albumImageUrl}
-                          alt=""
-                          className="w-10 h-10 rounded-lg shrink-0"
-                        />
-                      )}
-                    </Link>
-                  </motion.div>
-                ))}
+                {/* Event cards */}
+                <div className="space-y-3">
+                  {groupActivityEvents(group.events).map((g, i) => (
+                    <ActivityEventCard
+                      key={g.leadEvent.id}
+                      event={g.leadEvent}
+                      index={i}
+                      isNew={isNew(g.leadEvent)}
+                      groupedEvents={g.events}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </motion.div>
       )}
     </div>

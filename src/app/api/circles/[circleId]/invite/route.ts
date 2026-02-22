@@ -8,7 +8,7 @@ import { nanoid } from 'nanoid';
 import { sendEmail } from '@/lib/email';
 import { generateId } from '@/lib/utils';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export async function POST(

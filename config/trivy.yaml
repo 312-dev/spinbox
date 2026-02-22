@@ -1,0 +1,8 @@
+severity:
+  - MEDIUM
+  - HIGH
+  - CRITICAL
+ignore-unfixed: true
+skip-dirs:
+  - node_modules
+  - .git

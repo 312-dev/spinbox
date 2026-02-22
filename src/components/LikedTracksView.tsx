@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
-import AlbumArt from '@/components/AlbumArt';
-import { Repeat2 } from 'lucide-react';
+import { Music, Play } from 'lucide-react';
+import { formatDuration, NowPlayingBars } from '@/components/UnplayedTrackRow';
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 
 interface LikedTrack {
@@ -12,7 +14,9 @@ interface LikedTrack {
   spotifyTrackUri: string;
   trackName: string;
   artistName: string;
+  albumName: string | null;
   albumImageUrl: string | null;
+  durationMs: number | null;
   addedBy: { id: string; displayName: string; avatarUrl: string | null };
   addedAt: string;
   removedAt: string | null;
@@ -30,6 +34,8 @@ interface LikedTracksViewProps {
   likedTracks: LikedTrack[];
   likedPlaylistId: string | null;
   onPlaylistCreated: (spotifyPlaylistId: string) => void;
+  playingTrackId: string | null;
+  onPlay: (spotifyTrackUri: string, spotifyTrackId: string) => void;
 }
 
 export default function LikedTracksView({
@@ -37,28 +43,11 @@ export default function LikedTracksView({
   likedTracks,
   likedPlaylistId,
   onPlaylistCreated,
+  playingTrackId,
+  onPlay,
 }: LikedTracksViewProps) {
   const [creating, setCreating] = useState(false);
-  const [playingTrack, setPlayingTrack] = useState<string | null>(null);
-
-  async function handlePlay(spotifyTrackUri: string) {
-    setPlayingTrack(spotifyTrackUri);
-    try {
-      const res = await fetch('/api/spotify/play', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trackUri: spotifyTrackUri }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        toast.error(data.error || 'Playback failed');
-      }
-    } catch {
-      toast.error('Could not reach server');
-    } finally {
-      setPlayingTrack(null);
-    }
-  }
+  const [hoveredTrackId, setHoveredTrackId] = useState<string | null>(null);
 
   async function handleOpenInSpotify() {
     if (likedPlaylistId) {
@@ -126,62 +115,149 @@ export default function LikedTracksView({
       {/* Track list */}
       <div className="space-y-1">
         <AnimatePresence mode="popLayout">
-          {likedTracks.map((track, index) => (
-            <motion.div
-              key={track.spotifyTrackId}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ ...springs.gentle, delay: Math.min(index, 10) * STAGGER_DELAY }}
-              className="flex items-center gap-3 p-3 rounded-xl"
-            >
-              <button
-                onClick={() => handlePlay(track.spotifyTrackUri)}
-                disabled={playingTrack === track.spotifyTrackUri}
-                className="group relative w-10 h-10 rounded-lg shrink-0 overflow-hidden cursor-pointer border-0 p-0 bg-transparent"
-                data-tooltip="Play on Spotify"
+          {likedTracks.map((track, index) => {
+            const isPlaying = playingTrackId === track.spotifyTrackId;
+            const isHovered = hoveredTrackId === track.spotifyTrackId;
+            const totalPlays =
+              track.memberListenCounts?.reduce((sum, m) => sum + m.listenCount, 0) ?? 0;
+
+            return (
+              <motion.div
+                key={track.spotifyTrackId}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ ...springs.gentle, delay: Math.min(index, 10) * STAGGER_DELAY }}
+                className="relative grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-white/4 transition-colors cursor-pointer group"
+                style={{
+                  gridTemplateColumns: '40px minmax(0, 2fr) minmax(0, 1fr) 20px auto auto',
+                }}
+                onClick={() => onPlay(track.spotifyTrackUri, track.spotifyTrackId)}
+                onMouseEnter={() => setHoveredTrackId(track.spotifyTrackId)}
+                onMouseLeave={() => setHoveredTrackId(null)}
               >
-                <AlbumArt
-                  src={track.albumImageUrl}
-                  alt={track.trackName}
-                  className={`w-full h-full rounded-none ${!track.isActive ? 'grayscale opacity-60' : ''}`}
-                />
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  {playingTrack === track.spotifyTrackUri ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                {/* Album art */}
+                <div className="relative w-10 h-10">
+                  {track.albumImageUrl ? (
+                    <Image
+                      src={track.albumImageUrl}
+                      alt={track.trackName}
+                      fill
+                      className={`rounded-lg object-cover ${!track.isActive ? 'grayscale opacity-60' : ''}`}
+                    />
                   ) : (
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
+                    <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
+                      <Music className="w-4 h-4 text-white/30" />
+                    </div>
+                  )}
+
+                  {isHovered && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-lg">
+                      <Play className="w-4 h-4 text-white fill-white" />
+                    </div>
+                  )}
+
+                  {!isHovered && isPlaying && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-lg">
+                      <NowPlayingBars />
+                    </div>
                   )}
                 </div>
-              </button>
-              <div className="flex-1 min-w-0">
-                <p className="text-base truncate text-text-primary">{track.trackName}</p>
-                <p className="text-sm text-text-secondary truncate">
-                  {track.artistName}
-                  <span className="text-text-tertiary"> · {track.addedBy.displayName}</span>
-                </p>
-              </div>
-              {track.memberListenCounts?.some((m) => m.listenCount > 0) && (
-                <div
-                  className="flex items-center gap-0.5 text-text-tertiary shrink-0"
-                  data-tooltip={track.memberListenCounts
-                    .filter((m) => m.listenCount > 0)
-                    .map((m) => `${m.displayName}: ${m.listenCount}x`)
-                    .join(', ')}
-                >
-                  <Repeat2 className="w-3.5 h-3.5" />
-                  <span className="text-xs font-medium">
-                    {track.memberListenCounts.reduce((sum, m) => sum + m.listenCount, 0)}
-                  </span>
+
+                {/* Track name + artist */}
+                <div className="min-w-0">
+                  <p
+                    className={`text-sm font-semibold truncate leading-tight ${isPlaying ? 'text-brand' : 'text-text-primary'}`}
+                  >
+                    {track.trackName}
+                  </p>
+                  <p className="text-xs text-text-secondary truncate leading-tight mt-0.5">
+                    <a
+                      href={`https://open.spotify.com/search/${encodeURIComponent(track.artistName)}/artists`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:underline hover:text-text-primary transition-colors"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {track.artistName}
+                    </a>
+                  </p>
                 </div>
-              )}
-              {!track.isActive && (
-                <span className="text-xs text-text-tertiary shrink-0">Played</span>
-              )}
-            </motion.div>
-          ))}
+
+                {/* Album name */}
+                {track.albumName ? (
+                  <a
+                    href={`https://open.spotify.com/search/${encodeURIComponent(track.albumName)}/albums`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-text-tertiary truncate hover:underline hover:text-text-secondary transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {track.albumName}
+                  </a>
+                ) : (
+                  <span className="text-xs text-text-tertiary truncate" />
+                )}
+
+                {/* Contributor avatar */}
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-center">
+                        {track.addedBy.avatarUrl ? (
+                          <div className="relative w-5 h-5 rounded-full overflow-hidden">
+                            <Image
+                              src={track.addedBy.avatarUrl}
+                              alt={track.addedBy.displayName}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        ) : track.addedBy.displayName ? (
+                          <div className="w-5 h-5 rounded-full bg-neutral-600 flex items-center justify-center">
+                            <span className="text-[9px] font-bold text-white">
+                              {track.addedBy.displayName.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
+                    </TooltipTrigger>
+                    {track.addedBy.displayName && (
+                      <TooltipContent side="top">
+                        Added by {track.addedBy.displayName}
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                </TooltipProvider>
+
+                {/* Listen count badge */}
+                <div className="flex items-center gap-1.5 justify-end">
+                  {totalPlays > 0 && (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild onClick={(e) => e.stopPropagation()}>
+                          <span className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-white/6 text-text-secondary">
+                            {totalPlays}x
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">
+                          {track.memberListenCounts
+                            .filter((m) => m.listenCount > 0)
+                            .map((m) => `${m.displayName}: ${m.listenCount}x`)
+                            .join(', ')}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
+                </div>
+
+                {/* Duration */}
+                <span className="w-10 text-xs text-text-tertiary tabular-nums text-right">
+                  {formatDuration(track.durationMs)}
+                </span>
+              </motion.div>
+            );
+          })}
         </AnimatePresence>
       </div>
     </div>

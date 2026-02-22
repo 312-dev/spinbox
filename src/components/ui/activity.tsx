@@ -76,6 +76,7 @@ const ActivityIcon = forwardRef<ActivityIconHandle, ActivityIconProps>(
 
     return (
       <div
+        role="img"
         className={cn(className)}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

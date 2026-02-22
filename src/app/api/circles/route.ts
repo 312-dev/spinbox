@@ -1,54 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, getUserCircles } from '@/lib/auth';
-import { db } from '@/db';
-import { circleMembers } from '@/db/schema';
-import { sql } from 'drizzle-orm';
+import { requireAuth, getUserCircles, getSession } from '@/lib/auth';
 
-// GET /api/circles — list user's circles
+// GET /api/circles — list user's circles with active circle info
 export async function GET() {
   const user = await requireAuth();
+  const session = await getSession();
 
   const memberships = await getUserCircles(user.id);
 
-  // Get member counts for each circle
-  const circleIds = memberships.map((m) => m.circleId);
-  const memberCounts =
-    circleIds.length > 0
-      ? await db
-          .select({
-            circleId: circleMembers.circleId,
-            count: sql<number>`count(*)`.as('count'),
-          })
-          .from(circleMembers)
-          .where(
-            sql`${circleMembers.circleId} IN (${sql.join(
-              circleIds.map((id) => sql`${id}`),
-              sql`, `
-            )})`
-          )
-          .groupBy(circleMembers.circleId)
-      : [];
-
-  const countMap = new Map(memberCounts.map((c) => [c.circleId, Number(c.count)]));
-
-  const result = memberships.map((m) => ({
+  const circles = memberships.map((m) => ({
     id: m.circle.id,
     name: m.circle.name,
+    imageUrl: m.circle.imageUrl ?? null,
     spotifyClientId: m.circle.spotifyClientId,
     inviteCode: m.circle.inviteCode,
     maxMembers: m.circle.maxMembers,
-    createdAt: m.circle.createdAt,
+    appStatus: m.circle.appStatus,
     role: m.role,
-    joinedAt: m.joinedAt,
-    memberCount: countMap.get(m.circleId) ?? 0,
-    host: {
-      id: m.circle.host.id,
-      displayName: m.circle.host.displayName,
-      avatarUrl: m.circle.host.avatarUrl,
-    },
+    tokenStatus: m.tokenStatus,
+    memberCount: m.circle.members.length,
+    members: m.circle.members.map((cm) => ({
+      id: cm.user.id,
+      displayName: cm.user.displayName,
+      avatarUrl: cm.user.avatarUrl ?? null,
+      role: cm.role,
+      joinedAt: cm.joinedAt.toISOString(),
+    })),
   }));
 
-  return NextResponse.json(result);
+  return NextResponse.json({
+    circles,
+    activeCircleId: session.activeCircleId ?? null,
+  });
 }
 
 // POST /api/circles — create a new circle

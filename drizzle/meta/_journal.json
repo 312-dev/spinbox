@@ -120,6 +120,27 @@
       "when": 1772800000000,
       "tag": "0022_unique_spotify_client_id",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1772900000000,
+      "tag": "0023_app_health_and_token_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1773000000000,
+      "tag": "0024_add_removal_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1773100000000,
+      "tag": "0025_worker_state",
+      "breakpoints": true
     }
   ]
 }

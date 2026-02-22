@@ -14,6 +14,8 @@ RUN npm ci
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
+# Build standalone worker (polling process)
+RUN npm run worker:build
 
 # --- Runner ---
 FROM base AS runner
@@ -35,6 +37,9 @@ COPY --from=builder /app/public ./public
 # Copy standalone output (overwrites node_modules with traced subset for app)
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Copy worker bundle
+COPY --from=builder --chown=nextjs:nodejs /app/worker.js ./worker.js
 
 USER nextjs
 EXPOSE 3000

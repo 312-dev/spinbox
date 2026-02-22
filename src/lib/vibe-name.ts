@@ -3,8 +3,9 @@ import { db } from '@/db';
 import { playlists } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/logger';
-import { updatePlaylistDetails, isRateLimited } from '@/lib/spotify';
-import { spotifyConfig, isOverBudget } from '@/lib/spotify-config';
+import { updatePlaylistDetails } from '@/lib/spotify';
+import { spotifyConfig } from '@/lib/spotify-config';
+import { isCircleRateLimited, isCircleOverBudget } from '@/lib/spotify-budget';
 import type { TrackVibeScore } from '@/lib/tunebat';
 
 let client: Anthropic | null = null;
@@ -147,12 +148,12 @@ export function stripVibeFromDescription(spotifyDescription: string | null): str
  * is composed as: "{user description}\n\n🎵 vibe: {vibeName}"
  */
 export async function syncVibeToSpotify(playlistId: string): Promise<void> {
-  if (isRateLimited() || isOverBudget()) return;
-
   const playlist = await db.query.playlists.findFirst({
     where: eq(playlists.id, playlistId),
   });
   if (!playlist || !playlist.vibeName) return;
+
+  if (isCircleRateLimited(playlist.circleId) || isCircleOverBudget(playlist.circleId)) return;
 
   // Throttle: don't sync more often than the configured interval
   const minInterval = spotifyConfig.vibeDescSyncMinIntervalMs;

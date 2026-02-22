@@ -1,15 +1,24 @@
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
-jobs:
-  ci:
-    name: Lint, Type Check, Build
-    runs-on: ubuntu-latest
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
+jobs:
+  gate:
+    name: Check CI Status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     steps:
       - uses: actions/checkout@v6
 
@@ -48,9 +57,9 @@ jobs:
 
   migrate:
     name: Run Database Migrations
-    needs: ci
+    needs: gate
     runs-on: ubuntu-latest
-    concurrency: deploy-production
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v6
@@ -72,7 +81,7 @@ jobs:
     name: Deploy to Fly.io
     needs: migrate
     runs-on: ubuntu-latest
-    concurrency: deploy-production
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v6

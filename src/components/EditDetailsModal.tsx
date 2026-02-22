@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import Image from 'next/image';
 import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { compressImageForSpotify } from '@/lib/image-compress';
@@ -132,7 +133,7 @@ export default function EditDetailsModal({
             className="relative w-40 h-40 rounded-xl overflow-hidden shrink-0 mx-auto sm:mx-0 group cursor-pointer"
           >
             {imagePreview ? (
-              <img src={imagePreview} alt="Cover" className="w-full h-full object-cover" />
+              <Image src={imagePreview} alt="Cover" fill className="object-cover" unoptimized />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand/20 to-transparent">
                 <svg className="w-12 h-12 text-brand/40" fill="currentColor" viewBox="0 0 24 24">

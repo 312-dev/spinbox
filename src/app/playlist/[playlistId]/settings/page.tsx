@@ -7,6 +7,8 @@ import {
   formatRemovalDelay,
   type RemovalDelay,
   SORT_MODE_LABELS,
+  SORT_MODE_DESCRIPTIONS,
+  SORT_MODES,
   type SortMode,
 } from '@/lib/utils';
 import {
@@ -153,36 +155,46 @@ export default function PlaylistSettingsPage() {
             <p className="text-sm text-text-tertiary mb-3">
               Choose how tracks are ordered in this Swaplist.
             </p>
-            <label
-              htmlFor="sortMode"
-              className="block text-base font-medium text-text-secondary mb-2"
-            >
-              Sort mode
-            </label>
-            <select
-              id="sortMode"
-              value={sortMode}
-              onChange={(e) => setSortMode(e.target.value as SortMode)}
-              className="input-glass w-full"
-            >
-              {(Object.entries(SORT_MODE_LABELS) as [SortMode, string][]).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
+            <div className="space-y-2" role="radiogroup" aria-label="Sort mode">
+              {SORT_MODES.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={sortMode === value}
+                  onClick={() => setSortMode(value)}
+                  className={`w-full text-left rounded-lg px-3.5 py-3 transition-all ${
+                    sortMode === value
+                      ? 'bg-brand/15 ring-1 ring-brand/40'
+                      : 'bg-white/5 hover:bg-white/8'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`flex-shrink-0 w-4 h-4 rounded-full border-2 transition-all ${
+                        sortMode === value
+                          ? 'border-brand bg-brand shadow-[0_0_6px_rgba(56,189,248,0.4)]'
+                          : 'border-white/25'
+                      }`}
+                    >
+                      {sortMode === value && (
+                        <span className="block w-1.5 h-1.5 rounded-full bg-white mx-auto mt-[3px]" />
+                      )}
+                    </span>
+                    <span
+                      className={`text-sm font-medium ${
+                        sortMode === value ? 'text-text-primary' : 'text-text-secondary'
+                      }`}
+                    >
+                      {SORT_MODE_LABELS[value]}
+                    </span>
+                  </div>
+                  <p className="text-xs text-text-tertiary mt-1 ml-[26px]">
+                    {SORT_MODE_DESCRIPTIONS[value]}
+                  </p>
+                </button>
               ))}
-            </select>
-            {sortMode === 'round_robin' && (
-              <p className="text-sm text-text-tertiary mt-2">
-                Alternates tracks between contributors for equal play time, ordered by when each
-                person first added a track.
-              </p>
-            )}
-            {(sortMode === 'energy_desc' || sortMode === 'energy_asc') && (
-              <p className="text-sm text-text-tertiary mt-2">
-                Sorts tracks by energy level using audio analysis. This may take a moment for large
-                playlists.
-              </p>
-            )}
+            </div>
           </div>
 
           {/* Auto-refresh timer */}
@@ -276,7 +288,9 @@ export default function PlaylistSettingsPage() {
                 aria-checked={autoReactionsEnabled}
                 onClick={() => setAutoReactionsEnabled(!autoReactionsEnabled)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                  autoReactionsEnabled ? 'bg-brand' : 'bg-white/10'
+                  autoReactionsEnabled
+                    ? 'bg-accent-lime shadow-[0_0_8px_rgba(196,244,65,0.3)]'
+                    : 'bg-white/10'
                 }`}
               >
                 <span
@@ -302,7 +316,7 @@ export default function PlaylistSettingsPage() {
           </button>
         </form>
 
-        <div className="mt-6 flex justify-center">
+        <div className="mt-6 rounded-xl border border-red-400/20 p-4 flex justify-center">
           <button
             onClick={() => setShowDeleteDialog(true)}
             className="text-sm text-danger/70 hover:text-danger transition-colors py-2"
@@ -313,7 +327,7 @@ export default function PlaylistSettingsPage() {
       </div>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="!bg-[#1a1a1a] border-white/10">
+        <AlertDialogContent className="bg-[--bg-surface]! border-red-400/20">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this Swaplist?</AlertDialogTitle>
             <AlertDialogDescription>

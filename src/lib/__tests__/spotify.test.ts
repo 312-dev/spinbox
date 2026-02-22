@@ -39,9 +39,19 @@ vi.mock('@/lib/crypto', () => ({
 }));
 
 vi.mock('@/lib/spotify-config', () => ({
-  trackSpotifyApiCall: vi.fn(),
-  waitForBudget: vi.fn().mockResolvedValue(undefined),
   spotifyConfig: { searchLimit: 10 },
+}));
+
+vi.mock('@/lib/spotify-budget', () => ({
+  isCircleRateLimited: vi.fn().mockReturnValue(false),
+  circleRateLimitRemainingMs: vi.fn().mockReturnValue(0),
+  setCircleRateLimited: vi.fn(),
+  trackCircleApiCall: vi.fn(),
+  waitForCircleBudget: vi.fn().mockResolvedValue(undefined),
+  isAnyCircleRateLimited: vi.fn().mockReturnValue(false),
+  getRateLimitedCircles: vi.fn().mockReturnValue([]),
+  clearCircleRateLimit: vi.fn(),
+  loadRateLimits: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -62,6 +72,7 @@ import { db } from '@/db';
 import {
   refreshAccessToken,
   TokenInvalidError,
+  SpotifyRateLimitError,
   getSpotifyProfile,
   createPlaylist,
   getPlaylistItems,
@@ -76,6 +87,7 @@ import {
   getPlaylistDetails,
   followPlaylist,
 } from '@/lib/spotify';
+import { setCircleRateLimited } from '@/lib/spotify-budget';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -500,25 +512,22 @@ describe('followPlaylist', () => {
 // ─── spotifyFetch error handling (tested through exported functions) ─────────
 
 describe('spotifyFetch error handling', () => {
-  it('retries on 429 response and eventually succeeds', async () => {
-    // First call returns 429 with Retry-After: 0 (no wait), second call hits default handler (200)
+  it('throws SpotifyRateLimitError on 429 and sets circle rate limit', async () => {
     server.use(
       http.get(
         `${SPOTIFY_API}/me/player/recently-played`,
         () => {
           return new HttpResponse('Rate Limited', {
             status: 429,
-            headers: { 'Retry-After': '0' },
+            headers: { 'Retry-After': '5' },
           });
         },
         { once: true }
       )
     );
 
-    // The retry should hit the default handler which returns 200
-    const items = await getRecentlyPlayed('user-1', 'circle-1');
-    expect(items).toHaveLength(1);
-    expect(items[0]!.track.id).toBe('track-1');
+    await expect(getRecentlyPlayed('user-1', 'circle-1')).rejects.toThrow(SpotifyRateLimitError);
+    expect(setCircleRateLimited).toHaveBeenCalledWith('circle-1', expect.any(Number));
   });
 
   it('retries on 401 by forcing token refresh', async () => {

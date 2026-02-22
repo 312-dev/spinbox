@@ -12,7 +12,12 @@ primary_region = "ord"
 [deploy]
   release_command = "node src/db/migrate.mjs"
 
+[processes]
+  web = "node server.js"
+  worker = "node worker.js"
+
 [http_service]
+  processes = ["web"]
   internal_port = 3000
   force_https = true
   auto_stop_machines = "stop"
@@ -26,7 +31,16 @@ primary_region = "ord"
   path = "/api/health"
   timeout = "5s"
 
+# Web machine
 [[vm]]
+  processes = ["web"]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
+
+# Worker machine (always running, no HTTP)
+[[vm]]
+  processes = ["worker"]
   memory = "512mb"
   cpu_kind = "shared"
   cpus = 1

@@ -3,6 +3,16 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'pino'],
+  images: {
+    remotePatterns: [
+      { hostname: 'i.scdn.co' },
+      { hostname: 'mosaic.scdn.co' },
+      { hostname: 'image-cdn-ak.spotifycdn.com' },
+      { hostname: 'image-cdn-fa.spotifycdn.com' },
+      { hostname: 'wrapped-images.spotifycdn.com' },
+      { hostname: 'images.unsplash.com' },
+    ],
+  },
   async headers() {
     return [
       {

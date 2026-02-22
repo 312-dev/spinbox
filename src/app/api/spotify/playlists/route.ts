@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { requireAuth, getSession } from '@/lib/auth';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
-import { getUserPlaylists, TokenInvalidError, SpotifyRateLimitError } from '@/lib/spotify';
+import {
+  getUserPlaylists,
+  TokenInvalidError,
+  AppInvalidError,
+  SpotifyRateLimitError,
+} from '@/lib/spotify';
 import { db } from '@/db';
 import { playlists } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -50,6 +55,12 @@ export async function GET() {
           rateLimited: true,
         },
         { status: 429 }
+      );
+    }
+    if (err instanceof AppInvalidError) {
+      return NextResponse.json(
+        { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+        { status: 503 }
       );
     }
     if (err instanceof TokenInvalidError) {

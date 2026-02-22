@@ -420,42 +420,32 @@ async function fetchSpotifyAvatar(accessToken: string, spotifyId: string): Promi
   }
 }
 
-async function seedAllTracks() {
-  const accessToken = await getAccessToken();
-
-  // Fetch D. Nguyen's avatar from Spotify if we have tokens
-  if (accessToken) {
-    const nguynAvatar = await fetchSpotifyAvatar(accessToken, 'd.nguyen96');
-    if (nguynAvatar) {
-      sqlite.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').run(nguynAvatar, ownerUserId);
-      console.log(`  Fetched avatar for d.nguyen96: ${nguynAvatar}`);
-    }
-  }
-
-  if (!accessToken) {
-    console.log(
-      '\n  No valid tokens — inserting tracks into DB only (no Spotify sync or auto-like).'
+/** Insert all seed tracks into the DB only (no Spotify interaction). */
+function insertTracksDbOnly() {
+  console.log(
+    '\n  No valid tokens — inserting tracks into DB only (no Spotify sync or auto-like).'
+  );
+  for (const track of seedTracks) {
+    insertTrack.run(
+      nanoid(),
+      playlistId,
+      track.uri,
+      track.id,
+      track.name,
+      track.artist,
+      track.album,
+      track.image,
+      track.durationMs,
+      track.addedBy,
+      track.addedAt,
+      null,
+      null
     );
-    for (const track of seedTracks) {
-      insertTrack.run(
-        nanoid(),
-        playlistId,
-        track.uri,
-        track.id,
-        track.name,
-        track.artist,
-        track.album,
-        track.image,
-        track.durationMs,
-        track.addedBy,
-        track.addedAt,
-        null,
-        null
-      );
-    }
-    return;
   }
+}
 
+/** Insert all seed tracks into DB and sync them to Spotify. */
+async function insertTracksWithSpotify(accessToken: string) {
   console.log(`\n  Syncing to Spotify playlist ${spotifyPlaylistId}...`);
   const existingSpotifyUris = await getExistingSpotifyUris(accessToken);
 
@@ -474,6 +464,26 @@ async function seedAllTracks() {
   }
 
   console.log(`  ${spotifyAdds} added to Spotify, ${autoLikes} auto-liked from library.`);
+}
+
+async function seedAllTracks() {
+  const accessToken = await getAccessToken();
+
+  // Fetch D. Nguyen's avatar from Spotify if we have tokens
+  if (accessToken) {
+    const nguynAvatar = await fetchSpotifyAvatar(accessToken, 'd.nguyen96');
+    if (nguynAvatar) {
+      sqlite.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').run(nguynAvatar, ownerUserId);
+      console.log(`  Fetched avatar for d.nguyen96: ${nguynAvatar}`);
+    }
+  }
+
+  if (!accessToken) {
+    insertTracksDbOnly();
+    return;
+  }
+
+  await insertTracksWithSpotify(accessToken);
 }
 
 seedAllTracks()

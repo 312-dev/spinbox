@@ -96,7 +96,7 @@ export default function PlaylistSortControl({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.95 }}
             transition={springs.snappy}
-            className="absolute top-full left-0 mt-2 w-48 glass rounded-xl border border-white/10 py-1 z-50 shadow-xl"
+            className="absolute top-full left-0 mt-2 w-48 glass-menu rounded-xl py-1 z-50"
           >
             {SORT_OPTIONS.map((option) => (
               <button
