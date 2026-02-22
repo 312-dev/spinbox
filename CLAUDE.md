@@ -250,8 +250,5 @@ Steps 1-4 run automatically via the Husky pre-push hook. **Step 5 (CodeQL) must 
 
 ## Remaining Production Tasks
 
-See [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md) for full status. Outstanding items:
-- Rotate all secrets for production
-- Choose Postgres provider (Neon / Supabase / Fly Postgres), provision DB, run migrations
 - Rewrite `seed.ts` to use Drizzle ORM (still uses raw better-sqlite3)
 - Configure database backups
