@@ -25,6 +25,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs && \
+    # PGlite data directory (used when DATABASE_URL is absent, e.g. CI/DAST)
+    mkdir -p /app/data && chown nextjs:nodejs /app/data && \
     # Remove npm/npx (not needed at runtime) to eliminate bundled CVEs in minimatch/tar
     npm cache clean --force && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
