@@ -1,0 +1,15 @@
+{
+  "$comment": "CodeQL alerts dismissed as false positives. Format: ruleId:file:line. These are skipped by scripts/security-scan.sh to match GitHub dismissals.",
+  "dismissed": [
+    {
+      "rule": "js/request-forgery",
+      "file": "src/lib/spotify-core.ts",
+      "reason": "SSRF mitigated by validateSpotifyPath() + URL origin check"
+    },
+    {
+      "rule": "js/http-to-file-access",
+      "file": "src/lib/spotify-core.ts",
+      "reason": "Local-dev-only debug log file write, sanitized values"
+    }
+  ]
+}

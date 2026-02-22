@@ -308,6 +308,9 @@ export async function spotifyFetch(
 
   trackCircleApiCall(circleId);
   const start = Date.now();
+  // Validate path, construct URL, and verify origin hasn't been manipulated.
+  // CodeQL flags this as js/request-forgery because `path` is user-influenced,
+  // but SSRF is mitigated by validateSpotifyPath() + origin check.
   const url = new URL(`${SPOTIFY_API}${path}`);
   if (url.origin !== 'https://api.spotify.com') {
     throw new Error(`[Spotify] URL origin mismatch: ${sanitizeForLog(url.origin)}`);

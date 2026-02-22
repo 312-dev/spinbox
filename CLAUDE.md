@@ -185,6 +185,41 @@ if (isRateLimited()) {
 - **Env validation**: Zod schema with lazy proxy (validates on first property access)
 - **Structured logging**: Pino (JSON in production, debug in dev)
 
+### CodeQL Compliance
+
+The repo has a **Code Scanning Security** ruleset that blocks merges to `main` when CodeQL finds ERROR-severity alerts. WARNING-level alerts do not block.
+
+**Common CodeQL rules and how to satisfy them:**
+
+| Rule | Fix |
+|---|---|
+| `js/log-injection` | Use Pino structured logging: `logger.warn({ userId }, 'message')` — put dynamic values in the metadata object, keep the message as a string literal. Never use string interpolation in log messages with user-influenced data. |
+| `js/request-forgery` (SSRF) | Use `new URL(base + path)` then validate `url.origin` before fetching. See `spotifyFetch()` in [src/lib/spotify-core.ts](src/lib/spotify-core.ts). |
+| `js/polynomial-redos` | Avoid nested quantifiers in regex. Prefer non-regex validation (e.g., `isValidEmail()` in [src/lib/utils.ts](src/lib/utils.ts)). |
+| `js/identity-replacement` | Ensure `.replace()` calls actually change characters. Use Unicode escapes for curly quotes: `[\u2018\u2019]`. |
+| `js/remote-property-injection` | Use `Map` instead of plain objects when keys come from external data. See [src/app/api/library/route.ts](src/app/api/library/route.ts). |
+| `js/biased-cryptographic-random` | Use `nanoid`/`customAlphabet` instead of hand-rolled `crypto.randomBytes` with modulo. |
+
+### Local Security Scanning
+
+Run the same security checks locally **before pushing** to catch issues that would block CI:
+
+```bash
+npm run security          # All scans (~45s): CodeQL + npm audit + Gitleaks
+npm run security:codeql   # CodeQL only (~40s) — the most common blocker
+npm run security:audit    # npm audit (production deps, moderate+ severity)
+npm run security:secrets  # Gitleaks secret scanning
+```
+
+**Prerequisites** (one-time setup):
+```bash
+brew install codeql                              # CodeQL CLI
+codeql pack download codeql/javascript-queries   # JS query pack
+brew install gitleaks                            # Secret scanner (optional)
+```
+
+**When to run**: Before pushing any branch that will be PR'd to `main`. The script exits non-zero if ERROR-level CodeQL alerts or HIGH+ npm audit findings are found. WARNING-level CodeQL results are printed but do not fail.
+
 ## Build & Deploy
 
 ```bash
@@ -193,7 +228,21 @@ npm run build         # Production build
 npm run start         # Start production server
 npm run lint          # ESLint
 npm run type-check    # TypeScript check
+npm test              # Vitest unit tests
+npm run security      # Local security scans (CodeQL + audit + secrets)
 ```
+
+### Pre-Push Checklist
+
+Before pushing to a PR branch, verify locally to avoid round-trip CI failures:
+
+1. `npm run lint:strict` — zero ESLint warnings
+2. `npm run type-check` — TypeScript compiles
+3. `npm test` — all unit tests pass
+4. `npm run build` — Next.js production build succeeds
+5. `npm run security:codeql` — no ERROR-level CodeQL findings
+
+Steps 1-4 run automatically via the Husky pre-push hook. **Step 5 (CodeQL) must be run manually** — it's not in the hook because it adds ~40s. Run it when you've changed security-sensitive code (API routes, auth, logging, Spotify fetch, crypto, email validation).
 
 **PGlite build noise**: PGlite emits ENOENT errors during `next build` — these are non-fatal (pages still generate correctly).
 
