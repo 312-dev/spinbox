@@ -26,6 +26,7 @@ export const users = pgTable('users', {
   autoNegativeReactions: boolean('auto_negative_reactions').notNull().default(true),
   recentEmojis: text('recent_emojis'), // JSON array of last 3 custom emojis used
   hasCompletedTour: boolean('has_completed_tour').notNull().default(false),
+  helpBannerDismissed: boolean('help_banner_dismissed').notNull().default(false),
   lastDisconnectEmailAt: timestamp('last_disconnect_email_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -117,6 +118,8 @@ export const playlistMembers = pgTable(
       .notNull()
       .references(() => users.id),
     likedPlaylistId: text('liked_playlist_id'),
+    likedSyncMode: text('liked_sync_mode'), // 'created' | 'funnel' | null
+    likedPlaylistName: text('liked_playlist_name'),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
     lastActivitySeenAt: timestamp('last_activity_seen_at', { withTimezone: true }),
   },
