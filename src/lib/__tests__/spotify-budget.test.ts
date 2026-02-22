@@ -46,7 +46,10 @@ describe('setCircleRateLimited + isCircleRateLimited', () => {
     const { setCircleRateLimited } = await import('@/lib/spotify-budget');
 
     setCircleRateLimited('circle-log-test', Date.now() + 10_000);
-    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('circle-log-test'));
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ circleId: 'circle-log-test' }),
+      expect.any(String)
+    );
   });
 });
 
@@ -77,7 +80,10 @@ describe('clearCircleRateLimit', () => {
     setCircleRateLimited('circle-clear-log', Date.now() + 10_000);
     clearCircleRateLimit('circle-clear-log');
 
-    expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('circle-clear-log'));
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({ circleId: 'circle-clear-log' }),
+      expect.any(String)
+    );
   });
 });
 
