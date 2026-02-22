@@ -12,14 +12,19 @@
  *   Production:  Fly process group (see fly.toml)
  */
 
-import 'dotenv/config';
-
 // ─── Bootstrap: run migrations for PGlite (local dev) ──────────────────────
 // In production, migrations run via fly.toml release_command.
 // For local dev with PGlite, we need to run them here since
 // instrumentation.ts doesn't run outside of Next.js.
 
 async function bootstrap(): Promise<void> {
+  // Load .env in local dev (dotenv is optional — not installed in production Docker image)
+  try {
+    await import('dotenv/config');
+  } catch {
+    // Production: env vars set via fly secrets, no dotenv needed
+  }
+
   if (!process.env.DATABASE_URL) {
     const { PGlite } = await import('@electric-sql/pglite');
     const { drizzle } = await import('drizzle-orm/pglite');
