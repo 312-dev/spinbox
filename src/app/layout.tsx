@@ -34,7 +34,7 @@ const montserrat = Montserrat({
 const plusJakarta = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
   subsets: ['latin'],
-  weight: ['300', '400', '500'],
+  weight: ['400', '500', '600'],
 });
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
