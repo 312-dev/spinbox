@@ -22,6 +22,11 @@
     "db:validate": "npx tsx src/db/validate-migrations.ts",
     "worker": "npx tsx src/worker.ts",
     "worker:build": "npx esbuild src/worker.ts --bundle --platform=node --outfile=worker.js --packages=external",
+    "email:assets": "node scripts/generate-email-assets.mjs",
+    "security": "bash scripts/security-scan.sh all",
+    "security:codeql": "bash scripts/security-scan.sh codeql",
+    "security:audit": "bash scripts/security-scan.sh audit",
+    "security:secrets": "bash scripts/security-scan.sh secrets",
     "prepare": "husky"
   },
   "lint-staged": {
