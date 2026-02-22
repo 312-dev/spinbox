@@ -17,6 +17,7 @@ import {
 } from '@/lib/spotify';
 import { isCircleRateLimited } from '@/lib/spotify-budget';
 import { generateId, generateInviteCode, getFirstName, formatPlaylistName } from '@/lib/utils';
+import { logger } from '@/lib/logger';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -427,7 +428,7 @@ export async function POST(request: NextRequest) {
     const errorResponse = handleSpotifyError(err);
     if (errorResponse) return errorResponse;
 
-    console.error('Failed to create/import playlist:', err);
+    logger.error({ error: err }, 'Failed to create/import playlist');
     const errObj = err as Record<string, unknown>;
     const message = err instanceof Error ? err.message : 'Unknown error';
     const detail = errObj?.cause ?? errObj?.detail ?? errObj?.code ?? null;

@@ -56,14 +56,14 @@ export function setCircleRateLimited(circleId: string, untilMs: number): void {
   getState(circleId).rateLimitedUntil = untilMs;
   persistRateLimits();
   const remainSec = Math.ceil((untilMs - Date.now()) / 1000);
-  logger.warn(`[Spotify] Circle ${circleId} rate limited for ${remainSec}s`);
+  logger.warn({ circleId, remainSec }, '[Spotify] Circle rate limited');
 }
 
 /** Clear the rate limit for a specific circle. */
 export function clearCircleRateLimit(circleId: string): void {
   getState(circleId).rateLimitedUntil = 0;
   persistRateLimits();
-  logger.info(`[Spotify] Circle ${circleId} rate limit cleared`);
+  logger.info({ circleId }, '[Spotify] Circle rate limit cleared');
 }
 
 /** Check if ANY circle is currently rate-limited. */

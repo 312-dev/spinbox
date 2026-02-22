@@ -241,7 +241,8 @@ function logApiCall(method: string, path: string, status: number, durationMs: nu
   if (status === 429) emoji = '🚫';
   else if (status >= 400) emoji = '⚠️';
   logger.info(
-    `[Spotify API] ${emoji} ${method} ${sanitizeForLog(path)} → ${status} (${durationMs}ms)`
+    { method: sanitizeForLog(method), path: sanitizeForLog(path), status, durationMs, emoji },
+    '[Spotify API] Call completed'
   );
 
   if (fsModule) {
@@ -295,7 +296,8 @@ export async function spotifyFetch(
   if (isCircleRateLimited(circleId)) {
     const remainSec = Math.ceil(circleRateLimitRemainingMs(circleId) / 1000);
     logger.warn(
-      `[Spotify API] Circle ${sanitizeForLog(circleId)} rate limited for ${remainSec}s — refusing ${method} ${sanitizeForLog(path)}`
+      { circleId: sanitizeForLog(circleId), remainSec, method, path: sanitizeForLog(path) },
+      '[Spotify API] Circle rate limited — refusing request'
     );
     throw new SpotifyRateLimitError(path, remainSec);
   }
@@ -326,7 +328,8 @@ export async function spotifyFetch(
     const rawRetryAfter = res.headers.get('Retry-After') || '1';
     const retryAfterSec = Number.parseInt(rawRetryAfter, 10) || 1;
     logger.warn(
-      `[Spotify API] 429 on ${sanitizeForLog(path)} (circle ${sanitizeForLog(circleId)}) — Retry-After: ${retryAfterSec}s — respecting full cooldown`
+      { path: sanitizeForLog(path), circleId: sanitizeForLog(circleId), retryAfterSec },
+      '[Spotify API] 429 received — respecting full Retry-After cooldown'
     );
     dumpRecentCalls();
     setCircleRateLimited(circleId, Date.now() + retryAfterSec * 1000);
