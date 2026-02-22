@@ -25,11 +25,15 @@ vi.mock('@/db', () => ({
       playlistTracks: { findFirst: vi.fn(), findMany: vi.fn() },
       trackListens: { findMany: vi.fn() },
       trackReactions: { findMany: vi.fn() },
-      circleMembers: { findMany: vi.fn() },
+      circleMembers: { findFirst: vi.fn(), findMany: vi.fn() },
     },
     insert: vi.fn(() => ({ values: vi.fn() })),
     select: vi.fn(() => ({
-      from: vi.fn(() => ({ where: vi.fn().mockResolvedValue([{ count: 0 }]) })),
+      from: vi.fn(() => ({
+        where: vi.fn(() =>
+          Object.assign(Promise.resolve([]), { groupBy: vi.fn().mockResolvedValue([]) })
+        ),
+      })),
     })),
   },
 }));
@@ -43,14 +47,18 @@ vi.mock('@/db/schema', () => ({
   circleMembers: {},
 }));
 
-vi.mock('drizzle-orm', () => ({
-  eq: vi.fn(),
-  and: vi.fn(),
-  desc: vi.fn(),
-  isNull: vi.fn(),
-  isNotNull: vi.fn(),
-  sql: vi.fn(),
-}));
+vi.mock('drizzle-orm', () => {
+  const asMethod = { as: vi.fn().mockReturnThis() };
+  return {
+    eq: vi.fn(),
+    and: vi.fn(),
+    desc: vi.fn(),
+    isNull: vi.fn(),
+    isNotNull: vi.fn(),
+    sql: Object.assign(vi.fn().mockReturnValue(asMethod), asMethod),
+    max: vi.fn().mockReturnValue({ as: vi.fn() }),
+  };
+});
 
 // Mock Spotify
 vi.mock('@/lib/spotify', () => ({
@@ -79,6 +87,10 @@ vi.mock('@/lib/notifications', () => ({
 }));
 vi.mock('@/lib/playlist-sort', () => ({ sortPlaylistTracks: vi.fn() }));
 vi.mock('@/lib/polling', () => ({ setAutoReaction: vi.fn() }));
+vi.mock('@/lib/spotify-budget', () => ({
+  isCircleRateLimited: vi.fn().mockReturnValue(false),
+}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
@@ -105,6 +117,11 @@ describe('POST /api/playlists', () => {
     vi.mocked(requireAuth).mockResolvedValue(mockUser as any);
     vi.mocked(getSession).mockResolvedValue({ activeCircleId: 'circle-1' } as any);
     vi.mocked(checkRateLimit).mockReturnValue(null);
+    vi.mocked(db.query.circleMembers.findFirst).mockResolvedValue({
+      id: 'cm-1',
+      circleId: 'circle-1',
+      userId: 'user-1',
+    } as any);
   });
 
   it('returns 400 when no active circle is selected', async () => {
@@ -214,6 +231,7 @@ describe('GET /api/playlists', () => {
     // Mock memberships query
     vi.mocked(db.query.playlistMembers.findMany).mockResolvedValue([
       {
+        playlistId: 'playlist-1',
         playlist: {
           id: 'playlist-1',
           name: 'Test Playlist',
@@ -264,6 +282,43 @@ describe('GET /api/playlists', () => {
     vi.mocked(db.query.trackListens.findMany).mockResolvedValue([
       { playlistId: 'playlist-1', spotifyTrackId: 'track-1', userId: 'user-1' },
     ] as any);
+
+    // Mock active tracks query (used for unplayed count calculation)
+    vi.mocked(db.query.playlistTracks.findMany).mockResolvedValue([
+      {
+        playlistId: 'playlist-1',
+        spotifyTrackId: 'track-1',
+        addedByUserId: 'user-2',
+        addedAt: new Date('2025-01-02T00:00:00Z'),
+        removedAt: null,
+      },
+      {
+        playlistId: 'playlist-1',
+        spotifyTrackId: 'track-2',
+        addedByUserId: 'user-1',
+        addedAt: new Date('2025-01-03T00:00:00Z'),
+        removedAt: null,
+      },
+    ] as any);
+
+    // Mock aggregation query (activeTrackCount + lastTrackDate per playlist)
+    vi.mocked(db.select).mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn(() =>
+          Object.assign(Promise.resolve([]), {
+            groupBy: vi
+              .fn()
+              .mockResolvedValue([
+                {
+                  playlistId: 'playlist-1',
+                  activeTrackCount: 2,
+                  lastTrackDate: new Date('2025-01-03T00:00:00Z'),
+                },
+              ]),
+          })
+        ),
+      }),
+    } as any);
 
     const response = await GET();
     expect(response.status).toBe(200);

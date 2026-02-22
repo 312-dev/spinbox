@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 // ─── Mocks ──────────────────────────────────────────────────────────────────
 
 vi.mock('@/lib/auth', () => ({
-  getCurrentUser: vi.fn(),
+  requireAuth: vi.fn(),
 }));
 
 vi.mock('@/db', () => ({
@@ -50,7 +50,7 @@ vi.mock('drizzle-orm', () => ({
 // ─── Imports ────────────────────────────────────────────────────────────────
 
 import { GET } from '@/app/api/activity/route';
-import { getCurrentUser } from '@/lib/auth';
+import { requireAuth } from '@/lib/auth';
 import { db } from '@/db';
 
 // ─── Test Data ──────────────────────────────────────────────────────────────
@@ -120,19 +120,17 @@ function setupDefaultMocks(options?: { memberships?: unknown[]; circleMembership
 describe('GET /api/activity', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getCurrentUser).mockResolvedValue(mockUser as any);
+    vi.mocked(requireAuth).mockResolvedValue(mockUser as any);
   });
 
   // ── 1. Auth ──────────────────────────────────────────────────────────────
 
-  it('returns 401 when not authenticated', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue(null);
+  it('throws redirect when not authenticated', async () => {
+    const redirectError = new Error('NEXT_REDIRECT');
+    (redirectError as any).digest = 'NEXT_REDIRECT;replace;/login';
+    vi.mocked(requireAuth).mockRejectedValue(redirectError);
 
-    const response = await GET(createRequest());
-
-    expect(response.status).toBe(401);
-    const data = await response.json();
-    expect(data.error).toBe('Unauthorized');
+    await expect(GET(createRequest())).rejects.toThrow('NEXT_REDIRECT');
   });
 
   // ── 2. Empty memberships ─────────────────────────────────────────────────

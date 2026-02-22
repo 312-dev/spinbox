@@ -1,9 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock logger (pino may not be available in tests)
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
+
+beforeEach(async () => {
+  const { _resetAllCircleState } = await import('@/lib/spotify-budget');
+  _resetAllCircleState();
+});
 
 // ─── Rate Limiting (per-circle) ─────────────────────────────────────────────
 

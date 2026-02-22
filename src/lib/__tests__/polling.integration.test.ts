@@ -43,7 +43,6 @@ vi.mock('@/lib/spotify-config', () => ({
     likedSyncEveryNCycles: 999,
     pollIntervalMs: 30000,
   },
-  isOverBudget: vi.fn().mockReturnValue(false),
 }));
 
 vi.mock('@/lib/notifications', () => ({
