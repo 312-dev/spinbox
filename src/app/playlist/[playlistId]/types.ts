@@ -1,3 +1,5 @@
+export type LikedSyncMode = 'created' | 'funnel' | null;
+
 export interface PlaylistDetailClientProps {
   playlistId: string;
   playlistName: string;

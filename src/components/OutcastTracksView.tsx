@@ -1,11 +1,10 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
-import { Music, Play, Plus, Minus } from 'lucide-react';
-import { formatDuration, NowPlayingBars } from '@/components/UnplayedTrackRow';
+import { Plus, Minus } from 'lucide-react';
+import { TrackListRow, TRACK_ROW_GRID_COLUMNS } from '@/components/ui/track-list-row';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
 // ---------------------------------------------------------------------------
@@ -130,144 +129,62 @@ export default function OutcastTracksView({
                 transition={{ ...springs.gentle, delay: Math.min(index, 10) * STAGGER_DELAY }}
                 className="grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-white/4 transition-colors cursor-pointer group"
                 style={{
-                  gridTemplateColumns: '40px minmax(0, 2fr) minmax(0, 1fr) 20px auto auto',
+                  gridTemplateColumns: TRACK_ROW_GRID_COLUMNS,
                 }}
                 onClick={() => onPlay(track.spotifyTrackUri, track.spotifyTrackId)}
                 onMouseEnter={() => setHoveredTrackId(track.spotifyTrackId)}
                 onMouseLeave={() => setHoveredTrackId(null)}
               >
-                {/* Album art — always grayscale for outcasts */}
-                <div className="relative w-10 h-10">
-                  {track.albumImageUrl ? (
-                    <Image
-                      src={track.albumImageUrl}
-                      alt={track.trackName}
-                      fill
-                      className="rounded-lg object-cover grayscale opacity-60"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center grayscale opacity-60">
-                      <Music className="w-4 h-4 text-white/30" />
-                    </div>
-                  )}
-
-                  {isHovered && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-lg">
-                      <Play className="w-4 h-4 text-white fill-white" />
-                    </div>
-                  )}
-
-                  {!isHovered && isPlaying && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-lg">
-                      <NowPlayingBars />
-                    </div>
-                  )}
-                </div>
-
-                {/* Track name + artist */}
-                <div className="min-w-0">
-                  <p
-                    className={`text-sm font-semibold truncate leading-tight ${isPlaying ? 'text-brand' : 'text-text-primary'}`}
-                  >
-                    {track.trackName}
-                  </p>
-                  <p className="text-xs text-text-secondary truncate leading-tight mt-0.5">
-                    <a
-                      href={`https://open.spotify.com/search/${encodeURIComponent(track.artistName)}/artists`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline hover:text-text-primary transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {track.artistName}
-                    </a>
-                  </p>
-                </div>
-
-                {/* Album name */}
-                {track.albumName ? (
-                  <a
-                    href={`https://open.spotify.com/search/${encodeURIComponent(track.albumName)}/albums`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-text-tertiary truncate hover:underline hover:text-text-secondary transition-colors"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {track.albumName}
-                  </a>
-                ) : (
-                  <span className="text-xs text-text-tertiary truncate" />
-                )}
-
-                {/* Contributor avatar */}
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-center">
-                        {track.addedBy.avatarUrl ? (
-                          <div className="relative w-5 h-5 rounded-full overflow-hidden">
-                            <Image
-                              src={track.addedBy.avatarUrl}
-                              alt={track.addedBy.displayName}
-                              fill
-                              className="object-cover"
-                            />
-                          </div>
-                        ) : track.addedBy.displayName ? (
-                          <div className="w-5 h-5 rounded-full bg-neutral-600 flex items-center justify-center">
-                            <span className="text-[9px] font-bold text-white">
-                              {track.addedBy.displayName.charAt(0).toUpperCase()}
-                            </span>
-                          </div>
-                        ) : null}
-                      </div>
-                    </TooltipTrigger>
-                    {track.addedBy.displayName && (
-                      <TooltipContent side="top">
-                        Added by {track.addedBy.displayName}
-                      </TooltipContent>
-                    )}
-                  </Tooltip>
-                </TooltipProvider>
-
-                {/* Reaction emoji + save button */}
-                <div className="flex items-center gap-1.5 justify-end">
-                  {track.reaction === 'thumbs_down' && (
-                    <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-white/6 text-text-secondary">
-                      👎
-                    </span>
-                  )}
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSaved(track.spotifyTrackId);
-                          }}
-                          disabled={isSaving}
-                          className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
-                            isSaving
-                              ? 'opacity-50'
-                              : isSaved
-                                ? 'bg-brand/20 text-brand hover:bg-brand/30'
-                                : 'bg-white/5 text-text-tertiary hover:bg-white/10 hover:text-text-secondary'
-                          }`}
-                        >
-                          {isSaved ? <Minus className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        {isSaved ? 'Remove from library' : 'Save to library'}
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-
-                {/* Duration */}
-                <span className="w-10 text-xs text-text-tertiary tabular-nums text-right">
-                  {formatDuration(track.durationMs)}
-                </span>
+                <TrackListRow
+                  trackName={track.trackName}
+                  artistName={track.artistName}
+                  albumName={track.albumName}
+                  albumImageUrl={track.albumImageUrl}
+                  durationMs={track.durationMs}
+                  isPlaying={isPlaying}
+                  isHovered={isHovered}
+                  grayscale
+                  contributorName={track.addedBy.displayName}
+                  contributorAvatarUrl={track.addedBy.avatarUrl}
+                  rightContent={
+                    <>
+                      {track.reaction === 'thumbs_down' && (
+                        <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-white/6 text-text-secondary">
+                          👎
+                        </span>
+                      )}
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSaved(track.spotifyTrackId);
+                              }}
+                              disabled={isSaving}
+                              className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
+                                isSaving
+                                  ? 'opacity-50'
+                                  : isSaved
+                                    ? 'bg-brand/20 text-brand hover:bg-brand/30'
+                                    : 'bg-white/5 text-text-tertiary hover:bg-white/10 hover:text-text-secondary'
+                              }`}
+                            >
+                              {isSaved ? (
+                                <Minus className="w-3 h-3" />
+                              ) : (
+                                <Plus className="w-3 h-3" />
+                              )}
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            {isSaved ? 'Remove from library' : 'Save to library'}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </>
+                  }
+                />
               </motion.div>
             );
           })}

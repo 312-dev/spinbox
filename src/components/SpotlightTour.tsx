@@ -76,6 +76,14 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
   const [direction, setDirection] = useState(1);
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
   const completedRef = useRef(false);
+  // Track whether we've already mounted — React Strict Mode double-mounts in
+  // dev, which replays the initial→animate Motion transition a second time.
+  // Refs persist across the unmount/remount cycle, so the second mount skips
+  // the entrance animation by passing `initial={false}`.
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => {
+    setHasMounted(true); // eslint-disable-line react-hooks/set-state-in-effect -- track mount for Strict Mode double-mount
+  }, []);
 
   const currentStep = TOUR_STEPS[step]!;
 
@@ -186,8 +194,8 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
 
   return (
     <m.div
-      className="fixed inset-0 z-[100]"
-      initial={{ opacity: 0 }}
+      className="fixed inset-0 z-100"
+      initial={hasMounted ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={fade}
@@ -231,7 +239,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
             borderRadius: SPOTLIGHT_RADIUS,
             boxShadow: '0 0 0 2px rgba(56, 189, 248, 0.5), 0 0 20px 4px rgba(56, 189, 248, 0.15)',
           }}
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={hasMounted ? false : { opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={springs.smooth}
           key={`ring-${step}`}
@@ -245,11 +253,11 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
             key={step}
             custom={direction}
             variants={slideVariants}
-            initial="enter"
+            initial={hasMounted ? false : 'enter'}
             animate="center"
             exit="exit"
             transition={springs.smooth}
-            className="glass rounded-2xl p-5 border border-white/[0.08] max-w-sm mx-auto"
+            className="glass rounded-2xl p-5 border border-white/8 max-w-sm mx-auto"
             style={{
               background: 'linear-gradient(135deg, rgba(30, 30, 30, 0.95), rgba(20, 20, 20, 0.98))',
               backdropFilter: 'blur(24px)',

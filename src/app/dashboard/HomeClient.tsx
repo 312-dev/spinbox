@@ -1,26 +1,24 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { m } from 'motion/react';
-import { Sunrise, Sun, Moon, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
+import { Sunrise, Sun, Moon, ChevronRight, Plus, Download } from 'lucide-react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { extractColors, rgbaCss, darken } from '@/lib/color-extract';
 import PlaylistCard from '@/components/PlaylistCard';
 import type { PlaylistData } from '@/components/PlaylistCard';
-import ActivityEventCard from '@/components/ActivityEventCard';
 import SpotifySetupWizard from '@/components/SpotifySetupWizard';
 import ReauthOverlay from '@/components/ReauthOverlay';
 import SpotlightTour from '@/components/SpotlightTour';
 import NotificationPrompt from '@/components/NotificationPrompt';
-import { groupActivityEvents } from '@/lib/activity-utils';
-import type { ActivityEvent } from '@/lib/activity-utils';
 import UnplayedTracksWidget from '@/components/UnplayedTracksWidget';
 import UnplayedTracksModal from '@/components/UnplayedTracksModal';
 import { PlayerProvider } from '@/hooks/usePlayerState';
+import ActivityFeedSection from './ActivityFeedSection';
+import ReactionsSection from './ReactionsSection';
 
 interface HomeClientProps {
   playlists: PlaylistData[];
@@ -81,14 +79,7 @@ export default function HomeClient({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [greeting, setGreeting] = useState<{
-    text: string;
-    Icon: typeof Sunrise;
-    color: string;
-  } | null>(null);
-  useEffect(() => {
-    setGreeting(getGreeting());
-  }, []);
+  const [greeting] = useState(() => getGreeting());
 
   // Show error toasts from URL params
   useEffect(() => {
@@ -114,40 +105,34 @@ export default function HomeClient({
   const [showTour, setShowTour] = useState(!hasCompletedTour);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [showUnplayedModal, setShowUnplayedModal] = useState(false);
-  const [needsReauth, setNeedsReauth] = useState(false);
-  const [reauthReason, setReauthReason] = useState<'token_expired' | 'app_invalid' | 'migrating'>(
-    'token_expired'
-  );
-
   // Circle photo tint
   const activeCircle = circles.find((c) => c.id === activeCircleId) ?? null;
 
   // Detect circle health issues and trigger reauth overlay
-  useEffect(() => {
-    if (!activeCircle) return;
-    if (activeCircle.appStatus === 'invalid') {
-      setReauthReason('app_invalid');
-      setNeedsReauth(true);
-    } else if (activeCircle.appStatus === 'migrating') {
-      setReauthReason('migrating');
-      setNeedsReauth(true);
-    } else if (activeCircle.tokenStatus === 'needs_reauth') {
-      setReauthReason('token_expired');
-      setNeedsReauth(true);
-    } else {
-      setNeedsReauth(false);
-    }
+  const { needsReauth, reauthReason } = useMemo(() => {
+    if (!activeCircle) return { needsReauth: false, reauthReason: 'token_expired' as const };
+    if (activeCircle.appStatus === 'invalid')
+      return { needsReauth: true, reauthReason: 'app_invalid' as const };
+    if (activeCircle.appStatus === 'migrating')
+      return { needsReauth: true, reauthReason: 'migrating' as const };
+    if (activeCircle.tokenStatus === 'needs_reauth')
+      return { needsReauth: true, reauthReason: 'token_expired' as const };
+    return { needsReauth: false, reauthReason: 'token_expired' as const };
   }, [activeCircle]);
 
   const [circleTint, setCircleTint] = useState('');
   const circleImageUrl = activeCircle?.imageUrl ?? null;
 
   useEffect(() => {
-    if (!circleImageUrl) {
-      setCircleTint('');
-      return;
-    }
     let cancelled = false;
+    if (!circleImageUrl) {
+      queueMicrotask(() => {
+        if (!cancelled) setCircleTint('');
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     extractColors(circleImageUrl).then((colors) => {
       if (cancelled || !colors) return;
       const darkPrimary = darken(colors.primary, 0.35);
@@ -165,93 +150,6 @@ export default function HomeClient({
     };
   }, [circleImageUrl]);
 
-  // Activity feed — client-side fetching scoped to circle
-  const FETCH_SIZE = 20; // raw events per server request
-  const INITIAL_GROUPS = 3; // grouped rows shown initially
-  const MORE_GROUPS = 5; // grouped rows revealed per "load more"
-
-  const [allFetchedEvents, setAllFetchedEvents] = useState<ActivityEvent[]>([]);
-  const [activityLoading, setActivityLoading] = useState(true);
-  const [fetchOffset, setFetchOffset] = useState(0);
-  const [hasMoreFromServer, setHasMoreFromServer] = useState(true);
-  const [visibleGroupCount, setVisibleGroupCount] = useState(INITIAL_GROUPS);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  const allGroups = groupActivityEvents(allFetchedEvents);
-  const visibleGroups = allGroups.slice(0, visibleGroupCount);
-  const hasMoreActivity = visibleGroupCount < allGroups.length || hasMoreFromServer;
-
-  useEffect(() => {
-    setActivityLoading(true);
-    setAllFetchedEvents([]);
-    setFetchOffset(0);
-    setHasMoreFromServer(true);
-    setVisibleGroupCount(INITIAL_GROUPS);
-    const params = new URLSearchParams({ limit: String(FETCH_SIZE) });
-    if (activeCircleId) params.set('circleId', activeCircleId);
-    fetch(`/api/activity?${params}`)
-      .then((res) => res.json())
-      .then((data) => {
-        const events: ActivityEvent[] = data.events || [];
-        setAllFetchedEvents(events);
-        setFetchOffset(events.length);
-        setHasMoreFromServer(events.length >= FETCH_SIZE);
-        setActivityLoading(false);
-      })
-      .catch(() => setActivityLoading(false));
-  }, [activeCircleId]);
-
-  async function loadMoreActivity() {
-    if (loadingMore) return;
-    const newCount = visibleGroupCount + MORE_GROUPS;
-
-    // Already have enough fetched groups — just reveal more
-    if (newCount <= allGroups.length) {
-      setVisibleGroupCount(newCount);
-      return;
-    }
-
-    // No more on server — reveal what we have
-    if (!hasMoreFromServer) {
-      setVisibleGroupCount(newCount);
-      return;
-    }
-
-    // Fetch more raw events from server, then reveal
-    setLoadingMore(true);
-    const params = new URLSearchParams({ limit: String(FETCH_SIZE), offset: String(fetchOffset) });
-    if (activeCircleId) params.set('circleId', activeCircleId);
-    try {
-      const res = await fetch(`/api/activity?${params}`);
-      const data = await res.json();
-      const newEvents: ActivityEvent[] = data.events || [];
-      setAllFetchedEvents((prev) => [...prev, ...newEvents]);
-      setFetchOffset((prev) => prev + newEvents.length);
-      setHasMoreFromServer(newEvents.length >= FETCH_SIZE);
-      setVisibleGroupCount(newCount);
-    } catch {
-      toast.error('Failed to load more activity');
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  // Reaction colors
-  const reactionMap: Record<string, { emoji: string; bg: string; border: string }> = {
-    fire: { emoji: '\u{1F525}', bg: 'rgba(251,146,60,0.1)', border: 'rgba(251,146,60,0.15)' },
-    heart: {
-      emoji: '\u{2764}\u{FE0F}',
-      bg: 'rgba(217,70,239,0.1)',
-      border: 'rgba(217,70,239,0.15)',
-    },
-    thumbs_up: { emoji: '\u{1F44D}', bg: 'rgba(196,244,65,0.08)', border: 'rgba(196,244,65,0.12)' },
-    thumbs_down: {
-      emoji: '\u{1F44E}',
-      bg: 'rgba(255,255,255,0.04)',
-      border: 'rgba(255,255,255,0.08)',
-    },
-  };
-
   // Sort playlists by most recent activity
   const sortedPlaylists = [...playlists]
     .filter((p) => p.isMember !== false)
@@ -260,7 +158,7 @@ export default function HomeClient({
     )
     .slice(0, 8);
 
-  // No circles at all — user needs to create one
+  // No circles at all -- user needs to create one
   if (circles.length === 0) {
     return (
       <div className="min-h-screen relative gradient-bg">
@@ -329,126 +227,19 @@ export default function HomeClient({
       <NotificationPrompt notifyPush={notifyPush} />
 
       {/* Activity feed section */}
-      <m.section
-        className="relative z-1 px-4 pt-2 pb-4"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ ...springs.gentle, delay: 0.1 }}
-      >
-        <div className="flex items-center justify-between px-1 mb-3">
-          <div>
-            <h3 className="text-lg font-bold text-text-primary">The Feed</h3>
-            <p className="text-xs text-text-tertiary mt-0.5">What your circle&apos;s been up to</p>
-          </div>
-          <Link
-            href="/activity"
-            className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
-          >
-            See all
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+      <ActivityFeedSection
+        activeCircleId={activeCircleId}
+        context={{
+          hasSwaplists: sortedPlaylists.length > 0,
+          totalTracks: playlists.reduce((sum, p) => sum + p.activeTrackCount, 0),
+          totalUnplayed: playlists.reduce((sum, p) => sum + p.unplayedCount, 0),
+          circleMemberCount: activeCircle?.memberCount ?? 0,
+          firstPlaylistId: sortedPlaylists[0]?.id ?? null,
+        }}
+      />
 
-        {activityLoading ? (
-          <div className="space-y-1.5">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="glass rounded-xl px-3 py-2.5 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full skeleton shrink-0" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-3 skeleton w-48" />
-                </div>
-                <div className="h-3 skeleton w-10 shrink-0" />
-              </div>
-            ))}
-          </div>
-        ) : allFetchedEvents.length === 0 ? (
-          <div className="text-center py-6">
-            <p className="text-sm text-text-tertiary">No recent activity in this circle</p>
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            {visibleGroups.map((g, i) => (
-              <ActivityEventCard
-                key={g.leadEvent.id}
-                event={g.leadEvent}
-                index={i}
-                compact
-                groupedEvents={g.events}
-              />
-            ))}
-            {hasMoreActivity &&
-              (() => {
-                const remaining = Math.max(0, allGroups.length - visibleGroupCount);
-                const loadCount =
-                  !hasMoreFromServer && remaining < MORE_GROUPS ? remaining : MORE_GROUPS;
-                return (
-                  <button
-                    onClick={loadMoreActivity}
-                    disabled={loadingMore}
-                    className="w-full py-2 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors rounded-xl glass hover:bg-white/6"
-                  >
-                    {loadingMore ? 'Loading…' : `Load ${loadCount} more`}
-                  </button>
-                );
-              })()}
-          </div>
-        )}
-      </m.section>
-
-      {/* Reactions section — horizontal scroll */}
-      {reactionRecap.length > 0 && (
-        <m.section
-          className="relative z-1 pt-2 pb-6"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...springs.gentle, delay: 0.15 }}
-        >
-          <div className="px-5 mb-3">
-            <h3 className="text-lg font-bold text-text-primary">Hits Different</h3>
-            <p className="text-xs text-text-tertiary mt-0.5">People are feeling your picks rn</p>
-          </div>
-          <div className="flex gap-3 overflow-x-auto scrollbar-none px-4">
-            {reactionRecap.map((recap, i) => {
-              const accent = reactionMap[recap.reaction] ?? {
-                emoji: recap.reaction,
-                bg: 'rgba(255,255,255,0.04)',
-                border: 'rgba(255,255,255,0.08)',
-              };
-              return (
-                <Link
-                  key={i}
-                  href={recap.playlistId ? `/playlist/${recap.playlistId}` : '#'}
-                  className="shrink-0 rounded-2xl p-3.5 flex items-center gap-3 min-w-52 max-w-64 border"
-                  style={{ background: accent.bg, borderColor: accent.border }}
-                >
-                  <div className="relative shrink-0">
-                    {recap.albumImageUrl ? (
-                      <Image
-                        src={recap.albumImageUrl}
-                        alt=""
-                        width={48}
-                        height={48}
-                        className="w-12 h-12 rounded-lg shrink-0"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-lg bg-white/10 shrink-0" />
-                    )}
-                    <span className="absolute -bottom-1.5 -right-1.5 text-xl leading-none drop-shadow-lg">
-                      {accent.emoji}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-text-primary truncate">
-                      {recap.reactorName}
-                    </p>
-                    <p className="text-xs text-text-tertiary truncate mt-0.5">{recap.trackName}</p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </m.section>
-      )}
+      {/* Reactions section */}
+      <ReactionsSection reactionRecap={reactionRecap} />
 
       {/* Unplayed tracks widget + modal share player state */}
       <PlayerProvider>
@@ -467,43 +258,78 @@ export default function HomeClient({
         />
       </PlayerProvider>
 
-      {/* Swaplists carousel */}
-      {sortedPlaylists.length > 0 && (
-        <m.section
-          className="relative z-1 pt-2 pb-8"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...springs.gentle, delay: 0.2 }}
-        >
-          <div className="flex items-center justify-between px-5 mb-3">
-            <div>
-              <h3 className="text-lg font-bold text-text-primary">Your Swaplists</h3>
-              <p className="text-xs text-text-tertiary mt-0.5">
-                Jump back in, the queue&apos;s waiting
-              </p>
-            </div>
-            <Link
-              href="/swaplists"
-              className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
-            >
-              Show all
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-          <div className="flex gap-3 overflow-x-auto scrollbar-none px-4 snap-x snap-mandatory">
-            {sortedPlaylists.map((playlist, i) => (
-              <m.div
-                key={playlist.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...springs.gentle, delay: 0.2 + i * STAGGER_DELAY }}
+      {/* Swaplists carousel / empty CTA */}
+      <m.section
+        className="relative z-1 pt-2 pb-8"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...springs.gentle, delay: 0.2 }}
+      >
+        {sortedPlaylists.length > 0 ? (
+          <>
+            <div className="flex items-center justify-between px-5 mb-3">
+              <div>
+                <h3 className="text-lg font-bold text-text-primary">Your Swaplists</h3>
+                <p className="text-xs text-text-tertiary mt-0.5">
+                  Jump back in, the queue&apos;s waiting
+                </p>
+              </div>
+              <Link
+                href="/swaplists"
+                className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
               >
-                <PlaylistCard playlist={playlist} variant="carousel" />
-              </m.div>
-            ))}
+                Show all
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div className="flex gap-3 overflow-x-auto scrollbar-none px-4 snap-x snap-mandatory">
+              {sortedPlaylists.map((playlist, i) => (
+                <m.div
+                  key={playlist.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...springs.gentle, delay: 0.2 + i * STAGGER_DELAY }}
+                >
+                  <PlaylistCard playlist={playlist} variant="carousel" />
+                </m.div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="px-4">
+            <div className="glass rounded-2xl p-5 text-center">
+              <div className="w-12 h-12 rounded-full bg-brand/15 flex items-center justify-center mx-auto mb-3">
+                <svg className="w-6 h-6 text-brand" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6ZM10 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
+                </svg>
+              </div>
+              <h3 className="text-base font-semibold text-text-primary">
+                {(activeCircle?.memberCount ?? 0) <= 1
+                  ? 'Create a Swaplist and invite friends'
+                  : 'Start your first Swaplist'}
+              </h3>
+              <p className="text-sm text-text-secondary mt-1 mb-4">
+                {(activeCircle?.memberCount ?? 0) <= 1
+                  ? 'Set up a shared playlist, then invite your crew to start swapping tracks.'
+                  : 'Your circle is ready \u2014 create a shared playlist or import one from Spotify.'}
+              </p>
+              <div className="flex items-center justify-center gap-2">
+                <Link href="/swaplists?action=create" className="btn-pill btn-pill-primary text-sm">
+                  <Plus className="w-4 h-4" />
+                  Create
+                </Link>
+                <Link
+                  href="/swaplists?action=import"
+                  className="btn-pill btn-pill-secondary text-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  Import
+                </Link>
+              </div>
+            </div>
           </div>
-        </m.section>
-      )}
+        )}
+      </m.section>
 
       {/* Spotlight onboarding tour */}
       {showTour && circles.length > 0 && <SpotlightTour onComplete={() => setShowTour(false)} />}

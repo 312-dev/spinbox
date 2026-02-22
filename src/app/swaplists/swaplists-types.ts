@@ -33,6 +33,7 @@ export interface SwaplistsClientProps {
   otherPlaylists: (PlaylistData & { isMember: false })[];
   spotifyId: string;
   activeCircle: ActiveCircle | null;
+  helpBannerDismissed: boolean;
 }
 
 export type SortField = 'modified' | 'created';

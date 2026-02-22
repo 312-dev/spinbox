@@ -5,27 +5,8 @@ import { m, AnimatePresence } from 'motion/react';
 import { Play, ChevronRight } from 'lucide-react';
 import { springs } from '@/lib/motion';
 import { UnplayedTrack, UnplayedTrackRow } from '@/components/UnplayedTrackRow';
+import { SkeletonRows } from '@/components/ui/skeleton-row';
 import { usePlayerState } from '@/hooks/usePlayerState';
-
-// ---------------------------------------------------------------------------
-// Skeleton rows
-// ---------------------------------------------------------------------------
-
-function SkeletonRows({ count }: { count: number }) {
-  return (
-    <>
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="glass rounded-xl p-3 flex gap-3 animate-pulse mb-1">
-          <div className="skeleton w-10 h-10 rounded-lg shrink-0" />
-          <div className="flex-1 flex flex-col justify-center gap-2">
-            <div className="skeleton h-3 rounded w-3/5" />
-            <div className="skeleton h-2.5 rounded w-2/5" />
-          </div>
-        </div>
-      ))}
-    </>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // UnplayedTracksWidget

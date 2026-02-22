@@ -7,13 +7,14 @@ import { m, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { springs } from '@/lib/motion';
 import AlbumArt from '@/components/AlbumArt';
+import { SkeletonRows } from '@/components/ui/skeleton-row';
 import {
   getEventTextColor,
   getEventLabel,
   getListDescription,
   formatTimeAgo,
-} from '@/components/activity-feed-utils';
-import type { ActivityEvent } from '@/lib/activity-utils';
+  type ActivityEvent,
+} from '@/lib/activity-utils';
 
 export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => void }>) {
   const router = useRouter();
@@ -66,15 +67,7 @@ export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => 
             <AnimatePresence>
               {loadingAll ? (
                 <div className="space-y-1">
-                  {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="flex items-center gap-3 px-2 py-3">
-                      <div className="w-9 h-9 rounded-full skeleton shrink-0" />
-                      <div className="flex-1 space-y-1.5">
-                        <div className="h-3.5 skeleton w-1/3 rounded" />
-                        <div className="h-3 skeleton w-2/3 rounded" />
-                      </div>
-                    </div>
-                  ))}
+                  <SkeletonRows count={6} variant="activity" />
                 </div>
               ) : allEvents.length === 0 ? (
                 <div className="py-12 text-center">
@@ -130,7 +123,7 @@ export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => 
                                 {event.user.displayName}
                               </p>
                               <span className="text-xs text-text-tertiary shrink-0">
-                                {formatTimeAgo(new Date(event.timestamp))}
+                                {formatTimeAgo(new Date(event.timestamp), { compact: true })}
                               </span>
                             </div>
                             <p className={`text-xs ${textColor} truncate mt-0.5`}>

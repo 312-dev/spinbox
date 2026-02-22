@@ -6,7 +6,7 @@ import { m } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { useAlbumColors } from '@/hooks/useAlbumColors';
 import { darken, rgbaCss } from '@/lib/color-extract';
-import { LogOut, Wand2 } from 'lucide-react';
+import { LogOut, Zap } from 'lucide-react';
 import ProfileHero from './ProfileHero';
 import NotificationSettings from './NotificationSettings';
 import { SectionHeader, ToggleRow } from './ProfileToggle';
@@ -98,7 +98,7 @@ function ProfileContent({ user, stats }: ProfileClientProps) {
           <SectionHeader label="Listening" />
           <div className="px-4 pb-4">
             <ToggleRow
-              icon={<Wand2 className="w-[18px] h-[18px] text-accent-green" />}
+              icon={<Zap className="w-[18px] h-[18px] text-accent-green" />}
               label="Auto-reactions"
               description="Skip = thumbs down, save to library = thumbs up"
               enabled={user.autoNegativeReactions}
