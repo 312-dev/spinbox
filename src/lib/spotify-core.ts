@@ -61,6 +61,27 @@ export class SpotifyRateLimitError extends Error {
   }
 }
 
+// ─── Input Sanitisation ──────────────────────────────────────────────────────
+
+/**
+ * Strip newlines and ASCII control characters from a string so it cannot
+ * inject fake log lines or corrupt structured log output.
+ */
+function sanitizeForLog(value: string): string {
+  return value.replaceAll(/[\x00-\x1f\x7f]/g, '_');
+}
+
+/**
+ * Validate that a Spotify API path is safe to append to SPOTIFY_API base URL.
+ * Rejects paths that start with "//" or contain "@" or look like an absolute URL —
+ * all of which could redirect the request to a different host (SSRF).
+ */
+function validateSpotifyPath(path: string): void {
+  if (path.startsWith('//') || path.includes('@') || /^https?:/i.test(path)) {
+    throw new Error(`[Spotify] Unsafe path rejected: ${sanitizeForLog(path)}`);
+  }
+}
+
 // ─── Token Management ────────────────────────────────────────────────────────
 
 // Per-user-per-circle mutex: dedup concurrent refresh attempts so only one hits Spotify
@@ -219,16 +240,22 @@ function logApiCall(method: string, path: string, status: number, durationMs: nu
   let emoji = '✓';
   if (status === 429) emoji = '🚫';
   else if (status >= 400) emoji = '⚠️';
-  logger.info(`[Spotify API] ${emoji} ${method} ${path} → ${status} (${durationMs}ms)`);
+  logger.info(
+    `[Spotify API] ${emoji} ${method} ${sanitizeForLog(path)} → ${status} (${durationMs}ms)`
+  );
 
   if (fsModule) {
+    // Local-dev only debug log. Values are sanitised before writing:
+    // - method and path come from internal callers (validated by validateSpotifyPath),
+    //   but we sanitise again here as a defence-in-depth measure.
+    // - status and durationMs are always numbers.
     const line =
       JSON.stringify({
         time: new Date().toISOString(),
-        method,
-        path,
-        status,
-        durationMs,
+        method: sanitizeForLog(method),
+        path: sanitizeForLog(path),
+        status: Number(status),
+        durationMs: Number(durationMs),
       }) + '\n';
     fsModule.appendFile('spotify-requests.log', line, () => {});
   }
@@ -244,7 +271,7 @@ function dumpRecentCalls() {
       last60s: last60s.length,
       recentCalls: last60s.map((c) => ({
         ago: `${((now - c.ts) / 1000).toFixed(1)}s`,
-        call: `${c.method} ${c.path} → ${c.status}`,
+        call: `${c.method} ${sanitizeForLog(c.path)} → ${c.status}`,
       })),
     },
     '[Spotify API] 429 hit — dumping recent call history'
@@ -262,10 +289,13 @@ export async function spotifyFetch(
 ): Promise<Response> {
   const method = (options.method || 'GET').toUpperCase();
 
+  // Reject any path that would redirect the request away from api.spotify.com.
+  validateSpotifyPath(path);
+
   if (isCircleRateLimited(circleId)) {
     const remainSec = Math.ceil(circleRateLimitRemainingMs(circleId) / 1000);
     logger.warn(
-      `[Spotify API] Circle ${circleId} rate limited for ${remainSec}s — refusing ${method} ${path}`
+      `[Spotify API] Circle ${sanitizeForLog(circleId)} rate limited for ${remainSec}s — refusing ${method} ${sanitizeForLog(path)}`
     );
     throw new SpotifyRateLimitError(path, remainSec);
   }
@@ -292,7 +322,7 @@ export async function spotifyFetch(
     const rawRetryAfter = res.headers.get('Retry-After') || '1';
     const retryAfterSec = Number.parseInt(rawRetryAfter, 10) || 1;
     logger.warn(
-      `[Spotify API] 429 on ${path} (circle ${circleId}) — Retry-After: ${retryAfterSec}s — respecting full cooldown`
+      `[Spotify API] 429 on ${sanitizeForLog(path)} (circle ${sanitizeForLog(circleId)}) — Retry-After: ${retryAfterSec}s — respecting full cooldown`
     );
     dumpRecentCalls();
     setCircleRateLimited(circleId, Date.now() + retryAfterSec * 1000);

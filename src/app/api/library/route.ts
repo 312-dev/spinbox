@@ -29,12 +29,12 @@ export async function GET(request: NextRequest) {
 
   try {
     const saved = await checkSavedTracks(user.id, circleId, trackIds);
-    const result: Record<string, boolean> = {};
+    const resultMap = new Map<string, boolean>();
     trackIds.forEach((id, i) => {
-      result[id] = saved[i] ?? false;
+      resultMap.set(id, saved[i] ?? false);
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(Object.fromEntries(resultMap));
   } catch (err) {
     if (err instanceof SpotifyRateLimitError) {
       return NextResponse.json(

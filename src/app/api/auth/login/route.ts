@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getIronSession } from 'iron-session';
+import { customAlphabet } from 'nanoid';
 import { SessionData, sessionOptions } from '@/lib/session';
 
-function generateRandomString(length: number): string {
-  const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
-  const values = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(values)
-    .map((v) => possible[v % possible.length])
-    .join('');
-}
+// PKCE code_verifier charset per RFC 7636 §4.1: [A-Z a-z 0-9 - . _ ~]
+// nanoid's customAlphabet uses rejection sampling internally, so there is no modulo bias.
+const generateRandomString = customAlphabet(
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
+);
 
 async function generateCodeChallenge(verifier: string): Promise<string> {
   const encoder = new TextEncoder();

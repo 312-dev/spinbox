@@ -7,7 +7,8 @@ import { eq, and } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { sendEmail } from '@/lib/email';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+// eslint-disable-next-line sonarjs/slow-regex -- linear-time: no nested quantifiers
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export async function POST(

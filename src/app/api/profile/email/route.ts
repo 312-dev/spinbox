@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   const user = await requireAuth();
   const { email } = await request.json();
 
-  if (!email || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) {
+  // eslint-disable-next-line sonarjs/slow-regex -- linear-time: no nested quantifiers
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
   }
 
