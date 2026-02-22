@@ -117,6 +117,7 @@ Schema exports use generic camelCase naming: `playlists`, `playlistMembers`, `pl
 - **Dark-only theme** — shadcn CSS vars mapped directly in `:root` (no `.dark` class toggle)
 - **Color palette**: "Arctic Aurora" — `--brand: #38BDF8` (sky blue primary), `--brand-hover: #7DD3FC`, `--accent-green: #4ADE80` (aurora green accent). Tailwind classes: `text-brand`, `bg-brand`, etc. Gradient start: `#081420` (deep navy)
 - **Design tokens**: glassmorphism (`glass` class), gradients (`gradient-bg`, `gradient-bg-radial`), `input-glass`, `btn-pill btn-pill-primary/secondary`
+- **Letter-spacing rule**: `tracking-tight` is **logo-only** (the "Swapify" wordmark). All other text uses default tracking or wider (`tracking-wider`, `tracking-widest` for uppercase labels/codes).
 
 ## Spotify Dev Mode (`SPOTIFY_DEV_MODE`)
 
@@ -129,15 +130,95 @@ Set `SPOTIFY_DEV_MODE=true` for Spotify apps in development mode (max 5 users). 
 
 Config lives in `src/lib/spotify-config.ts`. All values are getters that read `process.env.SPOTIFY_DEV_MODE` at call time.
 
+## Spotify Rate Limiting
+
+Spotify enforces rate limits with escalating `Retry-After` penalties. **Violations compound** — each request made during a cooldown increases the penalty duration. The app must respect the full `Retry-After` value from Spotify headers, never cap or ignore it.
+
+### Architecture
+
+- **`spotifyFetch()`** in [src/lib/spotify.ts](src/lib/spotify.ts) is the single gateway for all Spotify API calls. It checks `isRateLimited()` and throws `SpotifyRateLimitError` immediately if in cooldown — no request is made.
+- **Rate limit state is persisted** to `data/spotify-rate-limit.json` so it survives server restarts and HMR. Without this, a dev server restart would lose the cooldown and re-violate.
+- **`isRateLimited()`** / **`rateLimitRemainingMs()`** — check current status. **`clearRateLimit()`** — manual override.
+- **`GET/DELETE /api/spotify/rate-limit`** — check status or manually clear the cooldown.
+
+### Required Pattern for API Routes That Call Spotify
+
+Any API route that calls Spotify functions **must** follow this pattern:
+
+1. **Check `isRateLimited()` early** — before doing DB work that would be wasted
+2. **Return a graceful default** for read operations (don't return 429 if you can serve from DB)
+3. **Return 429 with `rateLimited: true`** for mutations that genuinely require Spotify
+
+```typescript
+import { isRateLimited, SpotifyRateLimitError, TokenInvalidError } from '@/lib/spotify';
+
+// For READ routes — degrade gracefully:
+if (isRateLimited()) {
+  return NextResponse.json({ isFollowing: true }); // safe default
+}
+
+// For MUTATION routes — fail fast with clear error:
+if (isRateLimited()) {
+  return NextResponse.json(
+    { error: 'Spotify rate-limited — please try again later', rateLimited: true },
+    { status: 429 }
+  );
+}
+```
+
+### Rules
+
+- **NEVER cap `Retry-After`** — store and respect the full value from Spotify
+- **NEVER retry on 429** — throw immediately, let callers handle gracefully
+- **NEVER make a Spotify request when `isRateLimited()` is true** — `spotifyFetch` enforces this, but routes should check early to avoid wasted DB work
+- **Polling (`src/lib/polling.ts`) skips entire cycles** when rate-limited
+- Only retry on **401** (token refresh), with max 1 retry
+
 ## Security
 
 - **Rate limiting**: In-memory token-bucket with profiles (api, search, mutation, invite, public) — all dev-mode-aware
 - **Spotify API budget**: Rolling 30s window call tracker prevents hitting Spotify's per-app rate limit
+- **Spotify rate limit compliance**: Full `Retry-After` respect, persisted to disk, fail-fast on cooldown (see above)
 - **Token encryption**: AES-256-GCM, backward-compatible with plaintext (no-op if key unset)
 - **Security headers**: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy
 - **Session**: iron-session, `sameSite: 'lax'`, `httpOnly: true`, `secure` in production
 - **Env validation**: Zod schema with lazy proxy (validates on first property access)
 - **Structured logging**: Pino (JSON in production, debug in dev)
+
+### CodeQL Compliance
+
+The repo has a **Code Scanning Security** ruleset that blocks merges to `main` when CodeQL finds ERROR-severity alerts. WARNING-level alerts do not block.
+
+**Common CodeQL rules and how to satisfy them:**
+
+| Rule | Fix |
+|---|---|
+| `js/log-injection` | Use Pino structured logging: `logger.warn({ userId }, 'message')` — put dynamic values in the metadata object, keep the message as a string literal. Never use string interpolation in log messages with user-influenced data. |
+| `js/request-forgery` (SSRF) | Use `new URL(base + path)` then validate `url.origin` before fetching. See `spotifyFetch()` in [src/lib/spotify-core.ts](src/lib/spotify-core.ts). |
+| `js/polynomial-redos` | Avoid nested quantifiers in regex. Prefer non-regex validation (e.g., `isValidEmail()` in [src/lib/utils.ts](src/lib/utils.ts)). |
+| `js/identity-replacement` | Ensure `.replace()` calls actually change characters. Use Unicode escapes for curly quotes: `[\u2018\u2019]`. |
+| `js/remote-property-injection` | Use `Map` instead of plain objects when keys come from external data. See [src/app/api/library/route.ts](src/app/api/library/route.ts). |
+| `js/biased-cryptographic-random` | Use `nanoid`/`customAlphabet` instead of hand-rolled `crypto.randomBytes` with modulo. |
+
+### Local Security Scanning
+
+Run the same security checks locally **before pushing** to catch issues that would block CI:
+
+```bash
+npm run security          # All scans (~45s): CodeQL + npm audit + Gitleaks
+npm run security:codeql   # CodeQL only (~40s) — the most common blocker
+npm run security:audit    # npm audit (production deps, moderate+ severity)
+npm run security:secrets  # Gitleaks secret scanning
+```
+
+**Prerequisites** (one-time setup):
+```bash
+brew install codeql                              # CodeQL CLI
+codeql pack download codeql/javascript-queries   # JS query pack
+brew install gitleaks                            # Secret scanner (optional)
+```
+
+**When to run**: Before pushing any branch that will be PR'd to `main`. The script exits non-zero if ERROR-level CodeQL alerts or HIGH+ npm audit findings are found. WARNING-level CodeQL results are printed but do not fail.
 
 ## Build & Deploy
 
@@ -147,7 +228,21 @@ npm run build         # Production build
 npm run start         # Start production server
 npm run lint          # ESLint
 npm run type-check    # TypeScript check
+npm test              # Vitest unit tests
+npm run security      # Local security scans (CodeQL + audit + secrets)
 ```
+
+### Pre-Push Checklist
+
+Before pushing to a PR branch, verify locally to avoid round-trip CI failures:
+
+1. `npm run lint:strict` — zero ESLint warnings
+2. `npm run type-check` — TypeScript compiles
+3. `npm test` — all unit tests pass
+4. `npm run build` — Next.js production build succeeds
+5. `npm run security:codeql` — no ERROR-level CodeQL findings
+
+Steps 1-4 run automatically via the Husky pre-push hook. **Step 5 (CodeQL) must be run manually** — it's not in the hook because it adds ~40s. Run it when you've changed security-sensitive code (API routes, auth, logging, Spotify fetch, crypto, email validation).
 
 **PGlite build noise**: PGlite emits ENOENT errors during `next build` — these are non-fatal (pages still generate correctly).
 

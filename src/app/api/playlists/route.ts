@@ -12,9 +12,334 @@ import {
   getPlaylistItems,
   addItemsToPlaylist,
   TokenInvalidError,
+  AppInvalidError,
   SpotifyRateLimitError,
 } from '@/lib/spotify';
+import { isCircleRateLimited } from '@/lib/spotify-budget';
 import { generateId, generateInviteCode, getFirstName, formatPlaylistName } from '@/lib/utils';
+import { logger } from '@/lib/logger';
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+
+/** Map a Spotify error to an appropriate JSON response, or return null to re-throw. */
+function handleSpotifyError(err: unknown): NextResponse | null {
+  if (err instanceof SpotifyRateLimitError) {
+    return NextResponse.json(
+      {
+        error: 'Spotify is a bit busy right now. Please try again in a minute.',
+        rateLimited: true,
+      },
+      { status: 429 }
+    );
+  }
+  if (err instanceof AppInvalidError) {
+    return NextResponse.json(
+      { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+      { status: 503 }
+    );
+  }
+  if (err instanceof TokenInvalidError) {
+    return NextResponse.json(
+      { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
+      { status: 401 }
+    );
+  }
+  return null;
+}
+
+/** Fire-and-forget notification to circle members about a new swaplist. */
+function notifyCircleAboutNewSwaplist(
+  circleId: string,
+  userId: string,
+  displayName: string,
+  playlistName: string,
+  playlistId: string
+) {
+  import('@/lib/notifications').then(({ notifyCircleMembers }) => {
+    notifyCircleMembers(
+      circleId,
+      userId,
+      {
+        title: 'New Swaplist created',
+        body: `${displayName} created "${playlistName}"`,
+        url: `${process.env.NEXT_PUBLIC_APP_URL}/playlist/${playlistId}`,
+      },
+      'newSwaplist'
+    );
+  });
+}
+
+/** Insert playlist record + auto-join the owner as a member. */
+async function insertPlaylistAndMember(
+  playlistId: string,
+  values: {
+    name: string;
+    description: string | null;
+    spotifyPlaylistId: string;
+    ownerId: string;
+    circleId: string;
+    inviteCode: string;
+    imageUrl: string | null;
+  }
+) {
+  await db.insert(playlists).values({ id: playlistId, ...values });
+  await db.insert(playlistMembers).values({
+    id: generateId(),
+    playlistId,
+    userId: values.ownerId,
+  });
+}
+
+/** Fetch the full playlist record with relations after creation. */
+async function fetchPlaylistWithRelations(playlistId: string) {
+  return db.query.playlists.findFirst({
+    where: eq(playlists.id, playlistId),
+    with: { owner: true, members: { with: { user: true } } },
+  });
+}
+
+/** Bulk-insert Spotify track items into the local DB for a playlist. */
+async function bulkInsertTracks(
+  sourceTracks: Awaited<ReturnType<typeof getPlaylistItems>>,
+  playlistId: string,
+  userId: string
+) {
+  if (sourceTracks.length === 0) return;
+  await db.insert(playlistTracks).values(
+    sourceTracks.map((item) => ({
+      id: generateId(),
+      playlistId,
+      spotifyTrackUri: item.item.uri,
+      spotifyTrackId: item.item.id,
+      trackName: item.item.name,
+      artistName: item.item.artists.map((a) => a.name).join(', '),
+      albumName: item.item.album?.name || null,
+      albumImageUrl: item.item.album?.images?.[0]?.url || null,
+      durationMs: item.item.duration_ms || null,
+      addedByUserId: userId,
+    }))
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Import helpers
+// ---------------------------------------------------------------------------
+
+/** Copy the cover image from a source Spotify playlist to a target playlist. */
+async function copyPlaylistCoverImage(
+  userId: string,
+  circleId: string,
+  targetSpotifyPlaylistId: string,
+  sourceImageUrl: string
+) {
+  try {
+    const imgRes = await fetch(sourceImageUrl);
+    if (!imgRes.ok) return;
+    const imgBuffer = await imgRes.arrayBuffer();
+    const base64 = Buffer.from(imgBuffer).toString('base64');
+    // Spotify accepts up to 256KB base64 JPEG
+    if (base64.length <= 256 * 1024) {
+      await uploadPlaylistImage(userId, circleId, targetSpotifyPlaylistId, base64);
+    }
+  } catch {
+    // Non-critical — playlist will use Spotify's auto-generated mosaic
+  }
+}
+
+/** Handle import-mode "update": make existing playlist collaborative + private. */
+async function handleImportUpdate(
+  userId: string,
+  circleId: string,
+  importSpotifyPlaylistId: string,
+  sourceDetails: { name: string; description: string | null; imageUrl: string | null },
+  name: string | undefined,
+  description: string | undefined
+) {
+  await updatePlaylistDetails(userId, circleId, importSpotifyPlaylistId, {
+    collaborative: true,
+    public: false,
+  });
+  return {
+    targetSpotifyPlaylistId: importSpotifyPlaylistId,
+    playlistName: name || sourceDetails.name,
+    playlistDescription: description ?? sourceDetails.description,
+    playlistImageUrl: sourceDetails.imageUrl,
+  };
+}
+
+/** Handle import-mode "duplicate": create new playlist + copy tracks + copy image. */
+async function handleImportDuplicate(
+  userId: string,
+  circleId: string,
+  sourceDetails: { name: string; description: string | null; imageUrl: string | null },
+  sourceTracks: Awaited<ReturnType<typeof getPlaylistItems>>,
+  name: string | undefined,
+  description: string | undefined
+) {
+  const newName = name || sourceDetails.name;
+  const spotifyPlaylist = await createPlaylist(
+    userId,
+    circleId,
+    newName,
+    description ?? sourceDetails.description ?? undefined
+  );
+  const targetSpotifyPlaylistId = spotifyPlaylist.id;
+
+  // Copy tracks in batches of 100
+  const uris = sourceTracks.map((item) => item.item.uri);
+  for (let i = 0; i < uris.length; i += 100) {
+    await addItemsToPlaylist(userId, circleId, targetSpotifyPlaylistId, uris.slice(i, i + 100));
+  }
+
+  // Copy cover image from source playlist
+  if (sourceDetails.imageUrl) {
+    await copyPlaylistCoverImage(userId, circleId, targetSpotifyPlaylistId, sourceDetails.imageUrl);
+  }
+
+  return {
+    targetSpotifyPlaylistId,
+    playlistName: newName,
+    playlistDescription: description ?? sourceDetails.description,
+    playlistImageUrl: sourceDetails.imageUrl,
+  };
+}
+
+/** Import an existing Spotify playlist into Swapify. */
+async function handleImportPlaylist(
+  userId: string,
+  displayName: string,
+  circleId: string,
+  body: {
+    name?: string;
+    description?: string;
+    importSpotifyPlaylistId: string;
+    importMode?: string;
+  }
+): Promise<NextResponse> {
+  const { importSpotifyPlaylistId, importMode, name, description } = body;
+
+  if (!importMode || !['update', 'duplicate'].includes(importMode)) {
+    return NextResponse.json(
+      { error: 'importMode must be "update" or "duplicate"' },
+      { status: 400 }
+    );
+  }
+
+  // Check not already imported in this circle
+  const alreadyImported = await db.query.playlists.findFirst({
+    where: and(
+      eq(playlists.spotifyPlaylistId, importSpotifyPlaylistId),
+      eq(playlists.circleId, circleId)
+    ),
+  });
+  if (alreadyImported) {
+    return NextResponse.json({ error: 'This playlist is already a Swaplist' }, { status: 409 });
+  }
+
+  // Fetch source playlist info and tracks
+  const sourceDetails = await getPlaylistDetails(userId, circleId, importSpotifyPlaylistId);
+  const sourceTracks = await getPlaylistItems(userId, circleId, importSpotifyPlaylistId);
+
+  const importResult =
+    importMode === 'update'
+      ? await handleImportUpdate(
+          userId,
+          circleId,
+          importSpotifyPlaylistId,
+          sourceDetails,
+          name,
+          description
+        )
+      : await handleImportDuplicate(
+          userId,
+          circleId,
+          sourceDetails,
+          sourceTracks,
+          name,
+          description
+        );
+
+  // Create DB record + auto-join owner
+  const playlistId = generateId();
+  const inviteCode = generateInviteCode();
+  await insertPlaylistAndMember(playlistId, {
+    name: importResult.playlistName,
+    description: importResult.playlistDescription,
+    spotifyPlaylistId: importResult.targetSpotifyPlaylistId,
+    ownerId: userId,
+    circleId,
+    inviteCode,
+    imageUrl: importResult.playlistImageUrl,
+  });
+
+  // Bulk insert tracks into DB
+  await bulkInsertTracks(sourceTracks, playlistId, userId);
+
+  const playlist = await fetchPlaylistWithRelations(playlistId);
+
+  notifyCircleAboutNewSwaplist(
+    circleId,
+    userId,
+    displayName,
+    importResult.playlistName,
+    playlistId
+  );
+
+  return NextResponse.json({ ...playlist, inviteCode });
+}
+
+// ---------------------------------------------------------------------------
+// Create-new-playlist helper
+// ---------------------------------------------------------------------------
+
+/** Create a brand-new Spotify playlist for Swapify. */
+async function handleCreatePlaylist(
+  userId: string,
+  displayName: string,
+  circleId: string,
+  body: { name?: string; description?: string; imageBase64?: string }
+): Promise<NextResponse> {
+  const defaultName = body.name || formatPlaylistName([getFirstName(displayName)]);
+  const playlistId = generateId();
+  const inviteCode = generateInviteCode();
+
+  // Create Spotify playlist
+  const spotifyPlaylist = await createPlaylist(userId, circleId, defaultName, body.description);
+
+  // Upload cover image if provided
+  let imageUrl: string | null = null;
+  if (body.imageBase64) {
+    await uploadPlaylistImage(userId, circleId, spotifyPlaylist.id, body.imageBase64);
+    const details = await getPlaylistDetails(userId, circleId, spotifyPlaylist.id);
+    imageUrl = details.imageUrl;
+  }
+
+  await insertPlaylistAndMember(playlistId, {
+    name: defaultName,
+    description: body.description || null,
+    spotifyPlaylistId: spotifyPlaylist.id,
+    ownerId: userId,
+    circleId,
+    inviteCode,
+    imageUrl,
+  });
+
+  const playlist = await fetchPlaylistWithRelations(playlistId);
+
+  notifyCircleAboutNewSwaplist(circleId, userId, displayName, defaultName, playlistId);
+
+  return NextResponse.json({
+    ...playlist,
+    inviteCode,
+    spotifyUrl: spotifyPlaylist.external_urls.spotify,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Route handlers
+// ---------------------------------------------------------------------------
 
 // GET /api/playlists — list user's playlists
 export async function GET() {
@@ -55,6 +380,7 @@ export async function GET() {
 
     return {
       ...m.playlist,
+      creatorName: m.playlist.owner?.displayName ?? null,
       memberCount: m.playlist.members.length,
       activeTrackCount: activeTracks.length,
       unplayedCount,
@@ -83,250 +409,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'No active circle selected' }, { status: 400 });
   }
 
-  const body = await request.json();
-  const { name, description, imageBase64, importSpotifyPlaylistId, importMode } = body;
-
-  if (importSpotifyPlaylistId) {
-    // --- Import existing Spotify playlist ---
-    if (!importMode || !['update', 'duplicate'].includes(importMode)) {
-      return NextResponse.json(
-        { error: 'importMode must be "update" or "duplicate"' },
-        { status: 400 }
-      );
-    }
-
-    // Check not already imported in this circle
-    const alreadyImported = await db.query.playlists.findFirst({
-      where: and(
-        eq(playlists.spotifyPlaylistId, importSpotifyPlaylistId),
-        eq(playlists.circleId, circleId)
-      ),
-    });
-    if (alreadyImported) {
-      return NextResponse.json({ error: 'This playlist is already a Swaplist' }, { status: 409 });
-    }
-
-    try {
-      // Fetch source playlist info and tracks
-      const sourceDetails = await getPlaylistDetails(user.id, circleId, importSpotifyPlaylistId);
-      const sourceTracks = await getPlaylistItems(user.id, circleId, importSpotifyPlaylistId);
-
-      let targetSpotifyPlaylistId: string;
-      let playlistName: string;
-      let playlistDescription: string | null;
-      let playlistImageUrl: string | null;
-
-      if (importMode === 'update') {
-        // Make existing playlist collaborative + private
-        await updatePlaylistDetails(user.id, circleId, importSpotifyPlaylistId, {
-          collaborative: true,
-          public: false,
-        });
-        targetSpotifyPlaylistId = importSpotifyPlaylistId;
-        playlistName = name || sourceDetails.name;
-        playlistDescription = description ?? sourceDetails.description;
-        playlistImageUrl = sourceDetails.imageUrl;
-      } else {
-        // Duplicate: create new playlist + copy tracks
-        const newName = name || sourceDetails.name;
-        const spotifyPlaylist = await createPlaylist(
-          user.id,
-          circleId,
-          newName,
-          description ?? sourceDetails.description ?? undefined
-        );
-        targetSpotifyPlaylistId = spotifyPlaylist.id;
-
-        // Copy tracks in batches of 100
-        const uris = sourceTracks.map((item) => item.item.uri);
-        for (let i = 0; i < uris.length; i += 100) {
-          await addItemsToPlaylist(
-            user.id,
-            circleId,
-            targetSpotifyPlaylistId,
-            uris.slice(i, i + 100)
-          );
-        }
-
-        // Copy cover image from source playlist
-        if (sourceDetails.imageUrl) {
-          try {
-            const imgRes = await fetch(sourceDetails.imageUrl);
-            if (imgRes.ok) {
-              const imgBuffer = await imgRes.arrayBuffer();
-              const base64 = Buffer.from(imgBuffer).toString('base64');
-              // Spotify accepts up to 256KB base64 JPEG
-              if (base64.length <= 256 * 1024) {
-                await uploadPlaylistImage(user.id, circleId, targetSpotifyPlaylistId, base64);
-              }
-            }
-          } catch {
-            // Non-critical — playlist will use Spotify's auto-generated mosaic
-          }
-        }
-
-        playlistName = newName;
-        playlistDescription = description ?? sourceDetails.description;
-        playlistImageUrl = sourceDetails.imageUrl;
-      }
-
-      // Create DB record
-      const playlistId = generateId();
-      const inviteCode = generateInviteCode();
-      await db.insert(playlists).values({
-        id: playlistId,
-        name: playlistName,
-        description: playlistDescription,
-        spotifyPlaylistId: targetSpotifyPlaylistId,
-        ownerId: user.id,
-        circleId,
-        inviteCode,
-        imageUrl: playlistImageUrl,
-      });
-
-      // Owner auto-joins
-      await db.insert(playlistMembers).values({
-        id: generateId(),
-        playlistId,
-        userId: user.id,
-      });
-
-      // Bulk insert tracks into DB
-      if (sourceTracks.length > 0) {
-        await db.insert(playlistTracks).values(
-          sourceTracks.map((item) => ({
-            id: generateId(),
-            playlistId,
-            spotifyTrackUri: item.item.uri,
-            spotifyTrackId: item.item.id,
-            trackName: item.item.name,
-            artistName: item.item.artists.map((a) => a.name).join(', '),
-            albumName: item.item.album?.name || null,
-            albumImageUrl: item.item.album?.images?.[0]?.url || null,
-            durationMs: item.item.duration_ms || null,
-            addedByUserId: user.id,
-          }))
-        );
-      }
-
-      const playlist = await db.query.playlists.findFirst({
-        where: eq(playlists.id, playlistId),
-        with: { owner: true, members: { with: { user: true } } },
-      });
-
-      // Notify circle members about new swaplist (fire-and-forget)
-      import('@/lib/notifications').then(({ notifyCircleMembers }) => {
-        notifyCircleMembers(
-          circleId,
-          user.id,
-          {
-            title: 'New Swaplist created',
-            body: `${user.displayName} created "${playlistName}"`,
-            url: `${process.env.NEXT_PUBLIC_APP_URL}/playlist/${playlistId}`,
-          },
-          'newSwaplist'
-        );
-      });
-
-      return NextResponse.json({ ...playlist, inviteCode });
-    } catch (err) {
-      if (err instanceof SpotifyRateLimitError) {
-        return NextResponse.json(
-          {
-            error: 'Spotify is a bit busy right now. Please try again in a minute.',
-            rateLimited: true,
-          },
-          { status: 429 }
-        );
-      }
-      if (err instanceof TokenInvalidError) {
-        return NextResponse.json(
-          { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-          { status: 401 }
-        );
-      }
-      console.error('Failed to import playlist:', err);
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      return NextResponse.json({ error: message }, { status: 500 });
-    }
+  // Creating/importing a playlist always requires Spotify — fail fast if rate-limited
+  if (isCircleRateLimited(circleId)) {
+    return NextResponse.json(
+      { error: 'Spotify rate-limited — please try again later', rateLimited: true },
+      { status: 429 }
+    );
   }
 
-  const defaultName = name || formatPlaylistName([getFirstName(user.displayName)]);
-  const playlistId = generateId();
-  const inviteCode = generateInviteCode();
+  const body = await request.json();
 
   try {
-    // Create Spotify playlist
-    const spotifyPlaylist = await createPlaylist(user.id, circleId, defaultName, description);
-
-    // Upload cover image if provided
-    let imageUrl: string | null = null;
-    if (imageBase64) {
-      await uploadPlaylistImage(user.id, circleId, spotifyPlaylist.id, imageBase64);
-      const details = await getPlaylistDetails(user.id, circleId, spotifyPlaylist.id);
-      imageUrl = details.imageUrl;
+    if (body.importSpotifyPlaylistId) {
+      return await handleImportPlaylist(user.id, user.displayName, circleId, body);
     }
-
-    // Insert playlist
-    await db.insert(playlists).values({
-      id: playlistId,
-      name: defaultName,
-      description: description || null,
-      spotifyPlaylistId: spotifyPlaylist.id,
-      ownerId: user.id,
-      circleId,
-      inviteCode,
-      imageUrl,
-    });
-
-    // Owner auto-joins
-    await db.insert(playlistMembers).values({
-      id: generateId(),
-      playlistId: playlistId,
-      userId: user.id,
-    });
-
-    const playlist = await db.query.playlists.findFirst({
-      where: eq(playlists.id, playlistId),
-      with: { owner: true, members: { with: { user: true } } },
-    });
-
-    // Notify circle members about new swaplist (fire-and-forget)
-    import('@/lib/notifications').then(({ notifyCircleMembers }) => {
-      notifyCircleMembers(
-        circleId,
-        user.id,
-        {
-          title: 'New Swaplist created',
-          body: `${user.displayName} created "${defaultName}"`,
-          url: `${process.env.NEXT_PUBLIC_APP_URL}/playlist/${playlistId}`,
-        },
-        'newSwaplist'
-      );
-    });
-
-    return NextResponse.json({
-      ...playlist,
-      inviteCode,
-      spotifyUrl: spotifyPlaylist.external_urls.spotify,
-    });
+    return await handleCreatePlaylist(user.id, user.displayName, circleId, body);
   } catch (err) {
-    if (err instanceof SpotifyRateLimitError) {
-      return NextResponse.json(
-        {
-          error: 'Spotify is a bit busy right now. Please try again in a minute.',
-          rateLimited: true,
-        },
-        { status: 429 }
-      );
-    }
-    if (err instanceof TokenInvalidError) {
-      return NextResponse.json(
-        { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-        { status: 401 }
-      );
-    }
-    console.error('Failed to create playlist:', err);
+    const errorResponse = handleSpotifyError(err);
+    if (errorResponse) return errorResponse;
+
+    logger.error({ error: err }, 'Failed to create/import playlist');
     const errObj = err as Record<string, unknown>;
     const message = err instanceof Error ? err.message : 'Unknown error';
     const detail = errObj?.cause ?? errObj?.detail ?? errObj?.code ?? null;

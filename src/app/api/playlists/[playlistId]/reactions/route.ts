@@ -5,6 +5,76 @@ import { playlistMembers, playlistTracks, trackReactions, users } from '@/db/sch
 import { eq, and, isNull } from 'drizzle-orm';
 import { generateId } from '@/lib/utils';
 
+/** Build a human-readable label for the reaction type. */
+function reactionLabel(reaction: string): string {
+  if (reaction === 'thumbs_up') return 'liked';
+  if (reaction === 'thumbs_down') return 'passed on';
+  return `reacted ${reaction} to`;
+}
+
+/** Fire-and-forget notification to the track adder about a new reaction. */
+function notifyTrackOwner(
+  track: { addedByUserId: string; trackName: string },
+  user: { displayName: string },
+  reaction: string,
+  playlistId: string
+) {
+  const label = reactionLabel(reaction);
+  import('@/lib/notifications').then(({ notify }) => {
+    notify(
+      track.addedByUserId,
+      {
+        title: 'New reaction',
+        body: `${user.displayName} ${label} "${track.trackName}"`,
+        url: `${process.env.NEXT_PUBLIC_APP_URL}/playlist/${playlistId}`,
+      },
+      'reactions'
+    );
+  });
+}
+
+/** Update the user's recent custom emojis list (max 3, most recent first). */
+async function updateRecentEmojis(userId: string, reaction: string) {
+  const isStandardReaction = reaction === 'thumbs_up' || reaction === 'thumbs_down';
+  if (isStandardReaction) return;
+
+  const currentUser = await db.query.users.findFirst({
+    where: eq(users.id, userId),
+  });
+  const recentEmojis: string[] = currentUser?.recentEmojis
+    ? JSON.parse(currentUser.recentEmojis)
+    : [];
+  const updated = [reaction, ...recentEmojis.filter((e) => e !== reaction)].slice(0, 3);
+  await db
+    .update(users)
+    .set({ recentEmojis: JSON.stringify(updated) })
+    .where(eq(users.id, userId));
+}
+
+/** Insert a new reaction and optionally notify the track owner. */
+async function insertReaction(
+  playlistId: string,
+  spotifyTrackId: string,
+  userId: string,
+  reaction: string,
+  user: { displayName: string },
+  track: { addedByUserId: string; trackName: string } | undefined
+) {
+  await db.insert(trackReactions).values({
+    id: generateId(),
+    playlistId,
+    spotifyTrackId,
+    userId,
+    reaction,
+    isAuto: false,
+  });
+
+  // Only notify on first reaction, not on changes
+  if (track && track.addedByUserId !== userId) {
+    notifyTrackOwner(track, user, reaction, playlistId);
+  }
+}
+
 // POST /api/playlists/[playlistId]/reactions — add/update a reaction
 export async function POST(
   request: NextRequest,
@@ -55,52 +125,10 @@ export async function POST(
       .set({ reaction, isAuto: false })
       .where(eq(trackReactions.id, existing.id));
   } else {
-    // Insert new reaction
-    await db.insert(trackReactions).values({
-      id: generateId(),
-      playlistId: playlistId,
-      spotifyTrackId,
-      userId: user.id,
-      reaction,
-      isAuto: false,
-    });
-
-    // Only notify on first reaction, not on changes
-    if (track && track.addedByUserId !== user.id) {
-      const label =
-        reaction === 'thumbs_up'
-          ? 'liked'
-          : reaction === 'thumbs_down'
-            ? 'passed on'
-            : `reacted ${reaction} to`;
-      import('@/lib/notifications').then(({ notify }) => {
-        notify(
-          track.addedByUserId,
-          {
-            title: 'New reaction',
-            body: `${user.displayName} ${label} "${track.trackName}"`,
-            url: `${process.env.NEXT_PUBLIC_APP_URL}/playlist/${playlistId}`,
-          },
-          'reactions'
-        );
-      });
-    }
+    await insertReaction(playlistId, spotifyTrackId, user.id, reaction, user, track);
   }
 
-  // Update user's recent emojis if it's a custom emoji (not thumbs_up/thumbs_down)
-  if (reaction !== 'thumbs_up' && reaction !== 'thumbs_down') {
-    const currentUser = await db.query.users.findFirst({
-      where: eq(users.id, user.id),
-    });
-    const recentEmojis: string[] = currentUser?.recentEmojis
-      ? JSON.parse(currentUser.recentEmojis)
-      : [];
-    const updated = [reaction, ...recentEmojis.filter((e) => e !== reaction)].slice(0, 3);
-    await db
-      .update(users)
-      .set({ recentEmojis: JSON.stringify(updated) })
-      .where(eq(users.id, user.id));
-  }
+  await updateRecentEmojis(user.id, reaction);
 
   return NextResponse.json({ success: true });
 }

@@ -14,8 +14,6 @@
  *   - Search results up to 10
  */
 
-import { logger } from '@/lib/logger';
-
 export function isSpotifyDevMode(): boolean {
   return process.env.SPOTIFY_DEV_MODE === 'true';
 }
@@ -85,60 +83,35 @@ export const spotifyConfig = {
   },
 } as const;
 
-// ─── Global API Call Budget Tracker ─────────────────────────────────────────
+// ─── Budget Tracking (per-circle) ───────────────────────────────────────────
+// Global budget tracking has moved to spotify-budget.ts (per-circle tracking).
+// These re-exports maintain backward compatibility during migration.
 
-const WINDOW_MS = 30_000;
-const callTimestamps: number[] = [];
+export {
+  trackCircleApiCall,
+  getCircleCallsInWindow,
+  isCircleOverBudget,
+  waitForCircleBudget,
+} from '@/lib/spotify-budget';
 
-function pruneOldCalls(): void {
-  const cutoff = Date.now() - WINDOW_MS;
-  while (callTimestamps.length > 0 && callTimestamps[0]! < cutoff) {
-    callTimestamps.shift();
-  }
-}
-
-/** Record that a Spotify API call was just made. */
-export function trackSpotifyApiCall(): void {
-  callTimestamps.push(Date.now());
-  pruneOldCalls();
-}
-
-/** Get number of Spotify API calls in the current 30-second window. */
-export function getCallsInWindow(): number {
-  pruneOldCalls();
-  return callTimestamps.length;
-}
-
-/** Check if we're at or over our API call budget. */
+/** @deprecated Use isCircleOverBudget(circleId) instead */
 export function isOverBudget(): boolean {
-  return getCallsInWindow() >= spotifyConfig.apiCallBudget;
+  // Legacy: conservative — returns false since we can't check without a circleId.
+  // Callers should migrate to isCircleOverBudget(circleId).
+  return false;
 }
 
-/** Check if we're approaching the budget (80%+ used). */
-export function isApproachingBudget(): boolean {
-  return getCallsInWindow() >= spotifyConfig.apiCallBudget * 0.8;
+/** @deprecated Use getCircleCallsInWindow(circleId) instead */
+export function getCallsInWindow(): number {
+  return 0;
 }
 
-/**
- * Wait until we have budget available, or throw if we can't get it
- * within a reasonable time. Used by spotifyFetch before making calls.
- */
-export async function waitForBudget(maxWaitMs = 10_000): Promise<void> {
-  const start = Date.now();
-  while (isOverBudget()) {
-    if (Date.now() - start > maxWaitMs) {
-      logger.error(
-        `[Spotify] API call budget exhausted (${getCallsInWindow()}/${spotifyConfig.apiCallBudget} in 30s window)`
-      );
-      throw new Error('Spotify API call budget exceeded — try again shortly');
-    }
-    // Wait a bit for old calls to age out of the window
-    await new Promise((r) => setTimeout(r, 1_000));
-  }
+/** @deprecated Use trackCircleApiCall(circleId) instead */
+export function trackSpotifyApiCall(): void {
+  // No-op — callers should migrate to trackCircleApiCall(circleId)
+}
 
-  if (isApproachingBudget()) {
-    logger.warn(
-      `[Spotify] Approaching API budget: ${getCallsInWindow()}/${spotifyConfig.apiCallBudget} calls in 30s window`
-    );
-  }
+/** @deprecated Use waitForCircleBudget(circleId) instead */
+export async function waitForBudget(): Promise<void> {
+  // No-op — callers should migrate to waitForCircleBudget(circleId)
 }

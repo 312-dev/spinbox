@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { AnimatePresence, motion } from 'motion/react';
 
 export interface ActiveListener {
@@ -101,14 +102,10 @@ export default function NowPlayingIndicator({ listeners }: NowPlayingIndicatorPr
             {listeners.slice(0, 2).map((l) => (
               <div
                 key={l.id}
-                className="w-4 h-4 rounded-full border border-[var(--background)] overflow-hidden shrink-0"
+                className="relative w-4 h-4 rounded-full border border-[var(--background)] overflow-hidden shrink-0"
               >
                 {l.avatarUrl ? (
-                  <img
-                    src={l.avatarUrl}
-                    alt={l.displayName}
-                    className="w-full h-full object-cover"
-                  />
+                  <Image src={l.avatarUrl} alt={l.displayName} fill className="object-cover" />
                 ) : (
                   <div className="w-full h-full bg-white/10 flex items-center justify-center text-[7px] font-bold text-text-secondary">
                     {l.displayName.charAt(0).toUpperCase()}

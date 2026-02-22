@@ -75,80 +75,96 @@ describe('spotifyConfig', () => {
   });
 });
 
-// ─── API call budget tracker ──────────────────────────────────────────────────
+// ─── Per-circle API call budget tracker (spotify-budget.ts) ──────────────────
 
-describe('trackSpotifyApiCall / getCallsInWindow', () => {
-  it('increments the call count', async () => {
-    const { trackSpotifyApiCall, getCallsInWindow } = await import('@/lib/spotify-config');
-    expect(getCallsInWindow()).toBe(0);
+describe('trackCircleApiCall / getCircleCallsInWindow', () => {
+  it('increments the call count for a circle', async () => {
+    const { trackCircleApiCall, getCircleCallsInWindow } = await import('@/lib/spotify-budget');
+    const circleId = 'test-circle-1';
 
-    trackSpotifyApiCall();
-    trackSpotifyApiCall();
-    trackSpotifyApiCall();
+    expect(getCircleCallsInWindow(circleId)).toBe(0);
 
-    expect(getCallsInWindow()).toBe(3);
+    trackCircleApiCall(circleId);
+    trackCircleApiCall(circleId);
+    trackCircleApiCall(circleId);
+
+    expect(getCircleCallsInWindow(circleId)).toBe(3);
+  });
+
+  it('tracks calls independently per circle', async () => {
+    const { trackCircleApiCall, getCircleCallsInWindow } = await import('@/lib/spotify-budget');
+
+    trackCircleApiCall('circle-a');
+    trackCircleApiCall('circle-a');
+    trackCircleApiCall('circle-b');
+
+    expect(getCircleCallsInWindow('circle-a')).toBe(2);
+    expect(getCircleCallsInWindow('circle-b')).toBe(1);
   });
 });
 
-describe('isOverBudget', () => {
+describe('isCircleOverBudget', () => {
   it('returns true when calls reach the budget', async () => {
     // Use dev mode so budget is 50 (more practical to fill)
     vi.stubEnv('SPOTIFY_DEV_MODE', 'true');
-    const { trackSpotifyApiCall, isOverBudget } = await import('@/lib/spotify-config');
+    const { trackCircleApiCall, isCircleOverBudget } = await import('@/lib/spotify-budget');
+    const circleId = 'test-circle-1';
 
-    expect(isOverBudget()).toBe(false);
+    expect(isCircleOverBudget(circleId)).toBe(false);
 
     // Fill up to the budget of 50
     for (let i = 0; i < 50; i++) {
-      trackSpotifyApiCall();
+      trackCircleApiCall(circleId);
     }
 
-    expect(isOverBudget()).toBe(true);
+    expect(isCircleOverBudget(circleId)).toBe(true);
   });
 });
 
-describe('isApproachingBudget', () => {
+describe('isCircleApproachingBudget', () => {
   it('returns true at 80% or more of the budget', async () => {
     vi.stubEnv('SPOTIFY_DEV_MODE', 'true');
-    const { trackSpotifyApiCall, isApproachingBudget } = await import('@/lib/spotify-config');
+    const { trackCircleApiCall, isCircleApproachingBudget } = await import('@/lib/spotify-budget');
+    const circleId = 'test-circle-1';
 
     // Budget is 50, 80% = 40
     for (let i = 0; i < 39; i++) {
-      trackSpotifyApiCall();
+      trackCircleApiCall(circleId);
     }
-    expect(isApproachingBudget()).toBe(false);
+    expect(isCircleApproachingBudget(circleId)).toBe(false);
 
     // One more to hit 40 (80%)
-    trackSpotifyApiCall();
-    expect(isApproachingBudget()).toBe(true);
+    trackCircleApiCall(circleId);
+    expect(isCircleApproachingBudget(circleId)).toBe(true);
   });
 });
 
-// ─── waitForBudget ────────────────────────────────────────────────────────────
+// ─── waitForCircleBudget ─────────────────────────────────────────────────────
 
-describe('waitForBudget', () => {
+describe('waitForCircleBudget', () => {
   it('resolves immediately when under budget', async () => {
     vi.stubEnv('SPOTIFY_DEV_MODE', '');
-    const { waitForBudget } = await import('@/lib/spotify-config');
+    const { waitForCircleBudget } = await import('@/lib/spotify-budget');
     // No calls tracked, well under budget — should resolve without delay
-    await expect(waitForBudget()).resolves.toBeUndefined();
+    await expect(waitForCircleBudget('test-circle-1')).resolves.toBeUndefined();
   });
 
   it('throws after maxWaitMs when over budget', async () => {
     vi.useFakeTimers();
 
     vi.stubEnv('SPOTIFY_DEV_MODE', 'true');
-    const { trackSpotifyApiCall, waitForBudget } = await import('@/lib/spotify-config');
+    const { trackCircleApiCall, waitForCircleBudget } = await import('@/lib/spotify-budget');
+    const circleId = 'test-circle-1';
 
     // Fill budget (50 calls in dev mode)
     for (let i = 0; i < 50; i++) {
-      trackSpotifyApiCall();
+      trackCircleApiCall(circleId);
     }
 
     // Start waiting with a short maxWaitMs and immediately attach
     // a catch handler so the rejection is never "unhandled"
     let caught: Error | undefined;
-    const promise = waitForBudget(3_000).catch((e: Error) => {
+    const promise = waitForCircleBudget(circleId, 3_000).catch((e: Error) => {
       caught = e;
     });
 
@@ -162,7 +178,7 @@ describe('waitForBudget', () => {
     await promise;
 
     expect(caught).toBeDefined();
-    expect(caught!.message).toBe('Spotify API call budget exceeded — try again shortly');
+    expect(caught!.message).toBe(`Circle ${circleId} API call budget exceeded — try again shortly`);
 
     vi.useRealTimers();
   });

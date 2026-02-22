@@ -81,6 +81,7 @@ const HandMetalIcon = forwardRef<HandMetalIconHandle, HandMetalIconProps>(
 
     return (
       <div
+        role="img"
         className={cn(className)}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

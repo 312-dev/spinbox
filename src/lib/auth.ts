@@ -69,6 +69,36 @@ export async function getActiveCircleMembership() {
 }
 
 /**
+ * Like requireCircle, but falls back to the user's first circle membership
+ * if no activeCircleId is set in the session (e.g. for API routes called
+ * before the dashboard has had a chance to sync the active circle).
+ * Returns { user, membership } or 401/404 JSON if not resolvable.
+ */
+export async function requireAnyCircle() {
+  const user = await requireAuth();
+  const session = await getSession();
+
+  // Try active circle first
+  if (session.activeCircleId) {
+    const membership = await db.query.circleMembers.findFirst({
+      where: and(
+        eq(circleMembers.userId, user.id),
+        eq(circleMembers.circleId, session.activeCircleId)
+      ),
+    });
+    if (membership) return { user, membership };
+  }
+
+  // Fall back to first circle membership
+  const membership = await db.query.circleMembers.findFirst({
+    where: eq(circleMembers.userId, user.id),
+  });
+
+  if (!membership) return null;
+  return { user, membership };
+}
+
+/**
  * Require an authenticated user with an active circle membership.
  * Redirects to /login if not authenticated, or /dashboard if no active circle.
  * Returns { user, membership } where membership includes the circle relation.

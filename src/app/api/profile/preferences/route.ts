@@ -9,6 +9,43 @@ import {
   type NotificationPrefs,
 } from '@/lib/notification-prefs';
 
+/** Validate and return trimmed display name, or an error response. */
+function validateDisplayName(raw: string): { name: string } | { error: NextResponse } {
+  const name = raw.trim();
+  if (name.length === 0 || name.length > 50) {
+    return {
+      error: NextResponse.json({ error: 'Name must be 1-50 characters' }, { status: 400 }),
+    };
+  }
+  return { name };
+}
+
+/** Extract master toggle updates from the request body. */
+function extractToggles(body: Record<string, unknown>, updates: Record<string, boolean | string>) {
+  if (body.notifyPush !== undefined) updates.notifyPush = !!body.notifyPush;
+  if (body.notifyEmail !== undefined) updates.notifyEmail = !!body.notifyEmail;
+  if (body.autoNegativeReactions !== undefined)
+    updates.autoNegativeReactions = !!body.autoNegativeReactions;
+}
+
+/** Merge incoming granular notification preferences with current DB state. */
+async function mergeNotificationPrefs(
+  userId: string,
+  incoming: Partial<NotificationPrefs>
+): Promise<string> {
+  const currentUser = await db.query.users.findFirst({ where: eq(users.id, userId) });
+  const current = parseNotificationPrefs(currentUser?.notificationPrefs);
+
+  for (const type of NOTIFICATION_TYPES) {
+    const entry = incoming[type];
+    if (!entry) continue;
+    if (typeof entry.push === 'boolean') current[type].push = entry.push;
+    if (typeof entry.email === 'boolean') current[type].email = entry.email;
+  }
+
+  return JSON.stringify(current);
+}
+
 export async function PATCH(request: NextRequest) {
   const user = await requireAuth();
   const body = await request.json();
@@ -17,33 +54,17 @@ export async function PATCH(request: NextRequest) {
 
   // Display name
   if (typeof body.displayName === 'string') {
-    const name = body.displayName.trim();
-    if (name.length === 0 || name.length > 50) {
-      return NextResponse.json({ error: 'Name must be 1-50 characters' }, { status: 400 });
-    }
-    updates.displayName = name;
+    const result = validateDisplayName(body.displayName);
+    if ('error' in result) return result.error;
+    updates.displayName = result.name;
   }
 
   // Master toggles
-  if (body.notifyPush !== undefined) updates.notifyPush = !!body.notifyPush;
-  if (body.notifyEmail !== undefined) updates.notifyEmail = !!body.notifyEmail;
-  if (body.autoNegativeReactions !== undefined)
-    updates.autoNegativeReactions = !!body.autoNegativeReactions;
+  extractToggles(body, updates);
 
-  // Granular notification prefs: { notificationPrefs: { newTrack: { push: true, email: false }, ... } }
+  // Granular notification prefs
   if (body.notificationPrefs && typeof body.notificationPrefs === 'object') {
-    const currentUser = await db.query.users.findFirst({ where: eq(users.id, user.id) });
-    const current = parseNotificationPrefs(currentUser?.notificationPrefs);
-    const incoming = body.notificationPrefs as Partial<NotificationPrefs>;
-
-    for (const type of NOTIFICATION_TYPES) {
-      if (incoming[type]) {
-        if (typeof incoming[type].push === 'boolean') current[type].push = incoming[type].push;
-        if (typeof incoming[type].email === 'boolean') current[type].email = incoming[type].email;
-      }
-    }
-
-    updates.notificationPrefs = JSON.stringify(current);
+    updates.notificationPrefs = await mergeNotificationPrefs(user.id, body.notificationPrefs);
   }
 
   // Reset to defaults

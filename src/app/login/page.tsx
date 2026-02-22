@@ -1,15 +1,16 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
+import { NotAuthorizedError } from '@/components/NotAuthorizedError';
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; hostName?: string; clientId?: string }>;
 }) {
   const user = await getCurrentUser();
   if (user) redirect('/dashboard');
 
-  const { error } = await searchParams;
+  const { error, hostName, clientId } = await searchParams;
 
   return (
     <div className="min-h-screen gradient-bg-radial flex flex-col items-center justify-center px-6">
@@ -34,7 +35,9 @@ export default async function LoginPage({
         Connect your Spotify to start swapping songs with friends.
       </p>
 
-      {error && (
+      {error === 'not_authorized' && <NotAuthorizedError hostName={hostName} clientId={clientId} />}
+
+      {error && error !== 'not_authorized' && (
         <div className="glass border-danger/30 rounded-xl p-4 mb-6 text-base text-danger max-w-sm w-full text-center">
           {error === 'no_code' && 'Login was cancelled.'}
           {error === 'no_verifier' && 'Session expired. Please try again.'}
@@ -65,10 +68,6 @@ export default async function LoginPage({
         </svg>
         Continue with Spotify
       </a>
-
-      <p className="text-sm text-text-tertiary mt-6 text-center">
-        We only access your listening history and playlists.
-      </p>
     </div>
   );
 }

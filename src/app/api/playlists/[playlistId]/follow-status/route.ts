@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { playlists, playlistMembers, users } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { checkFollowPlaylist, SpotifyRateLimitError } from '@/lib/spotify';
+import { isCircleRateLimited } from '@/lib/spotify-budget';
 
 // GET /api/playlists/[playlistId]/follow-status — check if user follows on Spotify
 export async function GET(
@@ -34,6 +35,11 @@ export async function GET(
   });
   if (!dbUser) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  }
+
+  // If rate-limited, assume following (fail open) — don't block the page
+  if (isCircleRateLimited(playlist.circleId)) {
+    return NextResponse.json({ isFollowing: true });
   }
 
   try {

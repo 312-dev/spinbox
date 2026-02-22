@@ -42,7 +42,7 @@ async function searchTunebat(query: string): Promise<TunebatTrack[]> {
     text
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/'/g, "'")
+      .replace(/[\u2018\u2019]/g, "'")
   );
   return data.data?.items ?? [];
 }

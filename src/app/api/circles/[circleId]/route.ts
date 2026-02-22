@@ -4,6 +4,104 @@ import { db } from '@/db';
 import { circles, circleMembers, playlists } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+/** Verify the user is the host of the circle. Returns error response or null. */
+async function requireCircleHost(circleId: string, userId: string) {
+  const circle = await db.query.circles.findFirst({
+    where: eq(circles.id, circleId),
+  });
+  if (!circle) {
+    return {
+      error: NextResponse.json({ error: 'Circle not found' }, { status: 404 }),
+      circle: null,
+    };
+  }
+  if (circle.hostUserId !== userId) {
+    return { error: NextResponse.json({ error: 'Not the host' }, { status: 403 }), circle: null };
+  }
+  return { error: null, circle };
+}
+
+/** Handle Client ID migration request. Returns a response if handled, or null to continue. */
+async function handleClientIdMigration(
+  newClientId: unknown,
+  circleId: string,
+  appStatus: string
+): Promise<NextResponse | null> {
+  if (!newClientId || typeof newClientId !== 'string') return null;
+
+  if (appStatus === 'migrating') {
+    return NextResponse.json({ error: 'A migration is already in progress' }, { status: 400 });
+  }
+
+  const { beginCircleMigration } = await import('@/lib/circle-health');
+  const trimmedClientId = newClientId.trim();
+  await beginCircleMigration(circleId, trimmedClientId);
+  const returnPath = '/circle/' + circleId + '/settings';
+  return NextResponse.json({
+    migrating: true,
+    reauthUrl: `/api/auth/login?clientId=${encodeURIComponent(trimmedClientId)}&circleAction=reauth&circleId=${encodeURIComponent(circleId)}&returnTo=${encodeURIComponent(returnPath)}`,
+  });
+}
+
+/** Validate and apply name field. Returns error response or null. */
+function validateName(
+  name: unknown,
+  updates: Partial<typeof circles.$inferInsert>
+): NextResponse | null {
+  if (name === undefined) return null;
+  if (typeof name !== 'string' || name.trim().length === 0) {
+    return NextResponse.json({ error: 'Name must be a non-empty string' }, { status: 400 });
+  }
+  updates.name = name.trim();
+  return null;
+}
+
+/** Validate and apply maxMembers field. Returns error response or null. */
+function validateMaxMembers(
+  maxMembers: unknown,
+  updates: Partial<typeof circles.$inferInsert>
+): NextResponse | null {
+  if (maxMembers === undefined) return null;
+  const parsed = Number(maxMembers);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 6) {
+    return NextResponse.json({ error: 'maxMembers must be between 1 and 6' }, { status: 400 });
+  }
+  updates.maxMembers = parsed;
+  return null;
+}
+
+/** Validate and apply imageBase64 field. Returns error response or null. */
+function validateImage(
+  imageBase64: unknown,
+  updates: Partial<typeof circles.$inferInsert>
+): NextResponse | null {
+  if (imageBase64 === undefined) return null;
+  if (imageBase64 === null) {
+    updates.imageUrl = null;
+    return null;
+  }
+  if (typeof imageBase64 === 'string' && imageBase64.length > 0) {
+    if (imageBase64.length > 350_000) {
+      return NextResponse.json({ error: 'Image must be under 256KB' }, { status: 400 });
+    }
+    updates.imageUrl = `data:image/jpeg;base64,${imageBase64}`;
+  }
+  return null;
+}
+
+/** Update session circle name if it matches the active circle. */
+async function syncSessionCircleName(circleId: string, newName: string): Promise<void> {
+  const session = await getSession();
+  if (session.activeCircleId === circleId) {
+    session.activeCircleName = newName;
+    await session.save();
+  }
+}
+
+// ─── Route Handlers ─────────────────────────────────────────────────────────
+
 // GET /api/circles/[circleId] — get circle details
 export async function GET(
   _request: NextRequest,
@@ -40,6 +138,8 @@ export async function GET(
     spotifyClientId: circle.spotifyClientId,
     inviteCode: circle.inviteCode,
     maxMembers: circle.maxMembers,
+    appStatus: circle.appStatus,
+    appInvalidatedAt: circle.appInvalidatedAt,
     createdAt: circle.createdAt,
     isHost: circle.hostUserId === user.id,
     host: {
@@ -65,47 +165,26 @@ export async function PATCH(
   const user = await requireAuth();
   const { circleId } = await params;
 
-  const circle = await db.query.circles.findFirst({
-    where: eq(circles.id, circleId),
-  });
-  if (!circle) {
-    return NextResponse.json({ error: 'Circle not found' }, { status: 404 });
-  }
-  if (circle.hostUserId !== user.id) {
-    return NextResponse.json({ error: 'Not the host' }, { status: 403 });
-  }
+  const { error: hostError, circle } = await requireCircleHost(circleId, user.id);
+  if (hostError) return hostError;
 
   const body = await request.json();
-  const { name, maxMembers, imageBase64 } = body;
+  const { name, maxMembers, imageBase64, newClientId } = body;
+
+  // Handle Client ID migration (allowed from active or invalid state)
+  const migrationResponse = await handleClientIdMigration(newClientId, circleId, circle.appStatus);
+  if (migrationResponse) return migrationResponse;
 
   const updates: Partial<typeof circles.$inferInsert> = {};
 
-  if (name !== undefined) {
-    if (typeof name !== 'string' || name.trim().length === 0) {
-      return NextResponse.json({ error: 'Name must be a non-empty string' }, { status: 400 });
-    }
-    updates.name = name.trim();
-  }
+  const nameError = validateName(name, updates);
+  if (nameError) return nameError;
 
-  if (maxMembers !== undefined) {
-    const parsed = Number(maxMembers);
-    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 6) {
-      return NextResponse.json({ error: 'maxMembers must be between 1 and 6' }, { status: 400 });
-    }
-    updates.maxMembers = parsed;
-  }
+  const maxMembersError = validateMaxMembers(maxMembers, updates);
+  if (maxMembersError) return maxMembersError;
 
-  if (imageBase64 !== undefined) {
-    if (imageBase64 === null) {
-      updates.imageUrl = null;
-    } else if (typeof imageBase64 === 'string' && imageBase64.length > 0) {
-      // Validate size (256KB max for the base64 string)
-      if (imageBase64.length > 350_000) {
-        return NextResponse.json({ error: 'Image must be under 256KB' }, { status: 400 });
-      }
-      updates.imageUrl = `data:image/jpeg;base64,${imageBase64}`;
-    }
-  }
+  const imageError = validateImage(imageBase64, updates);
+  if (imageError) return imageError;
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
@@ -115,11 +194,7 @@ export async function PATCH(
 
   // If name was updated, also update the session if this is the active circle
   if (updates.name) {
-    const session = await getSession();
-    if (session.activeCircleId === circleId) {
-      session.activeCircleName = updates.name;
-      await session.save();
-    }
+    await syncSessionCircleName(circleId, updates.name);
   }
 
   const updated = await db.query.circles.findFirst({
@@ -141,15 +216,8 @@ export async function DELETE(
   const user = await requireAuth();
   const { circleId } = await params;
 
-  const circle = await db.query.circles.findFirst({
-    where: eq(circles.id, circleId),
-  });
-  if (!circle) {
-    return NextResponse.json({ error: 'Circle not found' }, { status: 404 });
-  }
-  if (circle.hostUserId !== user.id) {
-    return NextResponse.json({ error: 'Not the host' }, { status: 403 });
-  }
+  const { error: hostError } = await requireCircleHost(circleId, user.id);
+  if (hostError) return hostError;
 
   // Delete playlists in this circle first (no cascade on playlists.circleId)
   await db.delete(playlists).where(eq(playlists.circleId, circleId));

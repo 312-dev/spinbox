@@ -1,0 +1,18 @@
+title = "Gitleaks config for Swapify"
+
+[allowlist]
+  description = "Known test/placeholder secrets used in CI workflows"
+
+  # CI workflow test secrets — not real credentials
+  regexTarget = "line"
+  paths = [
+    '''\.github/workflows/.*\.yml''',
+  ]
+
+  [[allowlist.rules]]
+    description = "CI test POLL_SECRET"
+    regex = '''test-poll-secret-16chars'''
+
+  [[allowlist.rules]]
+    description = "CI test IRON_SESSION_PASSWORD"
+    regex = '''test-password-that-is-at-least-32-characters-long'''

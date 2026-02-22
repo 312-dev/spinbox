@@ -51,6 +51,7 @@ export default async function CircleSettingsPage({
         spotifyClientId: circle.spotifyClientId,
         inviteCode: circle.inviteCode,
         maxMembers: circle.maxMembers,
+        appStatus: circle.appStatus,
         members: circle.members.map((m) => ({
           id: m.user.id,
           displayName: m.user.displayName,

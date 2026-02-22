@@ -26,6 +26,7 @@ export const users = pgTable('users', {
   autoNegativeReactions: boolean('auto_negative_reactions').notNull().default(true),
   recentEmojis: text('recent_emojis'), // JSON array of last 3 custom emojis used
   hasCompletedTour: boolean('has_completed_tour').notNull().default(false),
+  lastDisconnectEmailAt: timestamp('last_disconnect_email_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -44,6 +45,8 @@ export const circles = pgTable(
       .references(() => users.id),
     inviteCode: text('invite_code').notNull().unique(),
     maxMembers: integer('max_members').notNull().default(6),
+    appStatus: text('app_status').notNull().default('active'), // 'active' | 'invalid' | 'migrating'
+    appInvalidatedAt: timestamp('app_invalidated_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -65,6 +68,7 @@ export const circleMembers = pgTable(
       .notNull()
       .references(() => users.id),
     role: text('role').notNull().default('member'), // 'host' | 'member'
+    tokenStatus: text('token_status').notNull().default('healthy'), // 'healthy' | 'needs_reauth' | 'revoked'
     accessToken: text('access_token').notNull(),
     refreshToken: text('refresh_token').notNull(),
     tokenExpiresAt: integer('token_expires_at').notNull(),
@@ -139,6 +143,7 @@ export const playlistTracks = pgTable(
       .references(() => users.id),
     addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
     removedAt: timestamp('removed_at', { withTimezone: true }),
+    removalReason: text('removal_reason'), // 'completed' | 'expired' | 'sync' | 'audit' | null
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
   },
@@ -327,3 +332,12 @@ export const circleInvitesRelations = relations(circleInvites, ({ one }) => ({
   circle: one(circles, { fields: [circleInvites.circleId], references: [circles.id] }),
   sender: one(users, { fields: [circleInvites.senderUserId], references: [users.id] }),
 }));
+
+// ─── Worker State ─────────────────────────────────────────────────────────────
+// Persistent key-value store for polling worker cycle counters.
+// Survives worker restarts and deploys.
+export const workerState = pgTable('worker_state', {
+  key: text('key').primaryKey(),
+  valueInt: bigint('value_int', { mode: 'number' }).notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

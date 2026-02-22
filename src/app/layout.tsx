@@ -7,7 +7,6 @@ import InstallPrompt from '@/components/InstallPrompt';
 import LayoutShell from '@/components/LayoutShell';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { getSession } from '@/lib/auth';
 
 const gabarito = Gabarito({
   variable: '--font-gabarito',
@@ -81,16 +80,11 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getSession();
-  const user = session.userId
-    ? { displayName: session.displayName ?? '', avatarUrl: session.avatarUrl ?? null }
-    : undefined;
-
   return (
     <html lang="en" className="dark">
       <head>
@@ -102,7 +96,7 @@ export default async function RootLayout({
         <ServiceWorkerRegister />
         <InstallPrompt />
         <TooltipProvider>
-          <LayoutShell user={user}>{children}</LayoutShell>
+          <LayoutShell>{children}</LayoutShell>
         </TooltipProvider>
         <Toaster />
       </body>

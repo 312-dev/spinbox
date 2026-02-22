@@ -6,9 +6,8 @@ import { circles, circleInvites } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { sendEmail } from '@/lib/email';
-import { generateId } from '@/lib/utils';
+import { generateId, isValidEmail } from '@/lib/utils';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export async function POST(
@@ -25,7 +24,7 @@ export async function POST(
   const body = await request.json();
   const email = (body.email as string)?.trim().toLowerCase();
 
-  if (!email || !EMAIL_RE.test(email)) {
+  if (!isValidEmail(email)) {
     return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
   }
 

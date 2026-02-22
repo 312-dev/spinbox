@@ -1,0 +1,17 @@
+# CODEOWNERS - Defines code ownership for pull request reviews
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default owners for everything in the repo
+* @312-dev/maintainers
+
+# Security-sensitive files require explicit review
+/.github/workflows/ @312-dev/maintainers
+/src/lib/crypto.ts @312-dev/maintainers
+/src/lib/auth.ts @312-dev/maintainers
+/src/db/schema.ts @312-dev/maintainers
+/SECURITY.md @312-dev/maintainers
+
+# CI/CD and DevOps
+/Dockerfile @312-dev/maintainers
+/fly.toml @312-dev/maintainers
+/.github/ @312-dev/maintainers

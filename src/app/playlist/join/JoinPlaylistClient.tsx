@@ -1,6 +1,7 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 interface PlaylistPreview {
@@ -41,42 +42,45 @@ function JoinPlaylistContent() {
     }
   }, [codeParam, router]);
 
+  const lookupCode = useCallback(
+    async (inviteCode: string) => {
+      setIsLoading(true);
+      setError(null);
+      setPreview(null);
+
+      try {
+        const res = await fetch(`/api/playlists/resolve?code=${encodeURIComponent(inviteCode)}`);
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error || 'Invalid invite code');
+        }
+        const data = await res.json();
+        // If this is a circle code, redirect to circle join
+        if (data.type === 'circle') {
+          router.replace(`/circle/join?code=${encodeURIComponent(inviteCode)}`);
+          return;
+        }
+        setPreview(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Invalid invite code');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [router]
+  );
+
   useEffect(() => {
     if (codeParam) {
       lookupCode(codeParam);
     }
-  }, [codeParam]);
+  }, [codeParam, lookupCode]);
 
   useEffect(() => {
     fetch('/api/auth/me')
       .then((res) => setIsAuthenticated(res.ok))
       .catch(() => setIsAuthenticated(false));
   }, []);
-
-  async function lookupCode(inviteCode: string) {
-    setIsLoading(true);
-    setError(null);
-    setPreview(null);
-
-    try {
-      const res = await fetch(`/api/playlists/resolve?code=${encodeURIComponent(inviteCode)}`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Invalid invite code');
-      }
-      const data = await res.json();
-      // If this is a circle code, redirect to circle join
-      if (data.type === 'circle') {
-        router.replace(`/circle/join?code=${encodeURIComponent(inviteCode)}`);
-        return;
-      }
-      setPreview(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid invite code');
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   async function handleJoin() {
     if (!preview) return;
@@ -188,10 +192,12 @@ function JoinPlaylistContent() {
                 <div className="avatar-stack flex">
                   {preview.members.slice(0, 5).map((m, i) =>
                     m.avatarUrl ? (
-                      <img
+                      <Image
                         key={i}
                         src={m.avatarUrl}
                         alt={m.displayName}
+                        width={32}
+                        height={32}
                         className="w-8 h-8 rounded-full"
                         data-tooltip={m.displayName}
                       />

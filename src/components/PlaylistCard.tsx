@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion } from 'motion/react';
 import { springs } from '@/lib/motion';
 import { useCardTint } from '@/hooks/useAlbumColors';
+import { cn } from '@/lib/utils';
 
 function timeAgo(dateStr: string): string {
   const now = Date.now();
@@ -23,6 +25,14 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(days / 365)}y ago`;
 }
 
+function MusicIcon({ className }: { className?: string }) {
+  return (
+    <svg className={cn('w-8 h-8 text-brand/50', className)} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6ZM10 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
+    </svg>
+  );
+}
+
 export interface PlaylistData {
   id: string;
   name: string;
@@ -35,6 +45,8 @@ export interface PlaylistData {
   likedTrackCount: number;
   unplayedCount: number;
   lastUpdatedAt: string | null;
+  createdAt?: string;
+  creatorName?: string | null;
   isMember?: boolean;
   members: Array<{
     id: string;
@@ -50,181 +62,170 @@ interface PlaylistCardProps {
   joiningId?: string | null;
 }
 
-function CardContent({
+// ─── Shared tile inner ────────────────────────────────────────────────────────
+// Used by both CarouselCard and GridCard. Controls avatar + text sizing.
+function PlaylistTileInner({
   playlist,
-  tint,
+  avatarSize,
+  onJoin,
+  joiningId,
 }: {
-  playlist: PlaylistCardProps['playlist'];
-  tint: ReturnType<typeof useCardTint>;
+  playlist: PlaylistData;
+  avatarSize: 'sm' | 'md';
+  onJoin?: (id: string) => void;
+  joiningId?: string | null;
 }) {
+  const tint = useCardTint(playlist.imageUrl);
+  const creatorName = playlist.creatorName ?? playlist.members[0]?.displayName;
+  const isJoining = joiningId === playlist.id;
+
+  const av =
+    avatarSize === 'sm'
+      ? { size: 'w-5 h-5', text: 'text-[8px]', ring: 'ring-[1.5px]', gap: '-space-x-1.5' }
+      : { size: 'w-6 h-6', text: 'text-[10px]', ring: 'ring-[1.5px]', gap: '-space-x-1.5' };
+
   return (
     <>
-      {/* Color tint from album art */}
-      {tint.background && (
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{ background: tint.background }}
-        />
-      )}
-      <div className="flex items-center gap-3.5 relative">
-        {/* Cover image */}
-        <div className="relative w-14 h-14 shrink-0">
-          <div className="w-14 h-14 rounded-lg overflow-hidden">
-            {playlist.imageUrl ? (
-              <img
-                src={playlist.imageUrl}
-                alt={playlist.name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-brand/20 to-brand/5">
-                <svg className="w-6 h-6 text-brand/60" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6ZM10 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
-                </svg>
-              </div>
-            )}
-          </div>
-          {/* Unplayed dot indicator (members only) */}
-          {playlist.isMember !== false && playlist.unplayedCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-brand border-2 border-background" />
-          )}
-        </div>
-
-        {/* Info stack */}
-        <div className="flex-1 min-w-0">
-          <p className="text-base font-semibold truncate text-text-primary leading-tight">
-            {playlist.name}
-          </p>
-
-          {playlist.vibeName && playlist.activeTrackCount > 3 && (
-            <p
-              className="text-sm italic truncate mt-0.5"
-              style={tint.vibeColor ? { color: tint.vibeColor } : undefined}
-            >
-              {playlist.vibeName}
-            </p>
-          )}
-
-          {/* Metadata line */}
-          <p className="text-sm text-text-tertiary mt-0.5 truncate">
-            {playlist.activeTrackCount} track{playlist.activeTrackCount === 1 ? '' : 's'}
-            {playlist.isMember !== false && playlist.unplayedCount > 0 && (
-              <span className="text-brand font-medium">
-                {' '}
-                &middot; {playlist.unplayedCount} unheard
-              </span>
-            )}
-            {playlist.lastUpdatedAt && <span> &middot; {timeAgo(playlist.lastUpdatedAt)}</span>}
-          </p>
-
-          {/* Avatar stack + new badge */}
-          <div className="flex items-center gap-2 mt-1.5">
-            <div className="avatar-stack flex">
-              {playlist.members.slice(0, 4).map((member) =>
-                member.avatarUrl ? (
-                  <img
-                    key={member.id}
-                    src={member.avatarUrl}
-                    alt={member.displayName}
-                    className="w-6 h-6 rounded-full object-cover"
-                    data-tooltip={member.displayName}
-                  />
-                ) : (
-                  <div
-                    key={member.id}
-                    className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-medium text-text-secondary"
-                    data-tooltip={member.displayName}
-                  >
-                    {member.displayName[0]}
-                  </div>
-                )
-              )}
-              {playlist.memberCount > 4 && (
-                <div
-                  className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-medium text-text-tertiary"
-                  data-tooltip={`${playlist.memberCount - 4} more`}
-                >
-                  +{playlist.memberCount - 4}
-                </div>
-              )}
+      {/* Square thumbnail */}
+      <div className="relative">
+        <div className="aspect-square rounded-lg overflow-hidden relative">
+          {playlist.imageUrl ? (
+            <Image src={playlist.imageUrl} alt={playlist.name} fill className="object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-brand/20 to-brand/5">
+              <MusicIcon />
             </div>
-          </div>
+          )}
+
+          {/* Color tint */}
+          {tint.background && (
+            <div
+              className="absolute inset-0 pointer-events-none opacity-20"
+              style={{ background: tint.background }}
+            />
+          )}
+
+          {/* Gradient scrim + member avatars — bottom-right */}
+          {playlist.members.length > 0 && (
+            <>
+              <div className="absolute bottom-0 inset-x-0 h-10 bg-linear-to-t from-black/65 to-transparent pointer-events-none" />
+              <div className={cn('absolute bottom-1.5 right-1.5 flex', av.gap)}>
+                {playlist.members.slice(0, 3).map((member) =>
+                  member.avatarUrl ? (
+                    <Image
+                      key={member.id}
+                      src={member.avatarUrl}
+                      alt={member.displayName}
+                      width={avatarSize === 'sm' ? 20 : 24}
+                      height={avatarSize === 'sm' ? 20 : 24}
+                      className={cn(
+                        av.size,
+                        av.ring,
+                        'rounded-full object-cover ring-black/70 shadow-sm'
+                      )}
+                    />
+                  ) : (
+                    <div
+                      key={member.id}
+                      className={cn(
+                        av.size,
+                        av.ring,
+                        av.text,
+                        'rounded-full bg-black/70 flex items-center justify-center font-semibold text-white ring-black/60'
+                      )}
+                    >
+                      {member.displayName[0]}
+                    </div>
+                  )
+                )}
+                {playlist.memberCount > 3 && (
+                  <div
+                    className={cn(
+                      av.size,
+                      av.ring,
+                      av.text,
+                      'rounded-full bg-black/70 flex items-center justify-center font-semibold text-white/70 ring-black/60'
+                    )}
+                  >
+                    +{playlist.memberCount - 3}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* Join button for non-members */}
+          {playlist.isMember === false && onJoin && (
+            <div className="absolute bottom-1.5 right-1.5">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onJoin(playlist.id);
+                }}
+                disabled={isJoining}
+                className="btn-pill btn-pill-primary text-[10px] px-2.5 py-1 disabled:opacity-50 shadow-lg"
+              >
+                {isJoining ? (
+                  <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                ) : (
+                  'Join'
+                )}
+              </button>
+            </div>
+          )}
         </div>
+
+        {/* Unplayed badge — hovering over top-right corner */}
+        {playlist.isMember !== false && playlist.unplayedCount > 0 && (
+          <span
+            className="absolute -top-1 -right-1 min-w-4 h-4 px-1 flex items-center justify-center rounded-full bg-accent-lime text-[10px] font-bold text-black leading-none"
+            style={{ boxShadow: '0 0 8px rgba(196, 244, 65, 0.4)' }}
+          >
+            {playlist.unplayedCount}
+          </span>
+        )}
+      </div>
+
+      {/* Text below image */}
+      <div className="pt-2 pb-1">
+        <p className="text-sm font-semibold text-text-primary truncate leading-tight">
+          {playlist.name}
+        </p>
+        {creatorName && (
+          <p className="text-xs text-text-secondary truncate mt-0.5 leading-snug">{creatorName}</p>
+        )}
+        <p className="text-xs text-text-tertiary truncate mt-0.5 leading-snug">
+          {playlist.activeTrackCount} track{playlist.activeTrackCount === 1 ? '' : 's'}
+        </p>
       </div>
     </>
   );
 }
 
+// ─── Carousel card (home page horizontal scroll — slightly smaller) ────────────
 function CarouselCard({ playlist }: { playlist: PlaylistData }) {
-  const tint = useCardTint(playlist.imageUrl);
-
   const inner = (
-    <div className="w-40 shrink-0 snap-start">
-      {/* Cover art */}
-      <div className="relative w-40 h-40 rounded-xl overflow-hidden mb-2">
-        {playlist.imageUrl ? (
-          <img src={playlist.imageUrl} alt={playlist.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-brand/20 to-brand/5">
-            <svg className="w-10 h-10 text-brand/60" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6ZM10 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
-            </svg>
-          </div>
-        )}
-        {/* Unplayed badge */}
-        {playlist.isMember !== false && playlist.unplayedCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white leading-none shadow-lg">
-            {playlist.unplayedCount}
-          </span>
-        )}
-        {/* Subtle tint overlay */}
-        {tint.background && (
-          <div
-            className="absolute inset-0 pointer-events-none opacity-40"
-            style={{ background: tint.background }}
-          />
-        )}
-      </div>
-
-      {/* Title */}
-      <p className="text-sm font-semibold text-text-primary truncate leading-tight">
-        {playlist.name}
-      </p>
-
-      {/* Subtitle line */}
-      <p className="text-xs text-text-tertiary truncate mt-0.5">
-        {playlist.activeTrackCount} track{playlist.activeTrackCount === 1 ? '' : 's'}
-      </p>
-
-      {/* Mini avatar stack */}
-      <div className="flex items-center mt-1.5 -space-x-1">
-        {playlist.members.slice(0, 3).map((member) =>
-          member.avatarUrl ? (
-            <img
-              key={member.id}
-              src={member.avatarUrl}
-              alt={member.displayName}
-              className="w-5 h-5 rounded-full object-cover ring-1 ring-background"
-            />
-          ) : (
-            <div
-              key={member.id}
-              className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[9px] font-medium text-text-secondary ring-1 ring-background"
-            >
-              {member.displayName[0]}
-            </div>
-          )
-        )}
-        {playlist.memberCount > 3 && (
-          <span className="text-[10px] text-text-tertiary ml-1.5">+{playlist.memberCount - 3}</span>
-        )}
-      </div>
+    <div className="w-44 shrink-0 snap-start rounded-2xl p-2 transition-colors duration-150 hover:bg-white/6 cursor-pointer">
+      <PlaylistTileInner playlist={playlist} avatarSize="sm" />
     </div>
   );
 
-  if (playlist.isMember === false) {
-    return inner;
-  }
+  if (playlist.isMember === false) return inner;
 
   return (
     <motion.div whileTap={{ scale: 0.97 }} transition={springs.snappy}>
@@ -233,6 +234,7 @@ function CarouselCard({ playlist }: { playlist: PlaylistData }) {
   );
 }
 
+// ─── Grid card (swaplists page 2-col grid) ────────────────────────────────────
 function GridCard({
   playlist,
   onJoin,
@@ -242,94 +244,18 @@ function GridCard({
   onJoin?: (id: string) => void;
   joiningId?: string | null;
 }) {
-  const tint = useCardTint(playlist.imageUrl);
-  const isJoining = joiningId === playlist.id;
-
   const inner = (
-    <div className="relative">
-      {/* Cover art — square, compact */}
-      <div className="relative aspect-square rounded-lg overflow-hidden mb-1.5">
-        {playlist.imageUrl ? (
-          <img src={playlist.imageUrl} alt={playlist.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-brand/20 to-brand/5">
-            <svg className="w-6 h-6 text-brand/60" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6ZM10 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
-            </svg>
-          </div>
-        )}
-        {/* Unplayed badge */}
-        {playlist.isMember !== false && playlist.unplayedCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-4 h-4 px-0.5 flex items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white leading-none shadow-lg">
-            {playlist.unplayedCount}
-          </span>
-        )}
-        {/* Subtle tint overlay */}
-        {tint.background && (
-          <div
-            className="absolute inset-0 pointer-events-none opacity-40"
-            style={{ background: tint.background }}
-          />
-        )}
-        {/* Join button overlay for non-members */}
-        {playlist.isMember === false && onJoin && (
-          <div className="absolute bottom-1.5 right-1.5">
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onJoin(playlist.id);
-              }}
-              disabled={isJoining}
-              className="btn-pill btn-pill-primary text-[10px] px-2 py-0.5 disabled:opacity-50 shadow-lg"
-            >
-              {isJoining ? (
-                <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-              ) : (
-                'Join'
-              )}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Title */}
-      <p className="text-sm font-semibold text-text-primary truncate leading-tight">
-        {playlist.name}
-      </p>
-
-      {/* Metadata */}
-      <p className="text-xs text-text-tertiary truncate mt-0.5">
-        {playlist.activeTrackCount} track{playlist.activeTrackCount === 1 ? '' : 's'}
-        {playlist.isMember !== false && playlist.unplayedCount > 0 && (
-          <span className="text-brand font-medium"> &middot; {playlist.unplayedCount} new</span>
-        )}
-      </p>
-      {playlist.lastUpdatedAt && (
-        <p className="text-[10px] text-text-tertiary truncate mt-0.5">
-          {timeAgo(playlist.lastUpdatedAt)}
-        </p>
-      )}
+    <div className="rounded-2xl p-2 transition-colors duration-150 hover:bg-white/6 cursor-pointer">
+      <PlaylistTileInner
+        playlist={playlist}
+        avatarSize="md"
+        onJoin={onJoin}
+        joiningId={joiningId}
+      />
     </div>
   );
 
-  if (playlist.isMember === false) {
-    return inner;
-  }
+  if (playlist.isMember === false) return inner;
 
   return (
     <motion.div whileTap={{ scale: 0.97 }} transition={springs.snappy}>
@@ -338,6 +264,102 @@ function GridCard({
   );
 }
 
+// ─── List card (swaplists page list view) ────────────────────────────────────
+function CardContent({
+  playlist,
+  tint,
+}: {
+  playlist: PlaylistCardProps['playlist'];
+  tint: ReturnType<typeof useCardTint>;
+}) {
+  return (
+    <>
+      {tint.background && (
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: tint.background }}
+        />
+      )}
+      <div className="flex items-center gap-3.5 relative">
+        <div className="relative w-16 h-16 shrink-0">
+          <div className="w-16 h-16 rounded-xl overflow-hidden relative">
+            {playlist.imageUrl ? (
+              <Image src={playlist.imageUrl} alt={playlist.name} fill className="object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-brand/20 to-brand/5">
+                <MusicIcon className="w-6 h-6" />
+              </div>
+            )}
+            {playlist.members.length > 0 && (
+              <div className="absolute bottom-0 inset-x-0 h-8 bg-linear-to-t from-black/70 to-transparent pointer-events-none" />
+            )}
+            {playlist.members.length > 0 && (
+              <div className="absolute bottom-1 right-1 flex -space-x-1.5">
+                {playlist.members.slice(0, 2).map((member) =>
+                  member.avatarUrl ? (
+                    <Image
+                      key={member.id}
+                      src={member.avatarUrl}
+                      alt={member.displayName}
+                      width={20}
+                      height={20}
+                      className="w-5 h-5 rounded-full object-cover ring-[1.5px] ring-black/60 shadow-sm"
+                    />
+                  ) : (
+                    <div
+                      key={member.id}
+                      className="w-5 h-5 rounded-full bg-black/70 flex items-center justify-center text-[8px] font-semibold text-white ring-[1.5px] ring-black/60"
+                    >
+                      {member.displayName[0]}
+                    </div>
+                  )
+                )}
+                {playlist.memberCount > 2 && (
+                  <div className="w-5 h-5 rounded-full bg-black/70 flex items-center justify-center text-[8px] font-semibold text-white/80 ring-[1.5px] ring-black/60">
+                    +{playlist.memberCount - 2}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          {playlist.isMember !== false && playlist.unplayedCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-4.5 h-4.5 px-1 flex items-center justify-center rounded-full bg-accent-lime text-[10px] font-bold text-black leading-none">
+              {playlist.unplayedCount}
+            </span>
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold truncate text-text-primary leading-tight">
+            {playlist.name}
+          </p>
+
+          {playlist.vibeName && playlist.activeTrackCount > 3 && (
+            <p
+              className="text-xs italic truncate mt-0.5"
+              style={tint.vibeColor ? { color: tint.vibeColor } : undefined}
+            >
+              {playlist.vibeName}
+            </p>
+          )}
+
+          <p className="text-xs text-text-tertiary mt-0.5 truncate">
+            {playlist.activeTrackCount} track{playlist.activeTrackCount === 1 ? '' : 's'}
+            {playlist.isMember !== false && playlist.unplayedCount > 0 && (
+              <span className="text-accent-lime font-medium">
+                {' '}
+                &middot; {playlist.unplayedCount} unheard
+              </span>
+            )}
+            {playlist.lastUpdatedAt && <span> &middot; {timeAgo(playlist.lastUpdatedAt)}</span>}
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ─── Default export ────────────────────────────────────────────────────────────
 export default function PlaylistCard({
   playlist,
   variant = 'list',
@@ -347,23 +369,20 @@ export default function PlaylistCard({
   const tint = useCardTint(playlist.imageUrl);
   const isJoining = joiningId === playlist.id;
 
-  // Carousel variant — vertical card (horizontal scroll)
   if (variant === 'carousel') {
     return <CarouselCard playlist={playlist} />;
   }
 
-  // Grid variant — square card for 2-col grid
   if (variant === 'grid') {
     return <GridCard playlist={playlist} onJoin={onJoin} joiningId={joiningId} />;
   }
 
-  // Non-member variant: show Join button instead of link
+  // List variant — non-member
   if (playlist.isMember === false) {
     return (
       <motion.div whileTap={{ scale: 0.98 }} transition={springs.snappy}>
         <div className="glass rounded-2xl p-3.5 block overflow-hidden relative opacity-75">
           <CardContent playlist={playlist} tint={tint} />
-          {/* Join button overlay on the right */}
           <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
             <button
               onClick={() => onJoin?.(playlist.id)}
@@ -396,15 +415,14 @@ export default function PlaylistCard({
     );
   }
 
-  // Member variant: clickable link to playlist
+  // List variant — member
   return (
     <motion.div whileTap={{ scale: 0.98 }} transition={springs.snappy}>
       <Link
         href={`/playlist/${playlist.id}`}
-        className="glass rounded-2xl p-3.5 block active:bg-white/6 transition-colors glow-brand-hover overflow-hidden relative"
+        className="glass rounded-2xl p-3.5 block active:bg-white/6 transition-colors overflow-hidden relative"
       >
         <CardContent playlist={playlist} tint={tint} />
-        {/* Chevron */}
         <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
           <svg
             className="w-4 h-4 text-text-tertiary shrink-0"

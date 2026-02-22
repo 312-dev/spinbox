@@ -53,6 +53,13 @@ next-env.d.ts
 # spotify request log (dev only)
 spotify-requests.log
 
+# worker build artifact
+/worker.js
+
 # color palette previews
 /color-previews/
+
+# CodeQL local scan artifacts
+/.codeql-db/
+.codeql-results.sarif
 

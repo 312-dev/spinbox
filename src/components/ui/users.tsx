@@ -83,6 +83,7 @@ const UsersIcon = forwardRef<UsersIconHandle, UsersIconProps>(
 
     return (
       <div
+        role="img"
         className={cn(className)}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

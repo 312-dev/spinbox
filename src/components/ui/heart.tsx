@@ -98,6 +98,7 @@ const HeartIcon = forwardRef<HeartIconHandle, HeartIconProps>(
 
     return (
       <div
+        role="img"
         className={cn(className)}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

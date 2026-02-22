@@ -76,6 +76,7 @@ describe('parseNotificationPrefs', () => {
       trackRemoved: { push: true, email: false },
       circleJoined: { push: false, email: false },
       playlistFollowed: { push: true, email: true },
+      circleHealth: { push: true, email: true },
     };
     const prefs = parseNotificationPrefs(JSON.stringify(full));
     expect(prefs).toEqual(full);
@@ -141,8 +142,8 @@ describe('DEFAULT_NOTIFICATION_PREFS', () => {
 });
 
 describe('NOTIFICATION_TYPES', () => {
-  it('contains all seven notification types', () => {
-    expect(NOTIFICATION_TYPES).toHaveLength(7);
+  it('contains all eight notification types', () => {
+    expect(NOTIFICATION_TYPES).toHaveLength(8);
     expect(NOTIFICATION_TYPES).toContain('newTrack');
     expect(NOTIFICATION_TYPES).toContain('newSwaplist');
     expect(NOTIFICATION_TYPES).toContain('memberJoined');
@@ -150,5 +151,6 @@ describe('NOTIFICATION_TYPES', () => {
     expect(NOTIFICATION_TYPES).toContain('trackRemoved');
     expect(NOTIFICATION_TYPES).toContain('circleJoined');
     expect(NOTIFICATION_TYPES).toContain('playlistFollowed');
+    expect(NOTIFICATION_TYPES).toContain('circleHealth');
   });
 });

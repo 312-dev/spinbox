@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Image from 'next/image';
 import { m } from 'motion/react';
 import { Mail, CheckCircle, LogOut, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
@@ -153,7 +154,13 @@ export default function VerifyEmailClient({
           <span className="text-3xl font-display text-text-primary tracking-tight">Swapify</span>
         </div>
         {avatarUrl ? (
-          <img src={avatarUrl} alt={displayName} className="w-16 h-16 rounded-full shadow-lg" />
+          <Image
+            src={avatarUrl}
+            alt={displayName}
+            width={64}
+            height={64}
+            className="w-16 h-16 rounded-full shadow-lg"
+          />
         ) : (
           <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-2xl font-bold text-text-secondary">
             {displayName[0]}

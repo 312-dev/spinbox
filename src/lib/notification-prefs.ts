@@ -11,7 +11,8 @@ export type NotificationType =
   | 'reactions'
   | 'trackRemoved'
   | 'circleJoined'
-  | 'playlistFollowed';
+  | 'playlistFollowed'
+  | 'circleHealth';
 
 export interface ChannelPrefs {
   push: boolean;
@@ -37,6 +38,10 @@ export const NOTIFICATION_TYPE_LABELS: Record<
     label: 'Playlist follows',
     description: 'When someone follows a Swaplist on Spotify',
   },
+  circleHealth: {
+    label: 'Circle health',
+    description: 'When a circle is paused or reconnected',
+  },
 };
 
 export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_TYPE_LABELS) as NotificationType[];
@@ -49,6 +54,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   trackRemoved: { push: false, email: true },
   circleJoined: { push: true, email: true },
   playlistFollowed: { push: false, email: false },
+  circleHealth: { push: true, email: true },
 };
 
 /** Parse stored JSON prefs, merging with defaults for any missing keys */

@@ -77,6 +77,7 @@ const PlusIcon = forwardRef<PlusIconHandle, PlusIconProps>(
 
     return (
       <div
+        role="img"
         className={cn('inline-flex', className)}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

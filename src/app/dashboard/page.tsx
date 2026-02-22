@@ -1,34 +1,24 @@
 import { Suspense } from 'react';
 import { requireVerifiedEmail, getSession, getUserCircles } from '@/lib/auth';
 import { db } from '@/db';
-import {
-  playlists as playlistsTable,
-  playlistMembers,
-  trackListens,
-  trackReactions,
-} from '@/db/schema';
+import { playlistMembers, playlistTracks, trackListens, trackReactions, users } from '@/db/schema';
 import { eq, desc, and, sql } from 'drizzle-orm';
-import DashboardClient from './DashboardClient';
+import HomeClient from './HomeClient';
 
 export default async function DashboardPage() {
   const user = await requireVerifiedEmail();
   const session = await getSession();
 
-  // Pre-fetch circles to auto-default if needed
   const userCircles = await getUserCircles(user.id);
 
-  // Auto-default: if user has circles but none active, use the first one for this render.
-  // The client will persist this via /api/circles/switch on mount.
   let activeCircleId = session.activeCircleId ?? null;
-  let activeCircleName = session.activeCircleName ?? null;
   const needsCircleSync = !activeCircleId && userCircles.length > 0;
   if (needsCircleSync) {
-    const first = userCircles[0]!;
-    activeCircleId = first.circle.id;
-    activeCircleName = first.circle.name;
+    activeCircleId = userCircles[0]!.circle.id;
   }
 
-  const [memberships, userListens, likedCounts] = await Promise.all([
+  // Fetch memberships + listens for playlist carousel (unplayed badges)
+  const [memberships, userListens] = await Promise.all([
     db.query.playlistMembers.findMany({
       where: eq(playlistMembers.userId, user.id),
       with: {
@@ -44,47 +34,47 @@ export default async function DashboardPage() {
     db.query.trackListens.findMany({
       where: eq(trackListens.userId, user.id),
     }),
-    db
-      .select({
-        playlistId: trackReactions.playlistId,
-        count: sql<number>`count(distinct ${trackReactions.spotifyTrackId})`,
-      })
-      .from(trackReactions)
-      .where(and(eq(trackReactions.userId, user.id), eq(trackReactions.reaction, 'thumbs_up')))
-      .groupBy(trackReactions.playlistId),
   ]);
 
-  // Filter memberships to active circle if one is set
+  const listenedSet = new Set(userListens.map((l) => `${l.playlistId}:${l.spotifyTrackId}`));
+
+  // Reaction recap — recent reactions on tracks the current user added
+  const recentReactions = await db
+    .select({
+      reactorName: users.displayName,
+      reactorAvatar: users.avatarUrl,
+      reaction: trackReactions.reaction,
+      trackName: playlistTracks.trackName,
+      albumImageUrl: playlistTracks.albumImageUrl,
+      playlistId: trackReactions.playlistId,
+      createdAt: trackReactions.createdAt,
+    })
+    .from(trackReactions)
+    .innerJoin(
+      playlistTracks,
+      and(
+        eq(trackReactions.playlistId, playlistTracks.playlistId),
+        eq(trackReactions.spotifyTrackId, playlistTracks.spotifyTrackId)
+      )
+    )
+    .innerJoin(users, eq(trackReactions.userId, users.id))
+    .where(
+      and(
+        eq(playlistTracks.addedByUserId, user.id),
+        sql`${trackReactions.userId} != ${user.id}`,
+        sql`${trackReactions.createdAt} > now() - interval '7 days'`
+      )
+    )
+    .orderBy(desc(trackReactions.createdAt))
+    .limit(10);
+
+  // Filter memberships to active circle
   const filteredMemberships = memberships.filter(
     (m) => !activeCircleId || m.playlist.circleId === activeCircleId
   );
 
-  // Fetch ALL playlists in the active circle (for discoverability)
-  const circlePlaylistsList = activeCircleId
-    ? await db.query.playlists.findMany({
-        where: eq(playlistsTable.circleId, activeCircleId),
-        with: {
-          members: { with: { user: true } },
-          tracks: true,
-        },
-      })
-    : [];
-
-  const memberPlaylistIds = new Set(filteredMemberships.map((m) => m.playlist.id));
-
-  const likedCountMap = new Map(likedCounts.map((r) => [r.playlistId, r.count]));
-
-  // Build a set of "playlistId:spotifyTrackId" the user has listened to
-  const listenedSet = new Set(userListens.map((l) => `${l.playlistId}:${l.spotifyTrackId}`));
-
   const myPlaylists = filteredMemberships.map((m) => {
     const activeTracks = m.playlist.tracks.filter((t) => !t.removedAt);
-    // Unplayed = active tracks NOT added by user AND not yet listened to
-    const unplayedCount = activeTracks.filter(
-      (t) => t.addedByUserId !== user.id && !listenedSet.has(`${m.playlist.id}:${t.spotifyTrackId}`)
-    ).length;
-
-    // Last updated = most recent track addedAt, or playlist createdAt as fallback
     const lastTrackDate = activeTracks.reduce<Date | null>((latest, t) => {
       const d = t.addedAt;
       return !latest || d > latest ? d : latest;
@@ -100,9 +90,13 @@ export default async function DashboardPage() {
       memberCount: m.playlist.members.length,
       activeTrackCount: activeTracks.length,
       totalTrackCount: m.playlist.tracks.length,
-      likedTrackCount: likedCountMap.get(m.playlist.id) ?? 0,
-      unplayedCount,
+      likedTrackCount: 0,
+      unplayedCount: activeTracks.filter(
+        (t) =>
+          t.addedByUserId !== user.id && !listenedSet.has(`${m.playlist.id}:${t.spotifyTrackId}`)
+      ).length,
       lastUpdatedAt,
+      createdAt: m.playlist.createdAt.toISOString(),
       isMember: true as const,
       members: m.playlist.members.map((mem) => ({
         id: mem.user.id,
@@ -112,41 +106,6 @@ export default async function DashboardPage() {
     };
   });
 
-  // Circle playlists the user hasn't joined yet
-  const otherPlaylists = circlePlaylistsList
-    .filter((p) => !memberPlaylistIds.has(p.id))
-    .map((p) => {
-      const activeTracks = p.tracks.filter((t) => !t.removedAt);
-      const lastTrackDate = activeTracks.reduce<Date | null>((latest, t) => {
-        const d = t.addedAt;
-        return !latest || d > latest ? d : latest;
-      }, null);
-      const lastUpdatedAt = (lastTrackDate ?? p.createdAt).toISOString();
-
-      return {
-        id: p.id,
-        name: p.name,
-        description: p.description,
-        imageUrl: p.imageUrl,
-        vibeName: p.vibeName,
-        memberCount: p.members.length,
-        activeTrackCount: activeTracks.length,
-        totalTrackCount: p.tracks.length,
-        likedTrackCount: 0,
-        unplayedCount: 0,
-        lastUpdatedAt,
-        isMember: false as const,
-        members: p.members.map((mem) => ({
-          id: mem.user.id,
-          displayName: mem.user.displayName,
-          avatarUrl: mem.user.avatarUrl,
-        })),
-      };
-    });
-
-  const playlists = [...myPlaylists, ...otherPlaylists];
-
-  // Map circle memberships for the CircleSwitcher
   const circles = userCircles.map((cm) => ({
     id: cm.circle.id,
     name: cm.circle.name,
@@ -155,6 +114,8 @@ export default async function DashboardPage() {
     inviteCode: cm.circle.inviteCode,
     maxMembers: cm.circle.maxMembers,
     role: cm.role,
+    appStatus: cm.circle.appStatus,
+    tokenStatus: cm.tokenStatus,
     memberCount: cm.circle.members.length,
     members: cm.circle.members.map((m) => ({
       id: m.user.id,
@@ -167,16 +128,23 @@ export default async function DashboardPage() {
 
   return (
     <Suspense>
-      <DashboardClient
-        playlists={playlists}
+      <HomeClient
+        playlists={myPlaylists}
         userName={user.displayName}
-        spotifyId={user.spotifyId}
         notifyPush={user.notifyPush}
         circles={circles}
         activeCircleId={activeCircleId}
-        activeCircleName={activeCircleName}
         syncCircleId={needsCircleSync ? activeCircleId : null}
         hasCompletedTour={user.hasCompletedTour}
+        reactionRecap={recentReactions.map((r) => ({
+          reactorName: r.reactorName,
+          reactorAvatar: r.reactorAvatar,
+          reaction: r.reaction,
+          trackName: r.trackName,
+          albumImageUrl: r.albumImageUrl,
+          playlistId: r.playlistId,
+          createdAt: r.createdAt.toISOString(),
+        }))}
       />
     </Suspense>
   );

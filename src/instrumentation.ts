@@ -23,8 +23,7 @@ export async function register() {
       markCleanShutdown(dataPath);
     }
 
-    const { startPollingLoop } = await import('./lib/polling');
-    const interval = Number(process.env.POLL_INTERVAL_MS) || 30000;
-    startPollingLoop(interval);
+    // Polling is handled by the standalone worker process (src/worker.ts).
+    // Run `npm run worker` locally or use the worker Fly process group in production.
   }
 }

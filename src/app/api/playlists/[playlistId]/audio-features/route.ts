@@ -5,6 +5,7 @@ import { db } from '@/db';
 import { playlists, playlistMembers, playlistTracks } from '@/db/schema';
 import { eq, and, isNull } from 'drizzle-orm';
 import { getAudioFeatures, SpotifyRateLimitError } from '@/lib/spotify';
+import { isCircleRateLimited } from '@/lib/spotify-budget';
 
 // GET /api/playlists/[playlistId]/audio-features — energy scores for active tracks
 export async function GET(
@@ -41,6 +42,11 @@ export async function GET(
 
   const trackIds = activeTracks.map((t) => t.spotifyTrackId);
   if (trackIds.length === 0) {
+    return NextResponse.json({ energyScores: {} });
+  }
+
+  // If rate-limited, return empty scores — sort will be unavailable but page still works
+  if (isCircleRateLimited(playlist.circleId)) {
     return NextResponse.json({ energyScores: {} });
   }
 
