@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { requireAuth } from '@/lib/auth';
 import { db } from '@/db';
 import {
   playlistMembers,
@@ -293,8 +293,7 @@ async function fetchEventRows(
 // ─── Route Handler ──────────────────────────────────────────────────────────
 
 export async function GET(request: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await requireAuth();
 
   const { limit, circleId, offset } = parseQueryParams(request);
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);

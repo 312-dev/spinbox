@@ -1,8 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, getSession } from '@/lib/auth';
-import { db } from '@/db';
-import { circleMembers } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { getCurrentUser, getActiveOrDefaultCircleId } from '@/lib/auth';
 import { getCurrentPlayback } from '@/lib/spotify';
 import { isCircleRateLimited } from '@/lib/spotify-budget';
 
@@ -11,24 +8,13 @@ export async function GET() {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ trackId: null, isPlaying: false });
 
-    const session = await getSession();
-    let circleId = session.activeCircleId ?? null;
-    if (!circleId) {
-      const m = await db.query.circleMembers.findFirst({
-        where: eq(circleMembers.userId, user.id),
-      });
-      circleId = m?.circleId ?? null;
-    } else {
-      const m = await db.query.circleMembers.findFirst({
-        where: and(eq(circleMembers.userId, user.id), eq(circleMembers.circleId, circleId)),
-      });
-      if (!m) circleId = null;
-    }
+    const resolved = await getActiveOrDefaultCircleId(user.id);
+    if (!resolved) return NextResponse.json({ trackId: null, isPlaying: false });
 
-    if (!circleId) return NextResponse.json({ trackId: null, isPlaying: false });
+    const { circleId } = resolved;
 
     // If rate-limited, return no playback — don't waste a call
-    if (!circleId || isCircleRateLimited(circleId))
+    if (isCircleRateLimited(circleId))
       return NextResponse.json({ trackId: null, isPlaying: false });
 
     const data = await getCurrentPlayback(user.id, circleId);

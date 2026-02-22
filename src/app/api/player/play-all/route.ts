@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, getSession } from '@/lib/auth';
+import { getCurrentUser, getActiveOrDefaultCircleId } from '@/lib/auth';
 import { db } from '@/db';
-import { circleMembers } from '@/db/schema';
-import { eq, and, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { startPlaybackMultiple } from '@/lib/spotify';
 
 export async function POST() {
@@ -10,21 +9,10 @@ export async function POST() {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const session = await getSession();
-    let circleId = session.activeCircleId ?? null;
-    if (!circleId) {
-      const m = await db.query.circleMembers.findFirst({
-        where: eq(circleMembers.userId, user.id),
-      });
-      circleId = m?.circleId ?? null;
-    } else {
-      const m = await db.query.circleMembers.findFirst({
-        where: and(eq(circleMembers.userId, user.id), eq(circleMembers.circleId, circleId)),
-      });
-      if (!m) circleId = null;
-    }
+    const resolved = await getActiveOrDefaultCircleId(user.id);
+    if (!resolved) return NextResponse.json({ error: 'No circle found' }, { status: 400 });
 
-    if (!circleId) return NextResponse.json({ error: 'No circle found' }, { status: 400 });
+    const { circleId } = resolved;
 
     const userId = user.id;
     const result = await db.execute(sql`

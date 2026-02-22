@@ -218,11 +218,41 @@ async function adoptExternalTrack(
 
 // ─── Liked Playlist Sync ─────────────────────────────────────────────────
 
+/** Clear all liked-playlist sync columns when the destination no longer exists. */
+async function clearDeletedLikedPlaylist(playlistId: string, userId: string): Promise<void> {
+  const membership = await db.query.playlistMembers.findFirst({
+    where: and(eq(playlistMembers.playlistId, playlistId), eq(playlistMembers.userId, userId)),
+  });
+  if (membership) {
+    await db
+      .update(playlistMembers)
+      .set({ likedPlaylistId: null, likedSyncMode: null, likedPlaylistName: null })
+      .where(eq(playlistMembers.id, membership.id));
+  }
+}
+
+/** Batch-add and batch-remove URIs on a Spotify playlist (100 at a time). */
+async function applyPlaylistDiff(
+  userId: string,
+  circleId: string,
+  spotifyPlaylistId: string,
+  toAdd: string[],
+  toRemove: string[]
+): Promise<void> {
+  for (let i = 0; i < toAdd.length; i += 100) {
+    await addItemsToPlaylist(userId, circleId, spotifyPlaylistId, toAdd.slice(i, i + 100));
+  }
+  for (let i = 0; i < toRemove.length; i += 100) {
+    await removeItemsFromPlaylist(userId, circleId, spotifyPlaylistId, toRemove.slice(i, i + 100));
+  }
+}
+
 export async function syncLikedPlaylist(
   userId: string,
   circleId: string,
   playlistId: string,
-  likedPlaylistId: string
+  likedPlaylistId: string,
+  mode: 'created' | 'funnel' = 'created'
 ): Promise<boolean> {
   // Get user's liked reactions
   const likedReactions = await db.query.trackReactions.findMany({
@@ -252,16 +282,7 @@ export async function syncLikedPlaylist(
     spotifyItems = await getPlaylistItems(userId, circleId, likedPlaylistId);
   } catch (error) {
     if (String(error).includes('404') || String(error).includes('Not Found')) {
-      // Playlist was deleted — clear likedPlaylistId
-      const membership = await db.query.playlistMembers.findFirst({
-        where: and(eq(playlistMembers.playlistId, playlistId), eq(playlistMembers.userId, userId)),
-      });
-      if (membership) {
-        await db
-          .update(playlistMembers)
-          .set({ likedPlaylistId: null })
-          .where(eq(playlistMembers.id, membership.id));
-      }
+      await clearDeletedLikedPlaylist(playlistId, userId);
       return false;
     }
     throw error;
@@ -269,20 +290,12 @@ export async function syncLikedPlaylist(
 
   const spotifyUris = new Set(spotifyItems.map((item) => item.item.uri));
 
-  // Diff
+  // Diff — funnel mode is additive only (never remove tracks from the destination)
   const toAdd = [...desiredUris].filter((uri) => !spotifyUris.has(uri));
-  const toRemove = [...spotifyUris].filter((uri) => !desiredUris.has(uri));
+  const toRemove =
+    mode === 'created' ? [...spotifyUris].filter((uri) => !desiredUris.has(uri)) : [];
 
-  if (toAdd.length > 0) {
-    for (let i = 0; i < toAdd.length; i += 100) {
-      await addItemsToPlaylist(userId, circleId, likedPlaylistId, toAdd.slice(i, i + 100));
-    }
-  }
-  if (toRemove.length > 0) {
-    for (let i = 0; i < toRemove.length; i += 100) {
-      await removeItemsFromPlaylist(userId, circleId, likedPlaylistId, toRemove.slice(i, i + 100));
-    }
-  }
+  await applyPlaylistDiff(userId, circleId, likedPlaylistId, toAdd, toRemove);
 
   return true;
 }
@@ -301,11 +314,13 @@ export async function syncAllLikedPlaylists(): Promise<void> {
     if (isCircleRateLimited(playlist.circleId) || isCircleOverBudget(playlist.circleId)) break;
 
     try {
+      const syncMode = (member.likedSyncMode as 'created' | 'funnel') ?? 'created';
       await syncLikedPlaylist(
         member.userId,
         playlist.circleId,
         member.playlistId,
-        member.likedPlaylistId!
+        member.likedPlaylistId!,
+        syncMode
       );
     } catch (error) {
       if (error instanceof TokenInvalidError) {

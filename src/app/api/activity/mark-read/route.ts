@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { requireAuth } from '@/lib/auth';
 import { db } from '@/db';
 import { playlistMembers, playlists } from '@/db/schema';
 import { eq, and, inArray } from 'drizzle-orm';
 
 export async function POST(request: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await requireAuth();
 
   const body = await request.json().catch(() => ({}));
   const { playlistId, circleId } = body as { playlistId?: string; circleId?: string };

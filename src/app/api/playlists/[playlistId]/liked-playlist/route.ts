@@ -2,41 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
 import { db } from '@/db';
 import { playlists, playlistMembers, playlistTracks, trackReactions } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
-import {
-  createPlaylist,
-  addItemsToPlaylist,
-  getPlaylistDetails,
-  TokenInvalidError,
-  AppInvalidError,
-  SpotifyRateLimitError,
-} from '@/lib/spotify';
-
-/** Map known Spotify errors to JSON responses; returns null for unknown errors. */
-function handleSpotifyError(err: unknown): NextResponse | null {
-  if (err instanceof SpotifyRateLimitError) {
-    return NextResponse.json(
-      {
-        error: 'Spotify is a bit busy right now. Please try again in a minute.',
-        rateLimited: true,
-      },
-      { status: 429 }
-    );
-  }
-  if (err instanceof AppInvalidError) {
-    return NextResponse.json(
-      { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
-      { status: 503 }
-    );
-  }
-  if (err instanceof TokenInvalidError) {
-    return NextResponse.json(
-      { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-      { status: 401 }
-    );
-  }
-  return null;
-}
+import { eq, and, isNull } from 'drizzle-orm';
+import { createPlaylist, addItemsToPlaylist, getPlaylistDetails } from '@/lib/spotify';
+import { handleSpotifyError } from '@/lib/spotify-errors';
 
 /** Verify that the user is a playlist member; returns membership or an error response. */
 async function requireMembership(playlistId: string, userId: string) {
@@ -62,12 +30,14 @@ async function checkExistingLikedPlaylist(
     return NextResponse.json({
       spotifyPlaylistId: membership.likedPlaylistId,
       spotifyPlaylistUrl: `https://open.spotify.com/playlist/${membership.likedPlaylistId}`,
+      mode: membership.likedSyncMode ?? 'created',
+      playlistName: membership.likedPlaylistName,
     });
   } catch {
     // Playlist was deleted on Spotify — clear and let caller recreate
     await db
       .update(playlistMembers)
-      .set({ likedPlaylistId: null })
+      .set({ likedPlaylistId: null, likedSyncMode: null, likedPlaylistName: null })
       .where(eq(playlistMembers.id, membership.id));
     return null;
   }
@@ -115,9 +85,17 @@ async function populateLikedPlaylist(
   return null;
 }
 
-// POST /api/playlists/[playlistId]/liked-playlist — create or sync liked Spotify playlist
+/** Check that a Spotify playlist ID is NOT already a managed Swaplist (loop prevention). */
+async function isSwaplist(spotifyPlaylistId: string): Promise<boolean> {
+  const match = await db.query.playlists.findFirst({
+    where: eq(playlists.spotifyPlaylistId, spotifyPlaylistId),
+  });
+  return !!match;
+}
+
+// POST /api/playlists/[playlistId]/liked-playlist — create/funnel liked Spotify playlist
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ playlistId: string }> }
 ) {
   const user = await requireAuth();
@@ -138,11 +116,95 @@ export async function POST(
   const existingResponse = await checkExistingLikedPlaylist(membership, user.id, playlist.circleId);
   if (existingResponse) return existingResponse;
 
-  // Create new Spotify playlist under this user's account
+  // Parse body to determine mode
+  const body = await request.json().catch(() => ({}));
+  const mode = (body.mode as string) || 'created';
+
+  if (mode === 'funnel') {
+    return handleFunnelMode(body, user.id, playlist, membership, playlistId);
+  }
+  return handleCreatedMode(user.id, playlist, membership, playlistId);
+}
+
+/** Handle "funnel" mode: route liked tracks to an existing Spotify playlist. */
+async function handleFunnelMode(
+  body: Record<string, unknown>,
+  userId: string,
+  playlist: typeof playlists.$inferSelect,
+  membership: typeof playlistMembers.$inferSelect,
+  playlistId: string
+) {
+  const funnelPlaylistId = body.funnelPlaylistId as string | undefined;
+  const funnelPlaylistName = body.funnelPlaylistName as string | undefined;
+
+  if (!funnelPlaylistId) {
+    return NextResponse.json(
+      { error: 'funnelPlaylistId is required for funnel mode' },
+      { status: 400 }
+    );
+  }
+
+  // Loop prevention: destination must not be any Swaplist
+  if (await isSwaplist(funnelPlaylistId)) {
+    return NextResponse.json(
+      { error: 'Cannot funnel to a Swaplist — this would create a sync loop' },
+      { status: 400 }
+    );
+  }
+
+  // Verify the user can access the destination playlist
+  try {
+    await getPlaylistDetails(userId, playlist.circleId, funnelPlaylistId);
+  } catch (err) {
+    const errorResponse = handleSpotifyError(err);
+    if (errorResponse) return errorResponse;
+    return NextResponse.json(
+      { error: 'Cannot access this playlist. Make sure you own it or it is collaborative.' },
+      { status: 400 }
+    );
+  }
+
+  // Store on membership
+  await db
+    .update(playlistMembers)
+    .set({
+      likedPlaylistId: funnelPlaylistId,
+      likedSyncMode: 'funnel',
+      likedPlaylistName: funnelPlaylistName || null,
+    })
+    .where(eq(playlistMembers.id, membership.id));
+
+  // Initial population: add liked tracks to the destination (additive only)
+  const uris = await getLikedTrackUris(playlistId, userId);
+  if (uris.length > 0) {
+    const populateError = await populateLikedPlaylist(
+      userId,
+      playlist.circleId,
+      funnelPlaylistId,
+      uris
+    );
+    if (populateError) return populateError;
+  }
+
+  return NextResponse.json({
+    spotifyPlaylistId: funnelPlaylistId,
+    spotifyPlaylistUrl: `https://open.spotify.com/playlist/${funnelPlaylistId}`,
+    mode: 'funnel',
+    playlistName: funnelPlaylistName,
+  });
+}
+
+/** Handle "created" mode: create a new dedicated Spotify playlist for likes. */
+async function handleCreatedMode(
+  userId: string,
+  playlist: typeof playlists.$inferSelect,
+  membership: typeof playlistMembers.$inferSelect,
+  playlistId: string
+) {
   let spotifyPlaylist;
   try {
     spotifyPlaylist = await createPlaylist(
-      user.id,
+      userId,
       playlist.circleId,
       `${playlist.name} Likes`,
       `Tracks I liked from ${playlist.name} on Swapify`,
@@ -154,17 +216,40 @@ export async function POST(
     throw err;
   }
 
-  // Store on membership
-  await db
+  const playlistName = `${playlist.name} Likes`;
+
+  // Store on membership — use conditional update to prevent race condition:
+  // only set likedPlaylistId if it's still NULL (another request didn't win first)
+  const updateResult = await db
     .update(playlistMembers)
-    .set({ likedPlaylistId: spotifyPlaylist.id })
-    .where(eq(playlistMembers.id, membership.id));
+    .set({
+      likedPlaylistId: spotifyPlaylist.id,
+      likedSyncMode: 'created',
+      likedPlaylistName: playlistName,
+    })
+    .where(and(eq(playlistMembers.id, membership.id), isNull(playlistMembers.likedPlaylistId)))
+    .returning({ id: playlistMembers.id });
+
+  if (updateResult.length === 0) {
+    // Another concurrent request already created a liked playlist — return it
+    const refreshed = await db.query.playlistMembers.findFirst({
+      where: eq(playlistMembers.id, membership.id),
+    });
+    if (refreshed?.likedPlaylistId) {
+      return NextResponse.json({
+        spotifyPlaylistId: refreshed.likedPlaylistId,
+        spotifyPlaylistUrl: `https://open.spotify.com/playlist/${refreshed.likedPlaylistId}`,
+        mode: refreshed.likedSyncMode ?? 'created',
+        playlistName: refreshed.likedPlaylistName,
+      });
+    }
+  }
 
   // Initial population: get all liked track URIs and add them
-  const uris = await getLikedTrackUris(playlistId, user.id);
+  const uris = await getLikedTrackUris(playlistId, userId);
   if (uris.length > 0) {
     const populateError = await populateLikedPlaylist(
-      user.id,
+      userId,
       playlist.circleId,
       spotifyPlaylist.id,
       uris
@@ -175,6 +260,8 @@ export async function POST(
   return NextResponse.json({
     spotifyPlaylistId: spotifyPlaylist.id,
     spotifyPlaylistUrl: `https://open.spotify.com/playlist/${spotifyPlaylist.id}`,
+    mode: 'created',
+    playlistName,
   });
 }
 
@@ -192,7 +279,7 @@ export async function DELETE(
 
   await db
     .update(playlistMembers)
-    .set({ likedPlaylistId: null })
+    .set({ likedPlaylistId: null, likedSyncMode: null, likedPlaylistName: null })
     .where(eq(playlistMembers.id, membership.id));
 
   return NextResponse.json({ success: true });

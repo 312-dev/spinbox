@@ -3,7 +3,9 @@ import { requireAuth } from '@/lib/auth';
 import { db } from '@/db';
 import { playlists, playlistMembers } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
-import { followPlaylist, SpotifyRateLimitError } from '@/lib/spotify';
+import { followPlaylist } from '@/lib/spotify';
+import { isCircleRateLimited } from '@/lib/spotify-budget';
+import { handleSpotifyError } from '@/lib/spotify-errors';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 // POST /api/playlists/[playlistId]/follow — follow the Spotify playlist
@@ -34,18 +36,19 @@ export async function POST(
     return NextResponse.json({ error: 'Playlist not found' }, { status: 404 });
   }
 
+  // Following requires a Spotify call — fail fast if circle is rate-limited
+  if (isCircleRateLimited(playlist.circleId)) {
+    return NextResponse.json(
+      { error: 'Spotify rate-limited — please try again later', rateLimited: true },
+      { status: 429 }
+    );
+  }
+
   try {
     await followPlaylist(user.id, playlist.circleId, playlist.spotifyPlaylistId);
   } catch (err) {
-    if (err instanceof SpotifyRateLimitError) {
-      return NextResponse.json(
-        {
-          error: 'Spotify is a bit busy right now. Please try again in a minute.',
-          rateLimited: true,
-        },
-        { status: 429 }
-      );
-    }
+    const errorResponse = handleSpotifyError(err);
+    if (errorResponse) return errorResponse;
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to follow playlist' },
       { status: 500 }

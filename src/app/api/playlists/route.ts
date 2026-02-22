@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, getSession } from '@/lib/auth';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { db } from '@/db';
-import { playlists, playlistMembers, trackListens, playlistTracks } from '@/db/schema';
-import { eq, desc, and } from 'drizzle-orm';
+import {
+  playlists,
+  playlistMembers,
+  trackListens,
+  playlistTracks,
+  circleMembers,
+} from '@/db/schema';
+import { eq, desc, and, isNull, sql, max } from 'drizzle-orm';
 import {
   createPlaylist,
   uploadPlaylistImage,
@@ -11,43 +17,15 @@ import {
   updatePlaylistDetails,
   getPlaylistItems,
   addItemsToPlaylist,
-  TokenInvalidError,
-  AppInvalidError,
-  SpotifyRateLimitError,
 } from '@/lib/spotify';
 import { isCircleRateLimited } from '@/lib/spotify-budget';
+import { handleSpotifyError } from '@/lib/spotify-errors';
 import { generateId, generateInviteCode, getFirstName, formatPlaylistName } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
 // ---------------------------------------------------------------------------
-
-/** Map a Spotify error to an appropriate JSON response, or return null to re-throw. */
-function handleSpotifyError(err: unknown): NextResponse | null {
-  if (err instanceof SpotifyRateLimitError) {
-    return NextResponse.json(
-      {
-        error: 'Spotify is a bit busy right now. Please try again in a minute.',
-        rateLimited: true,
-      },
-      { status: 429 }
-    );
-  }
-  if (err instanceof AppInvalidError) {
-    return NextResponse.json(
-      { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
-      { status: 503 }
-    );
-  }
-  if (err instanceof TokenInvalidError) {
-    return NextResponse.json(
-      { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-      { status: 401 }
-    );
-  }
-  return null;
-}
 
 /** Fire-and-forget notification to circle members about a new swaplist. */
 function notifyCircleAboutNewSwaplist(
@@ -227,12 +205,9 @@ async function handleImportPlaylist(
     );
   }
 
-  // Check not already imported in this circle
+  // Check not already imported in ANY circle (prevents cross-circle Swaplist linking)
   const alreadyImported = await db.query.playlists.findFirst({
-    where: and(
-      eq(playlists.spotifyPlaylistId, importSpotifyPlaylistId),
-      eq(playlists.circleId, circleId)
-    ),
+    where: eq(playlists.spotifyPlaylistId, importSpotifyPlaylistId),
   });
   if (alreadyImported) {
     return NextResponse.json({ error: 'This playlist is already a Swaplist' }, { status: 409 });
@@ -345,7 +320,7 @@ async function handleCreatePlaylist(
 export async function GET() {
   const user = await requireAuth();
 
-  const [memberships, userListens] = await Promise.all([
+  const [memberships, userListens, trackAggregates] = await Promise.all([
     db.query.playlistMembers.findMany({
       where: eq(playlistMembers.userId, user.id),
       with: {
@@ -353,7 +328,6 @@ export async function GET() {
           with: {
             owner: true,
             members: { with: { user: true } },
-            tracks: true,
           },
         },
       },
@@ -362,27 +336,69 @@ export async function GET() {
     db.query.trackListens.findMany({
       where: eq(trackListens.userId, user.id),
     }),
+    // Single aggregation query: compute activeTrackCount and lastTrackDate per playlist
+    db
+      .select({
+        playlistId: playlistTracks.playlistId,
+        activeTrackCount: sql<number>`count(*)`.as('active_track_count'),
+        lastTrackDate: max(playlistTracks.addedAt).as('last_track_date'),
+      })
+      .from(playlistTracks)
+      .where(isNull(playlistTracks.removedAt))
+      .groupBy(playlistTracks.playlistId),
   ]);
+
+  // Build lookup maps for efficient access
+  const trackStatsMap = new Map(
+    trackAggregates.map((row) => [
+      row.playlistId,
+      {
+        activeTrackCount: Number(row.activeTrackCount),
+        lastTrackDate: row.lastTrackDate ? new Date(row.lastTrackDate) : null,
+      },
+    ])
+  );
 
   const listenedSet = new Set(userListens.map((l) => `${l.playlistId}:${l.spotifyTrackId}`));
 
+  // Compute unplayedCount per playlist: we need the active track details for this.
+  // Fetch active tracks for all user playlists in a single query.
+  const userPlaylistIds = memberships.map((m) => m.playlistId);
+  const allActiveTracks =
+    userPlaylistIds.length > 0
+      ? await db.query.playlistTracks.findMany({
+          where: and(
+            sql`${playlistTracks.playlistId} IN ${userPlaylistIds}`,
+            isNull(playlistTracks.removedAt)
+          ),
+        })
+      : [];
+
+  // Group active tracks by playlist for unplayed count calculation
+  const activeTracksByPlaylist = new Map<string, typeof allActiveTracks>();
+  for (const track of allActiveTracks) {
+    const existing = activeTracksByPlaylist.get(track.playlistId) ?? [];
+    existing.push(track);
+    activeTracksByPlaylist.set(track.playlistId, existing);
+  }
+
   const result = memberships.map((m) => {
-    const activeTracks = m.playlist.tracks.filter((t) => !t.removedAt);
-    const unplayedCount = activeTracks.filter(
+    const stats = trackStatsMap.get(m.playlist.id);
+    const activeTrackCount = stats?.activeTrackCount ?? 0;
+    const lastTrackDate = stats?.lastTrackDate ?? null;
+
+    const playlistActiveTracks = activeTracksByPlaylist.get(m.playlist.id) ?? [];
+    const unplayedCount = playlistActiveTracks.filter(
       (t) => t.addedByUserId !== user.id && !listenedSet.has(`${m.playlist.id}:${t.spotifyTrackId}`)
     ).length;
 
-    const lastTrackDate = activeTracks.reduce<Date | null>((latest, t) => {
-      const d = t.addedAt;
-      return !latest || d > latest ? d : latest;
-    }, null);
     const lastUpdatedAt = (lastTrackDate ?? m.playlist.createdAt).toISOString();
 
     return {
       ...m.playlist,
       creatorName: m.playlist.owner?.displayName ?? null,
       memberCount: m.playlist.members.length,
-      activeTrackCount: activeTracks.length,
+      activeTrackCount,
       unplayedCount,
       lastUpdatedAt,
       members: m.playlist.members.map((mem) => ({
@@ -407,6 +423,14 @@ export async function POST(request: NextRequest) {
   const circleId = session.activeCircleId;
   if (!circleId) {
     return NextResponse.json({ error: 'No active circle selected' }, { status: 400 });
+  }
+
+  // Verify user is actually a member of the active circle
+  const circleMembership = await db.query.circleMembers.findFirst({
+    where: and(eq(circleMembers.circleId, circleId), eq(circleMembers.userId, user.id)),
+  });
+  if (!circleMembership) {
+    return NextResponse.json({ error: 'Not a member of this circle' }, { status: 403 });
   }
 
   // Creating/importing a playlist always requires Spotify — fail fast if rate-limited

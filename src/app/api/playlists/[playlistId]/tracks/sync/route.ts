@@ -3,41 +3,11 @@ import { requireAuth } from '@/lib/auth';
 import { db } from '@/db';
 import { playlists, playlistMembers, playlistTracks } from '@/db/schema';
 import { eq, and, isNull } from 'drizzle-orm';
-import {
-  getPlaylistItems,
-  getPlaylistDetails,
-  TokenInvalidError,
-  AppInvalidError,
-  SpotifyRateLimitError,
-} from '@/lib/spotify';
+import { getPlaylistItems, getPlaylistDetails } from '@/lib/spotify';
 import { isCircleRateLimited } from '@/lib/spotify-budget';
+import { handleSpotifyError } from '@/lib/spotify-errors';
 import { generateId } from '@/lib/utils';
-
-/** Map a Spotify error to an appropriate JSON response, or return null to re-throw. */
-function handleSpotifyError(err: unknown): NextResponse | null {
-  if (err instanceof SpotifyRateLimitError) {
-    return NextResponse.json(
-      {
-        error: 'Spotify is a bit busy right now. Please try again in a minute.',
-        rateLimited: true,
-      },
-      { status: 429 }
-    );
-  }
-  if (err instanceof AppInvalidError) {
-    return NextResponse.json(
-      { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
-      { status: 503 }
-    );
-  }
-  if (err instanceof TokenInvalidError) {
-    return NextResponse.json(
-      { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-      { status: 401 }
-    );
-  }
-  return null;
-}
+import { logger } from '@/lib/logger';
 
 /** Compute metadata diff between Spotify details and local playlist record. */
 function buildMetadataDiff(
@@ -178,7 +148,9 @@ export async function POST(
   // Auto-sort playlist tracks if tracks changed (fire-and-forget)
   if (added > 0 || removed > 0) {
     import('@/lib/playlist-sort').then(({ sortPlaylistTracks }) => {
-      sortPlaylistTracks(playlistId).catch(() => {});
+      sortPlaylistTracks(playlistId).catch((err) => {
+        logger.error({ err }, 'Failed to auto-sort playlist tracks after sync');
+      });
     });
   }
 
