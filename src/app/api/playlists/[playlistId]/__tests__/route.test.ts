@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 // ─── Mocks (hoisted before any imports of mocked modules) ────────────────────
 
@@ -72,6 +72,10 @@ vi.mock('@/lib/spotify', () => ({
   },
 }));
 
+vi.mock('@/lib/spotify-errors', () => ({
+  handleSpotifyError: vi.fn(),
+}));
+
 vi.mock('@/lib/utils', () => ({
   VALID_REMOVAL_DELAYS: ['immediate', '1h', '12h', '24h', '3d', '1w', '1m'],
   SORT_MODES: ['order_added', 'energy_desc', 'energy_asc', 'round_robin'],
@@ -101,6 +105,7 @@ import {
   AppInvalidError,
   SpotifyRateLimitError,
 } from '@/lib/spotify';
+import { handleSpotifyError } from '@/lib/spotify-errors';
 import { buildSpotifyDescription } from '@/lib/vibe-name';
 import { GET, PATCH, DELETE } from '../route';
 
@@ -168,6 +173,32 @@ beforeEach(() => {
 
   // Default: auth returns test user
   vi.mocked(requireAuth).mockResolvedValue(TEST_USER as any);
+
+  // Configure handleSpotifyError to work with test error classes
+  vi.mocked(handleSpotifyError).mockImplementation((err: unknown) => {
+    if (err instanceof SpotifyRateLimitError) {
+      return NextResponse.json(
+        {
+          error: 'Spotify is a bit busy right now. Please try again in a minute.',
+          rateLimited: true,
+        },
+        { status: 429 }
+      );
+    }
+    if (err instanceof AppInvalidError) {
+      return NextResponse.json(
+        { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+        { status: 503 }
+      );
+    }
+    if (err instanceof TokenInvalidError) {
+      return NextResponse.json(
+        { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
+        { status: 401 }
+      );
+    }
+    return null;
+  });
 });
 
 // ─── GET Tests ───────────────────────────────────────────────────────────────

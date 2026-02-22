@@ -26,6 +26,8 @@ function extractToggles(body: Record<string, unknown>, updates: Record<string, b
   if (body.notifyEmail !== undefined) updates.notifyEmail = !!body.notifyEmail;
   if (body.autoNegativeReactions !== undefined)
     updates.autoNegativeReactions = !!body.autoNegativeReactions;
+  if (body.helpBannerDismissed !== undefined)
+    updates.helpBannerDismissed = !!body.helpBannerDismissed;
 }
 
 /** Merge incoming granular notification preferences with current DB state. */

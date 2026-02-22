@@ -8,6 +8,7 @@ import { circles, circleMembers, users } from '@/db/schema';
 import { eq, and, ne } from 'drizzle-orm';
 import { logger } from '@/lib/logger';
 import { sendEmail } from '@/lib/email';
+import { clearCircleRateLimit } from '@/lib/spotify-budget';
 
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
 
@@ -122,12 +123,16 @@ export async function markCircleInvalid(circleId: string): Promise<void> {
  * Called when the host enters a new Client ID in circle settings.
  */
 export async function beginCircleMigration(circleId: string, newClientId: string): Promise<void> {
+  // Clear any Spotify rate limit for this circle — rate limits are per Client ID,
+  // so the old limit doesn't apply to the new Client ID.
+  clearCircleRateLimit(circleId);
+
   await db
     .update(circles)
     .set({ spotifyClientId: newClientId, appStatus: 'migrating' })
     .where(eq(circles.id, circleId));
 
-  logger.info({ circleId, newClientId }, '[Swapify] Circle migration started');
+  logger.info({ circleId, newClientId }, '[Swapify] Circle migration started — rate limit cleared');
 }
 
 /**

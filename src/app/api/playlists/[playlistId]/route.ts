@@ -3,42 +3,11 @@ import { requireAuth } from '@/lib/auth';
 import { db } from '@/db';
 import { playlists, playlistMembers } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
-import {
-  updatePlaylistDetails,
-  uploadPlaylistImage,
-  getPlaylistDetails,
-  TokenInvalidError,
-  AppInvalidError,
-  SpotifyRateLimitError,
-} from '@/lib/spotify';
+import { updatePlaylistDetails, uploadPlaylistImage, getPlaylistDetails } from '@/lib/spotify';
+import { handleSpotifyError } from '@/lib/spotify-errors';
 import { VALID_REMOVAL_DELAYS, SORT_MODES, type SortMode, type RemovalDelay } from '@/lib/utils';
 import { buildSpotifyDescription } from '@/lib/vibe-name';
-
-/** Map known Spotify errors to JSON responses; returns null for unknown errors. */
-function handleSpotifyError(err: unknown): NextResponse | null {
-  if (err instanceof SpotifyRateLimitError) {
-    return NextResponse.json(
-      {
-        error: 'Spotify is a bit busy right now. Please try again in a minute.',
-        rateLimited: true,
-      },
-      { status: 429 }
-    );
-  }
-  if (err instanceof AppInvalidError) {
-    return NextResponse.json(
-      { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
-      { status: 503 }
-    );
-  }
-  if (err instanceof TokenInvalidError) {
-    return NextResponse.json(
-      { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-      { status: 401 }
-    );
-  }
-  return null;
-}
+import { logger } from '@/lib/logger';
 
 /** Fetch the playlist and verify the requesting user is the owner. */
 async function requirePlaylistOwner(playlistId: string, userId: string) {
@@ -274,7 +243,9 @@ export async function PATCH(
   // Re-sort tracks if sort mode changed (fire-and-forget)
   if (body.sortMode !== undefined && body.sortMode !== playlist.sortMode) {
     import('@/lib/playlist-sort').then(({ sortPlaylistTracks }) => {
-      sortPlaylistTracks(playlistId).catch(() => {});
+      sortPlaylistTracks(playlistId).catch((err) => {
+        logger.error({ err }, 'Failed to re-sort playlist tracks after sort mode change');
+      });
     });
   }
 

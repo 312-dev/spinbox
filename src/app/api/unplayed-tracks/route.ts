@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser, getSession } from '@/lib/auth';
+import { getCurrentUser, getActiveOrDefaultCircleId } from '@/lib/auth';
 import { db } from '@/db';
-import { circleMembers } from '@/db/schema';
-import { eq, and, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
 type UnplayedTrack = {
   id: string;
@@ -26,23 +25,12 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   // Resolve circleId: prefer active circle from session, fall back to first membership
-  const session = await getSession();
-  let circleId = session.activeCircleId ?? null;
-  if (!circleId) {
-    const firstMembership = await db.query.circleMembers.findFirst({
-      where: eq(circleMembers.userId, user.id),
-    });
-    circleId = firstMembership?.circleId ?? null;
-  } else {
-    const membership = await db.query.circleMembers.findFirst({
-      where: and(eq(circleMembers.userId, user.id), eq(circleMembers.circleId, circleId)),
-    });
-    if (!membership) circleId = null;
-  }
-
-  if (!circleId) {
+  const resolved = await getActiveOrDefaultCircleId(user.id);
+  if (!resolved) {
     return NextResponse.json({ tracks: [], total: 0, hasMore: false });
   }
+
+  const { circleId } = resolved;
 
   const rawLimit = parseInt(request.nextUrl.searchParams.get('limit') ?? '5', 10);
   const limit = Math.min(isNaN(rawLimit) || rawLimit < 1 ? 5 : rawLimit, 100);

@@ -30,10 +30,6 @@ export function formatPlaylistName(memberNames: string[], groupName?: string): s
   return `${initials} Swapify`;
 }
 
-export function suggestGroupNames(): string[] {
-  return ['Squad', 'Our', 'The Crew', 'Homies', 'Fam', 'Gang', 'Team', 'Club'];
-}
-
 export function needsGroupName(memberCount: number): boolean {
   return memberCount > 3;
 }

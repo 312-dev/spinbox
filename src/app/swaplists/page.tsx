@@ -140,6 +140,7 @@ export default async function SwaplistsPage() {
         myPlaylists={myPlaylists}
         otherPlaylists={otherPlaylists}
         spotifyId={user.spotifyId}
+        helpBannerDismissed={user.helpBannerDismissed}
         activeCircle={
           activeCircle
             ? {

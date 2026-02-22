@@ -93,25 +93,3 @@ export {
   isCircleOverBudget,
   waitForCircleBudget,
 } from '@/lib/spotify-budget';
-
-/** @deprecated Use isCircleOverBudget(circleId) instead */
-export function isOverBudget(): boolean {
-  // Legacy: conservative — returns false since we can't check without a circleId.
-  // Callers should migrate to isCircleOverBudget(circleId).
-  return false;
-}
-
-/** @deprecated Use getCircleCallsInWindow(circleId) instead */
-export function getCallsInWindow(): number {
-  return 0;
-}
-
-/** @deprecated Use trackCircleApiCall(circleId) instead */
-export function trackSpotifyApiCall(): void {
-  // No-op — callers should migrate to trackCircleApiCall(circleId)
-}
-
-/** @deprecated Use waitForCircleBudget(circleId) instead */
-export async function waitForBudget(): Promise<void> {
-  // No-op — callers should migrate to waitForCircleBudget(circleId)
-}

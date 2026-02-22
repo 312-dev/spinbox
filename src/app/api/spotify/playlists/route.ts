@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAuth, getSession } from '@/lib/auth';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 import {
   getUserPlaylists,
   TokenInvalidError,
@@ -8,8 +9,6 @@ import {
   SpotifyRateLimitError,
 } from '@/lib/spotify';
 import { db } from '@/db';
-import { playlists } from '@/db/schema';
-import { eq } from 'drizzle-orm';
 
 export async function GET() {
   const user = await requireAuth();
@@ -26,9 +25,8 @@ export async function GET() {
   try {
     const spotifyPlaylists = await getUserPlaylists(user.id, circleId);
 
-    // Get already-imported Spotify playlist IDs to mark them
+    // Get ALL managed Swaplist Spotify IDs (across all circles) to mark them
     const existingSwaplists = await db.query.playlists.findMany({
-      where: eq(playlists.circleId, circleId),
       columns: { spotifyPlaylistId: true },
     });
     const importedIds = new Set(existingSwaplists.map((p) => p.spotifyPlaylistId));
@@ -70,7 +68,7 @@ export async function GET() {
       );
     }
     const message = err instanceof Error ? err.message : 'Failed to load playlists';
-    console.error('[spotify/playlists] Error:', err);
+    logger.error({ err }, '[spotify/playlists] Error');
     return NextResponse.json({ error: message }, { status: 502 });
   }
 }

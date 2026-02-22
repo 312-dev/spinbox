@@ -115,6 +115,33 @@ export async function requireCircle() {
 }
 
 /**
+ * Resolve the active circle for a user: prefer the session's activeCircleId
+ * (if the user is actually a member), otherwise fall back to the user's first
+ * circle membership.
+ *
+ * Returns `{ circleId: string }` or `null` if the user has no memberships.
+ */
+export async function getActiveOrDefaultCircleId(
+  userId: string
+): Promise<{ circleId: string } | null> {
+  const session = await getSession();
+  const activeId = session.activeCircleId ?? null;
+
+  if (activeId) {
+    const membership = await db.query.circleMembers.findFirst({
+      where: and(eq(circleMembers.userId, userId), eq(circleMembers.circleId, activeId)),
+    });
+    if (membership) return { circleId: activeId };
+  }
+
+  // Fall back to first circle membership
+  const first = await db.query.circleMembers.findFirst({
+    where: eq(circleMembers.userId, userId),
+  });
+  return first ? { circleId: first.circleId } : null;
+}
+
+/**
  * Get all circle memberships for a given user, including circle details and host info.
  */
 export async function getUserCircles(userId: string) {

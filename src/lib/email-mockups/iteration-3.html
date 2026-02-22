@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swapify Email - Iteration 3</title>
+  <style>
+    @font-face {
+      font-family: 'CalSans';
+      src: url('../../../node_modules/cal-sans/fonts/webfonts/CalSans-SemiBold.woff2') format('woff2');
+      font-weight: 600;
+      font-display: swap;
+    }
+  </style>
+</head>
+<!--
+  ITERATION 3: "Main Character Energy"
+
+  The most Gen Alpha of the three:
+  - Centered layout with all-caps small label above heading
+  - Biggest heading yet (38px) with thick gradient underline
+  - Short, punchy, slightly cheeky copy
+  - Big gradient pill button with bold text
+  - Accent green badge for context (like the reference's "40 Seats Available")
+  - Logo centered + bigger (48px icon)
+  - Double gradient dividers (top and bottom of content)
+  - Fun footer copy
+-->
+<body style="margin:0;padding:0;background-color:#081420;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="max-width:520px;margin:0 auto;padding:48px 24px;">
+
+    <!-- Logo lockup (centered, biggest version) -->
+    <div style="text-align:center;padding:0 0 40px;">
+      <a href="https://swapify.312.dev" style="text-decoration:none;display:inline-flex;align-items:center;gap:14px;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 512 512"><g fill="#38BDF8" transform="translate(0,512) scale(0.1,-0.1)"><path d="M1483 5105 c-170 -46 -304 -181 -348 -350 -12 -47 -15 -123 -15 -372 l0 -313 -47 23 c-100 50 -152 62 -273 62 -94 0 -128 -4 -185 -23 -109 -36 -193 -88 -271 -167 -244 -247 -244 -643 1 -891 254 -257 657 -258 907 -1 l48 48 872 -386 873 -387 2 -111 c1 -62 3 -123 5 -137 3 -23 -51 -54 -802 -471 l-805 -447 -3 304 c-3 341 -1 351 64 400 l37 29 217 5 217 5 37 29 c71 54 85 151 32 221 -46 59 -72 65 -293 65 -217 0 -285 -11 -375 -56 -71 -36 -159 -123 -197 -193 -56 -106 -61 -143 -61 -488 l0 -313 -47 23 c-100 50 -152 62 -273 62 -94 0 -128 -4 -185 -23 -109 -36 -193 -88 -271 -167 -247 -249 -244 -645 6 -896 315 -316 845 -219 1032 190 39 85 58 189 58 324 l1 112 886 491 886 491 61 -49 c221 -179 520 -194 759 -39 117 77 203 189 255 333 l26 73 4 383 3 382 193 0 c258 0 332 22 455 136 113 104 169 270 144 419 -33 195 -192 359 -382 395 -80 15 -286 12 -359 -5 -175 -41 -311 -175 -357 -350 -12 -47 -15 -123 -15 -372 l0 -313 -42 21 c-213 109 -468 84 -665 -65 -35 -26 -73 -61 -87 -78 l-23 -30 -644 285 c-354 156 -749 331 -877 388 l-234 104 6 35 c3 19 6 187 6 373 l0 337 183 0 c200 0 271 11 359 56 65 33 164 132 200 200 145 271 -6 610 -307 689 -77 20 -318 20 -392 0z"/></g></svg>
+        <span style="font-family:'CalSans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:30px;font-weight:600;color:#e2e8f0;letter-spacing:-0.5px;">Swapify</span>
+      </a>
+    </div>
+
+    <!-- Top gradient divider -->
+    <div style="height:2px;background:linear-gradient(90deg,transparent,#38BDF8,#7DD3FC,#38BDF8,transparent);margin:0 0 40px;border-radius:2px;"></div>
+
+    <!-- Context badge -->
+    <div style="text-align:center;margin:0 0 24px;">
+      <span style="display:inline-block;background:rgba(74,222,128,0.12);color:#4ADE80;font-size:11px;font-weight:700;padding:6px 16px;border-radius:999px;letter-spacing:1.5px;text-transform:uppercase;">
+        New Swaplist
+      </span>
+    </div>
+
+    <!-- Massive centered heading with thick gradient underline -->
+    <div style="text-align:center;">
+      <h1 style="margin:0 0 24px;font-size:38px;font-weight:800;color:#f8fafc;line-height:1.15;">
+        You just got<br>added to<br>
+        <span style="display:inline;background-image:linear-gradient(90deg,#38BDF8,#7DD3FC);background-position:bottom;background-size:100% 4px;background-repeat:no-repeat;padding-bottom:5px;">Summer Vibes</span>
+      </h1>
+    </div>
+
+    <!-- Punchy centered body -->
+    <p style="margin:0 0 40px;color:#94a3b8;font-size:16px;line-height:1.75;text-align:center;">
+      <strong style="color:#e2e8f0;">Alex</strong> added you. Now it's your turn to show up. Drop tracks, swipe on picks, see who's got the range.
+    </p>
+
+    <!-- Big gradient pill CTA -->
+    <div style="margin:0 auto 14px;max-width:320px;">
+      <a href="https://swapify.312.dev" style="display:block;background:linear-gradient(135deg,#38BDF8,#7DD3FC);color:#0c1929;padding:20px 32px;border-radius:999px;text-decoration:none;font-weight:800;font-size:17px;text-align:center;">
+        Open Swaplist
+      </a>
+    </div>
+
+    <!-- Cheeky aside -->
+    <p style="text-align:center;margin:0 0 52px;color:#475569;font-size:13px;">
+      trust, it's giving good taste already
+    </p>
+
+    <!-- Bottom gradient divider -->
+    <div style="height:2px;background:linear-gradient(90deg,transparent,#38BDF8,#7DD3FC,#38BDF8,transparent);margin:0 0 28px;border-radius:2px;"></div>
+
+    <!-- Footer -->
+    <div style="text-align:center;">
+      <p style="margin:0 0 6px;color:#475569;font-size:12px;">
+        You're getting this because you're on Swapify. No spam, we promise.
+      </p>
+      <a href="#" style="color:#64748b;font-size:12px;text-decoration:underline;">Unsubscribe</a>
+      <p style="color:rgba(255,255,255,0.15);font-size:10px;margin:20px 0 0;">
+        &copy; 2026 Swapify
+      </p>
+    </div>
+
+  </div>
+</body>
+</html>

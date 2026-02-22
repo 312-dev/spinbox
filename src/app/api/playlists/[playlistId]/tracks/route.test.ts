@@ -56,6 +56,34 @@ vi.mock('@/lib/spotify', () => ({
   },
 }));
 
+vi.mock('@/lib/spotify-errors', async () => {
+  const { NextResponse } = await import('next/server');
+  const spotify = await import('@/lib/spotify');
+  return {
+    handleSpotifyError: (err: unknown) => {
+      if (err instanceof spotify.SpotifyRateLimitError) {
+        return NextResponse.json(
+          { error: 'Spotify is a bit busy right now.', rateLimited: true },
+          { status: 429 }
+        );
+      }
+      if (err instanceof spotify.AppInvalidError) {
+        return NextResponse.json(
+          { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+          { status: 503 }
+        );
+      }
+      if (err instanceof spotify.TokenInvalidError) {
+        return NextResponse.json(
+          { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
+          { status: 401 }
+        );
+      }
+      return null;
+    },
+  };
+});
+
 vi.mock('@/lib/rate-limit', () => ({
   checkRateLimit: vi.fn(() => null),
   RATE_LIMITS: { mutation: { maxTokens: 20, refillRate: 0.33 } },

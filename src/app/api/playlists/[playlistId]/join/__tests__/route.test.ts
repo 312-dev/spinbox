@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 // ─── Mocks (hoisted before any imports of mocked modules) ────────────────────
 
@@ -88,6 +88,14 @@ vi.mock('@/lib/spotify', () => ({
   },
 }));
 
+vi.mock('@/lib/spotify-core', () => ({
+  isRateLimited: vi.fn().mockReturnValue(false),
+}));
+
+vi.mock('@/lib/spotify-errors', () => ({
+  handleSpotifyError: vi.fn(),
+}));
+
 vi.mock('@/lib/utils', () => ({
   generateId: vi.fn().mockReturnValue('gen-id'),
   formatPlaylistName: vi.fn((names: string[]) => names.join('+') + ' Swapify'),
@@ -135,6 +143,33 @@ beforeEach(async () => {
   const { followPlaylist, updatePlaylistDetails } = await import('@/lib/spotify');
   vi.mocked(followPlaylist).mockResolvedValue(undefined as any);
   vi.mocked(updatePlaylistDetails).mockResolvedValue(undefined as any);
+
+  const { isRateLimited } = await import('@/lib/spotify-core');
+  vi.mocked(isRateLimited).mockReturnValue(false);
+
+  const { handleSpotifyError } = await import('@/lib/spotify-errors');
+  const spotify = await import('@/lib/spotify');
+  vi.mocked(handleSpotifyError).mockImplementation((err: unknown) => {
+    if (err instanceof spotify.SpotifyRateLimitError) {
+      return NextResponse.json(
+        { error: 'Spotify is a bit busy right now.', rateLimited: true },
+        { status: 429 }
+      );
+    }
+    if (err instanceof spotify.AppInvalidError) {
+      return NextResponse.json(
+        { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+        { status: 503 }
+      );
+    }
+    if (err instanceof spotify.TokenInvalidError) {
+      return NextResponse.json(
+        { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
+        { status: 401 }
+      );
+    }
+    return null;
+  });
 });
 
 // ─── Tests ───────────────────────────────────────────────────────────────────

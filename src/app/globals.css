@@ -32,11 +32,11 @@
   --glass-border: rgba(255, 255, 255, 0.06);
   --glass-bg-hover: rgba(255, 255, 255, 0.08);
 
-  /* Text */
+  /* Text — brightened for readability on deep-dark backgrounds */
   --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-tertiary: #64748b;
-  --text-muted: #475569;
+  --text-secondary: #b0bfd0;
+  --text-tertiary: #8494a7;
+  --text-muted: #64748b;
   --text-on-accent: #0a0a0a;
 
   --bottom-nav-height: 5rem;
@@ -165,13 +165,14 @@ body {
   letter-spacing: 0.01em;
 }
 
-/* Content text uses the lighter body font; UI chrome stays in Gabarito */
+/* Content text uses the body font at medium weight; UI chrome stays in Gabarito */
 p,
 li,
 dd,
 blockquote,
 .font-body {
   font-family: var(--font-jakarta), sans-serif;
+  font-weight: 500;
 }
 
 /* Glassmorphism utility */

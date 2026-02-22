@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser, getSession } from '@/lib/auth';
-import { db } from '@/db';
-import { circleMembers } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { getCurrentUser, getActiveOrDefaultCircleId } from '@/lib/auth';
 import { startPlayback } from '@/lib/spotify';
 
 export async function POST(request: NextRequest) {
@@ -10,21 +7,10 @@ export async function POST(request: NextRequest) {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const session = await getSession();
-    let circleId = session.activeCircleId ?? null;
-    if (!circleId) {
-      const m = await db.query.circleMembers.findFirst({
-        where: eq(circleMembers.userId, user.id),
-      });
-      circleId = m?.circleId ?? null;
-    } else {
-      const m = await db.query.circleMembers.findFirst({
-        where: and(eq(circleMembers.userId, user.id), eq(circleMembers.circleId, circleId)),
-      });
-      if (!m) circleId = null;
-    }
+    const resolved = await getActiveOrDefaultCircleId(user.id);
+    if (!resolved) return NextResponse.json({ error: 'No circle found' }, { status: 400 });
 
-    if (!circleId) return NextResponse.json({ error: 'No circle found' }, { status: 400 });
+    const { circleId } = resolved;
 
     const { trackUri } = (await request.json()) as { trackUri?: string };
     if (!trackUri) return NextResponse.json({ error: 'trackUri is required' }, { status: 400 });

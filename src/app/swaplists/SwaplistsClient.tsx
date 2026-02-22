@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Plus, Download, ArrowUpDown } from 'lucide-react';
 import { m } from 'motion/react';
@@ -13,14 +13,17 @@ import DiscoverSection from './DiscoverSection';
 import SwaplistsEmptyState from './SwaplistsEmptyState';
 import CreateSwaplistDialog from './CreateSwaplistDialog';
 import ImportDrawer from './ImportDrawer';
+import SwaplistsHelpBanner from './SwaplistsHelpBanner';
 
 export default function SwaplistsClient({
   myPlaylists,
   otherPlaylists,
   spotifyId,
   activeCircle,
+  helpBannerDismissed,
 }: SwaplistsClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   // View mode -- grid or list, persisted in localStorage
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -36,6 +39,14 @@ export default function SwaplistsClient({
   // Dialog/drawer visibility
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
+
+  // Auto-open create/import from ?action= deep link
+  useEffect(() => {
+    const action = searchParams.get('action');
+    if (action === 'create') setShowCreate(true);
+    else if (action === 'import') setShowImport(true);
+    if (action) router.replace('/swaplists', { scroll: false });
+  }, [searchParams, router]);
 
   // Reauth state
   const [needsReauth, setNeedsReauth] = useState(false);
@@ -116,6 +127,8 @@ export default function SwaplistsClient({
           </div>
         </div>
       </m.div>
+
+      <SwaplistsHelpBanner dismissed={helpBannerDismissed} />
 
       {/* Sort + View controls */}
       <SortViewControls

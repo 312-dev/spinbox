@@ -6,6 +6,7 @@ import { Play } from 'lucide-react';
 import { springs } from '@/lib/motion';
 import GlassDrawer from '@/components/ui/glass-drawer';
 import { UnplayedTrack, UnplayedTrackRow } from '@/components/UnplayedTrackRow';
+import { SkeletonRows } from '@/components/ui/skeleton-row';
 import { usePlayerState } from '@/hooks/usePlayerState';
 
 const PAGE_SIZE = 20;
@@ -190,9 +191,7 @@ export default function UnplayedTracksModal({ isOpen, onClose }: UnplayedTracksM
       {/* Initial loading skeleton */}
       {loading && (
         <div className="space-y-1">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-14 rounded-xl skeleton" />
-          ))}
+          <SkeletonRows count={5} variant="track-simple" />
         </div>
       )}
 
@@ -234,9 +233,7 @@ export default function UnplayedTracksModal({ isOpen, onClose }: UnplayedTracksM
           {/* Loading more skeletons */}
           {loadingMore && (
             <div className="flex flex-col gap-1.5 pt-1">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-14 rounded-xl skeleton" />
-              ))}
+              <SkeletonRows count={3} variant="track-simple" />
             </div>
           )}
         </div>

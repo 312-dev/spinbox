@@ -1,10 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { MessageCircleHeart, Music, Play } from 'lucide-react';
-import { formatDuration, NowPlayingBars, REACTION_EMOJI } from '@/components/UnplayedTrackRow';
+import { MessageCircleHeart } from 'lucide-react';
+import { REACTION_EMOJI } from '@/lib/activity-utils';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import {
+  TrackListRow,
+  TrackListRowContainer,
+  formatDuration,
+} from '@/components/ui/track-list-row';
 import type { ActiveListener } from '@/components/NowPlayingIndicator';
 
 interface TrackCardProps {
@@ -52,84 +56,18 @@ interface TrackCardProps {
   onPlay?: () => void;
 }
 
-function AlbumArtButton({
-  albumImageUrl,
-  trackName,
-  isPlaying,
-  onPlay,
-}: {
-  albumImageUrl: string | null;
-  trackName: string;
-  isPlaying: boolean;
-  onPlay?: () => void;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const [imgError, setImgError] = useState(false);
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onPlay}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') onPlay?.();
-      }}
-      className="relative w-10 h-10 rounded-lg shrink-0 overflow-hidden cursor-pointer"
-      data-play-button
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {albumImageUrl && !imgError ? (
-        <Image
-          src={albumImageUrl}
-          alt={trackName}
-          fill
-          className="rounded-lg object-cover"
-          onError={() => setImgError(true)}
-        />
-      ) : (
-        <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
-          <Music className="w-4 h-4 text-white/30" />
-        </div>
-      )}
-
-      {hovered && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-lg">
-          <Play className="w-4 h-4 text-white fill-white" />
-        </div>
-      )}
-
-      {!hovered && isPlaying && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-lg">
-          <NowPlayingBars />
-        </div>
-      )}
-    </div>
-  );
-}
-
 function ContributorAvatar({ addedBy }: { addedBy: TrackCardProps['track']['addedBy'] }) {
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-center">
-            {addedBy.avatarUrl ? (
-              <div className="relative w-5 h-5 rounded-full overflow-hidden">
-                <Image
-                  src={addedBy.avatarUrl}
-                  alt={addedBy.displayName}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-            ) : (
-              <div className="w-5 h-5 rounded-full bg-neutral-600 flex items-center justify-center">
-                <span className="text-[9px] font-bold text-white">
-                  {addedBy.displayName.charAt(0).toUpperCase()}
-                </span>
-              </div>
-            )}
+            <UserAvatar
+              src={addedBy.avatarUrl}
+              name={addedBy.displayName}
+              size={20}
+              className={addedBy.avatarUrl ? '' : 'bg-neutral-600 text-[9px] font-bold text-white'}
+            />
           </div>
         </TooltipTrigger>
         <TooltipContent side="top">Added by {addedBy.displayName}</TooltipContent>
@@ -229,81 +167,38 @@ export default function TrackCard({
   }, {});
 
   return (
-    <div
-      className={`relative grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-white/4 transition-colors cursor-pointer group ${isComplete ? 'opacity-50' : ''}`}
-      style={{
-        gridTemplateColumns: '40px minmax(0, 2fr) minmax(0, 1fr) 20px auto auto',
-      }}
-    >
-      {/* Album art with play overlay + NowPlayingBars */}
-      <AlbumArtButton
-        albumImageUrl={track.albumImageUrl}
+    <TrackListRowContainer className={`relative ${isComplete ? 'opacity-50' : ''}`}>
+      <TrackListRow
         trackName={track.trackName}
+        artistName={track.artistName}
+        albumName={track.albumName}
+        albumImageUrl={track.albumImageUrl}
+        durationMs={track.durationMs}
         isPlaying={isPlaying}
-        onPlay={onPlay}
-      />
-
-      {/* Track name + artist */}
-      <div className="min-w-0">
-        <div className="flex items-center gap-1.5">
-          <p
-            className={`text-sm font-semibold truncate leading-tight ${isPlaying ? 'text-brand' : 'text-text-primary'}`}
-          >
-            {track.trackName}
-          </p>
-          {isPendingReaction && (
+        selfManagedAlbumHover
+        onPlayClick={onPlay}
+        contributorContent={<ContributorAvatar addedBy={track.addedBy} />}
+        trackNameExtra={
+          isPendingReaction ? (
             <MessageCircleHeart
               className="w-4 h-4 shrink-0 text-accent-lime pending-reaction-pulse cursor-pointer"
               data-reaction-trigger
               data-tooltip="Tap to react"
             />
-          )}
-        </div>
-        <p className="text-xs text-text-secondary truncate leading-tight mt-0.5">
-          <a
-            href={`https://open.spotify.com/search/${encodeURIComponent(track.artistName)}/artists`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline hover:text-text-primary transition-colors"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {track.artistName}
-          </a>
-        </p>
-      </div>
-
-      {/* Album name */}
-      {track.albumName ? (
-        <a
-          href={`https://open.spotify.com/search/${encodeURIComponent(track.albumName)}/albums`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-text-tertiary truncate hover:underline hover:text-text-secondary transition-colors"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {track.albumName}
-        </a>
-      ) : (
-        <span className="text-xs text-text-tertiary truncate" />
-      )}
-
-      {/* Contributor avatar */}
-      <ContributorAvatar addedBy={track.addedBy} />
-
-      {/* Reaction pills + progress */}
-      <div className="flex items-center gap-1.5 justify-end">
-        <ReactionPillsOrProgress
-          reactionGroups={reactionGroups}
-          totalRequired={track.totalRequired}
-          listenedCount={track.listenedCount}
-          isComplete={isComplete}
-        />
-      </div>
-
-      {/* Duration */}
-      <span className="w-10 text-xs text-text-tertiary tabular-nums text-right">
-        {formatDuration(track.durationMs)}
-      </span>
-    </div>
+          ) : undefined
+        }
+        rightContent={
+          <ReactionPillsOrProgress
+            reactionGroups={reactionGroups}
+            totalRequired={track.totalRequired}
+            listenedCount={track.listenedCount}
+            isComplete={isComplete}
+          />
+        }
+      />
+    </TrackListRowContainer>
   );
 }
+
+// Re-export formatDuration for any remaining consumers
+export { formatDuration };

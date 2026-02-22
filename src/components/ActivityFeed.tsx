@@ -10,6 +10,7 @@ import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { useUnreadActivity } from '@/components/UnreadActivityProvider';
 import AlbumArt from '@/components/AlbumArt';
 import AllActivityModal from '@/components/AllActivityModal';
+import { SkeletonRows } from '@/components/ui/skeleton-row';
 import {
   formatTimeAgo,
   getEventRingColor,
@@ -17,8 +18,8 @@ import {
   getEventBgAccent,
   getEventLabel,
   getDetailDescription,
-} from '@/components/activity-feed-utils';
-import type { ActivityEvent } from '@/lib/activity-utils';
+  type ActivityEvent,
+} from '@/lib/activity-utils';
 
 // --- Bubble (horizontal scroll item) ---
 
@@ -79,7 +80,7 @@ function EventBubble({
           {firstName}
         </p>
         <p className={`text-[10px] ${textColor} truncate w-full text-center leading-tight`}>
-          {label.text} &middot; {formatTimeAgo(new Date(event.timestamp))}
+          {label.text} &middot; {formatTimeAgo(new Date(event.timestamp), { compact: true })}
         </p>
       </button>
     </m.div>
@@ -148,7 +149,7 @@ function DetailCard({ event, onClose }: Readonly<{ event: ActivityEvent; onClose
                   {event.user.displayName}
                 </p>
                 <p className="text-xs text-text-tertiary">
-                  {formatTimeAgo(new Date(event.timestamp))} ago
+                  {formatTimeAgo(new Date(event.timestamp))}
                 </p>
               </div>
             </div>
@@ -237,17 +238,13 @@ export default function ActivityFeed() {
   return (
     <section className="relative z-1 pt-3 pb-1">
       <div className="flex items-start gap-3 overflow-x-auto scrollbar-none px-5 py-1">
-        {loading
-          ? [0, 1, 2, 3].map((i) => (
-              <div key={i} className="shrink-0 flex flex-col items-center gap-1.5 w-[68px]">
-                <div className="w-12 h-12 rounded-full skeleton" />
-                <div className="h-2.5 skeleton w-10 rounded" />
-                <div className="h-2 skeleton w-8 rounded" />
-              </div>
-            ))
-          : events.map((event, i) => (
-              <EventBubble key={event.id} event={event} index={i} onSelect={setSelectedEvent} />
-            ))}
+        {loading ? (
+          <SkeletonRows count={4} variant="activity-bubble" />
+        ) : (
+          events.map((event, i) => (
+            <EventBubble key={event.id} event={event} index={i} onSelect={setSelectedEvent} />
+          ))
+        )}
 
         {/* "See all" button */}
         {!loading && events.length > 0 && (

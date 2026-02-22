@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { m } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import AlbumArt from '@/components/AlbumArt';
+import { SkeletonRows } from '@/components/ui/skeleton-row';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { formatTimeAgo, getEventDescription, getEventSubtext } from '@/lib/activity-utils';
 import type { ActivityEvent } from '@/lib/activity-utils';
 
@@ -48,15 +49,7 @@ export default function ActivitySnippet() {
 
       {loading ? (
         <div className="space-y-1">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3 p-2.5">
-              <div className="w-9 h-9 rounded-full skeleton shrink-0" />
-              <div className="flex-1 space-y-1.5">
-                <div className="h-3 skeleton w-3/4 rounded" />
-                <div className="h-2.5 skeleton w-1/2 rounded" />
-              </div>
-            </div>
-          ))}
+          <SkeletonRows count={3} variant="activity" />
         </div>
       ) : (
         <div className="space-y-0.5">
@@ -78,19 +71,14 @@ export default function ActivitySnippet() {
                   className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/[0.03] transition-colors"
                 >
                   {/* User avatar */}
-                  {event.user.avatarUrl ? (
-                    <Image
-                      src={event.user.avatarUrl}
-                      alt={event.user.displayName}
-                      width={36}
-                      height={36}
-                      className="w-9 h-9 rounded-full object-cover shrink-0"
-                    />
-                  ) : (
-                    <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-sm text-text-secondary shrink-0">
-                      {event.user.displayName[0]}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={event.user.avatarUrl}
+                    name={event.user.displayName}
+                    size={36}
+                    className={
+                      event.user.avatarUrl ? 'shrink-0' : 'text-sm text-text-secondary shrink-0'
+                    }
+                  />
 
                   {/* Event text */}
                   <div className="flex-1 min-w-0">

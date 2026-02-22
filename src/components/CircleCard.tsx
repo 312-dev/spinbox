@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { m } from 'motion/react';
 import { Check, Crown, Users, Settings } from 'lucide-react';
 import { STAGGER_DELAY } from '@/lib/motion';
+import { UserAvatar } from '@/components/ui/user-avatar';
 
 interface CircleMember {
   id: string;
@@ -175,15 +176,14 @@ function MemberAvatarStack({ members }: Readonly<{ members: CircleMember[] }>) {
         <div
           key={member.id}
           title={member.displayName}
-          className="relative w-5 h-5 rounded-full ring-1 ring-card shrink-0 overflow-hidden"
+          className="shrink-0 ring-1 ring-card rounded-full"
         >
-          {member.avatarUrl ? (
-            <Image src={member.avatarUrl} alt={member.displayName} fill className="object-cover" />
-          ) : (
-            <div className="w-full h-full bg-white/10 flex items-center justify-center text-[9px] font-medium text-text-secondary">
-              {member.displayName[0]}
-            </div>
-          )}
+          <UserAvatar
+            src={member.avatarUrl}
+            name={member.displayName}
+            size={20}
+            className={member.avatarUrl ? '' : 'text-[9px] text-text-secondary'}
+          />
         </div>
       ))}
       {members.length > 5 && (

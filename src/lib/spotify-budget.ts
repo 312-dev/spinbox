@@ -189,5 +189,10 @@ export function loadRateLimits(): void {
   }
 }
 
+/** Reset all in-memory circle state. For testing only. */
+export function _resetAllCircleState(): void {
+  circleStates.clear();
+}
+
 // Load on module initialization
 loadRateLimits();

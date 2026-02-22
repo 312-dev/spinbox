@@ -29,31 +29,68 @@ vi.mock('@/db/schema', () => ({
 vi.mock('drizzle-orm', () => ({
   eq: vi.fn(),
   and: vi.fn(),
+  isNull: vi.fn(),
 }));
+
+// Shared mock error classes — must be the same instances used in both mocks
+// so that `instanceof` checks in handleSpotifyError work correctly.
+class MockTokenInvalidError extends Error {
+  constructor(...args: unknown[]) {
+    super(String(args[0] ?? ''));
+    this.name = 'TokenInvalidError';
+  }
+}
+class MockAppInvalidError extends Error {
+  constructor(...args: unknown[]) {
+    super(String(args[0] ?? ''));
+    this.name = 'AppInvalidError';
+  }
+}
+class MockSpotifyRateLimitError extends Error {
+  constructor(...args: unknown[]) {
+    super(String(args[0] ?? ''));
+    this.name = 'SpotifyRateLimitError';
+  }
+}
 
 vi.mock('@/lib/spotify', () => ({
   createPlaylist: vi.fn(),
   addItemsToPlaylist: vi.fn(),
   getPlaylistDetails: vi.fn(),
-  TokenInvalidError: class TokenInvalidError extends Error {
-    constructor(m = '') {
-      super(m);
-      this.name = 'TokenInvalidError';
-    }
-  },
-  AppInvalidError: class AppInvalidError extends Error {
-    constructor(m = '') {
-      super(m);
-      this.name = 'AppInvalidError';
-    }
-  },
-  SpotifyRateLimitError: class SpotifyRateLimitError extends Error {
-    constructor(m = '') {
-      super(m);
-      this.name = 'SpotifyRateLimitError';
-    }
-  },
+  TokenInvalidError: MockTokenInvalidError,
+  AppInvalidError: MockAppInvalidError,
+  SpotifyRateLimitError: MockSpotifyRateLimitError,
 }));
+
+vi.mock('@/lib/spotify-errors', async () => {
+  const { NextResponse } = await import('next/server');
+  return {
+    handleSpotifyError: (err: unknown) => {
+      if (err instanceof MockSpotifyRateLimitError) {
+        return NextResponse.json(
+          {
+            error: 'Spotify is a bit busy right now. Please try again in a minute.',
+            rateLimited: true,
+          },
+          { status: 429 }
+        );
+      }
+      if (err instanceof MockAppInvalidError) {
+        return NextResponse.json(
+          { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
+          { status: 503 }
+        );
+      }
+      if (err instanceof MockTokenInvalidError) {
+        return NextResponse.json(
+          { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
+          { status: 401 }
+        );
+      }
+      return null;
+    },
+  };
+});
 
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -73,6 +110,8 @@ const MOCK_MEMBERSHIP = {
   playlistId: 'playlist-1',
   userId: 'user-1',
   likedPlaylistId: null as string | null,
+  likedSyncMode: null as string | null,
+  likedPlaylistName: null as string | null,
 };
 
 const MOCK_PLAYLIST = {
@@ -84,10 +123,18 @@ const MOCK_PLAYLIST = {
 
 const ASYNC_PARAMS = { params: Promise.resolve({ playlistId: 'playlist-1' }) };
 
-function makePostRequest() {
+function makePostRequest(body?: Record<string, unknown>) {
   return new NextRequest(
     new URL('https://test.swapify.app/api/playlists/playlist-1/liked-playlist'),
-    { method: 'POST' }
+    {
+      method: 'POST',
+      ...(body
+        ? {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }
+        : {}),
+    }
   );
 }
 
@@ -104,7 +151,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// ─── POST tests ─────────────────────────────────────────────────────────────
+// ─── POST tests (created mode) ─────────────────────────────────────────────
 
 describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
   it('returns 403 when user is not a member', async () => {
@@ -148,6 +195,7 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
     vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
       ...MOCK_MEMBERSHIP,
       likedPlaylistId: 'existing-liked-sp-id',
+      likedSyncMode: 'created',
     } as any);
     vi.mocked(db.query.playlists.findFirst).mockResolvedValue(MOCK_PLAYLIST as any);
 
@@ -161,12 +209,13 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
     const data = await response!.json();
     expect(data.spotifyPlaylistId).toBe('existing-liked-sp-id');
     expect(data.spotifyPlaylistUrl).toBe('https://open.spotify.com/playlist/existing-liked-sp-id');
+    expect(data.mode).toBe('created');
     // Should not have called createPlaylist
     const { createPlaylist } = await import('@/lib/spotify');
     expect(createPlaylist).not.toHaveBeenCalled();
   });
 
-  it('creates new liked playlist when no existing one', async () => {
+  it('creates new liked playlist when no existing one (created mode)', async () => {
     const { requireAuth } = await import('@/lib/auth');
     vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
 
@@ -178,19 +227,22 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
     vi.mocked(db.query.playlists.findFirst).mockResolvedValue(MOCK_PLAYLIST as any);
     vi.mocked(db.query.trackReactions.findMany).mockResolvedValue([]);
 
-    const mockUpdate = vi.fn(() => ({ set: vi.fn(() => ({ where: vi.fn() })) }));
+    const mockUpdate = vi.fn(() => ({
+      set: vi.fn(() => ({ where: vi.fn(() => ({ returning: vi.fn(() => [{ id: 'pm-1' }]) })) })),
+    }));
     vi.mocked(db.update).mockImplementation(mockUpdate as any);
 
     const { createPlaylist } = await import('@/lib/spotify');
     vi.mocked(createPlaylist).mockResolvedValue({ id: 'new-liked-sp-id' } as any);
 
     const { POST } = await import('../route');
-    const response = await POST(makePostRequest(), ASYNC_PARAMS);
+    const response = await POST(makePostRequest({ mode: 'created' }), ASYNC_PARAMS);
 
     expect(response!.status).toBe(200);
     const data = await response!.json();
     expect(data.spotifyPlaylistId).toBe('new-liked-sp-id');
-    expect(data.spotifyPlaylistUrl).toBe('https://open.spotify.com/playlist/new-liked-sp-id');
+    expect(data.mode).toBe('created');
+    expect(data.playlistName).toBe('Test Playlist Likes');
 
     expect(createPlaylist).toHaveBeenCalledWith(
       'user-1',
@@ -199,6 +251,35 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
       'Tracks I liked from Test Playlist on Swapify',
       { collaborative: false }
     );
+  });
+
+  it('creates liked playlist with empty body (backward compat)', async () => {
+    const { requireAuth } = await import('@/lib/auth');
+    vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
+
+    const { db } = await import('@/db');
+    vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
+      ...MOCK_MEMBERSHIP,
+    } as any);
+    vi.mocked(db.query.playlists.findFirst).mockResolvedValue(MOCK_PLAYLIST as any);
+    vi.mocked(db.query.trackReactions.findMany).mockResolvedValue([]);
+
+    const mockUpdate = vi.fn(() => ({
+      set: vi.fn(() => ({ where: vi.fn(() => ({ returning: vi.fn(() => [{ id: 'pm-1' }]) })) })),
+    }));
+    vi.mocked(db.update).mockImplementation(mockUpdate as any);
+
+    const { createPlaylist } = await import('@/lib/spotify');
+    vi.mocked(createPlaylist).mockResolvedValue({ id: 'new-sp-id' } as any);
+
+    const { POST } = await import('../route');
+    // No body at all — should default to 'created' mode
+    const response = await POST(makePostRequest(), ASYNC_PARAMS);
+
+    expect(response!.status).toBe(200);
+    const data = await response!.json();
+    expect(data.mode).toBe('created');
+    expect(createPlaylist).toHaveBeenCalled();
   });
 
   it('populates liked playlist with thumbs_up tracks', async () => {
@@ -247,7 +328,9 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
       },
     ] as any);
 
-    const mockUpdate = vi.fn(() => ({ set: vi.fn(() => ({ where: vi.fn() })) }));
+    const mockUpdate = vi.fn(() => ({
+      set: vi.fn(() => ({ where: vi.fn(() => ({ returning: vi.fn(() => [{ id: 'pm-1' }]) })) })),
+    }));
     vi.mocked(db.update).mockImplementation(mockUpdate as any);
 
     const { createPlaylist, addItemsToPlaylist } = await import('@/lib/spotify');
@@ -345,11 +428,14 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
     vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
       ...MOCK_MEMBERSHIP,
       likedPlaylistId: 'deleted-sp-id',
+      likedSyncMode: 'created',
     } as any);
     vi.mocked(db.query.playlists.findFirst).mockResolvedValue(MOCK_PLAYLIST as any);
     vi.mocked(db.query.trackReactions.findMany).mockResolvedValue([]);
 
-    const mockUpdate = vi.fn(() => ({ set: vi.fn(() => ({ where: vi.fn() })) }));
+    const mockUpdate = vi.fn(() => ({
+      set: vi.fn(() => ({ where: vi.fn(() => ({ returning: vi.fn(() => [{ id: 'pm-1' }]) })) })),
+    }));
     vi.mocked(db.update).mockImplementation(mockUpdate as any);
 
     const { getPlaylistDetails, createPlaylist } = await import('@/lib/spotify');
@@ -380,6 +466,151 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
   });
 });
 
+// ─── POST tests (funnel mode) ──────────────────────────────────────────────
+
+describe('POST /api/playlists/[playlistId]/liked-playlist (funnel mode)', () => {
+  it('returns 400 when funnelPlaylistId is missing', async () => {
+    const { requireAuth } = await import('@/lib/auth');
+    vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
+
+    const { db } = await import('@/db');
+    vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
+      ...MOCK_MEMBERSHIP,
+    } as any);
+    vi.mocked(db.query.playlists.findFirst).mockResolvedValue(MOCK_PLAYLIST as any);
+
+    const { POST } = await import('../route');
+    const response = await POST(makePostRequest({ mode: 'funnel' }), ASYNC_PARAMS);
+
+    expect(response!.status).toBe(400);
+    const data = await response!.json();
+    expect(data.error).toContain('funnelPlaylistId is required');
+  });
+
+  it('returns 400 when destination is a Swaplist (loop prevention)', async () => {
+    const { requireAuth } = await import('@/lib/auth');
+    vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
+
+    const { db } = await import('@/db');
+    vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
+      ...MOCK_MEMBERSHIP,
+    } as any);
+    // First findFirst: playlist lookup for current playlist
+    // Second findFirst: isSwaplist check — returns a match (it IS a Swaplist)
+    vi.mocked(db.query.playlists.findFirst)
+      .mockResolvedValueOnce(MOCK_PLAYLIST as any) // current playlist
+      .mockResolvedValueOnce({ id: 'other-swaplist', spotifyPlaylistId: 'target-sp-id' } as any); // isSwaplist check
+
+    const { POST } = await import('../route');
+    const response = await POST(
+      makePostRequest({
+        mode: 'funnel',
+        funnelPlaylistId: 'target-sp-id',
+        funnelPlaylistName: 'My Other Swaplist',
+      }),
+      ASYNC_PARAMS
+    );
+
+    expect(response!.status).toBe(400);
+    const data = await response!.json();
+    expect(data.error).toContain('Swaplist');
+  });
+
+  it('sets up funnel to a valid destination playlist', async () => {
+    const { requireAuth } = await import('@/lib/auth');
+    vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
+
+    const { db } = await import('@/db');
+    vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
+      ...MOCK_MEMBERSHIP,
+    } as any);
+    // First findFirst: current playlist; Second: isSwaplist check (not a Swaplist)
+    vi.mocked(db.query.playlists.findFirst)
+      .mockResolvedValueOnce(MOCK_PLAYLIST as any)
+      .mockResolvedValueOnce(undefined); // not a Swaplist
+
+    vi.mocked(db.query.trackReactions.findMany).mockResolvedValue([]);
+
+    const mockUpdate = vi.fn(() => ({ set: vi.fn(() => ({ where: vi.fn() })) }));
+    vi.mocked(db.update).mockImplementation(mockUpdate as any);
+
+    const { getPlaylistDetails } = await import('@/lib/spotify');
+    vi.mocked(getPlaylistDetails).mockResolvedValue({ id: 'funnel-target-sp-id' } as any);
+
+    const { POST } = await import('../route');
+    const response = await POST(
+      makePostRequest({
+        mode: 'funnel',
+        funnelPlaylistId: 'funnel-target-sp-id',
+        funnelPlaylistName: 'My Chill Playlist',
+      }),
+      ASYNC_PARAMS
+    );
+
+    expect(response!.status).toBe(200);
+    const data = await response!.json();
+    expect(data.spotifyPlaylistId).toBe('funnel-target-sp-id');
+    expect(data.mode).toBe('funnel');
+    expect(data.playlistName).toBe('My Chill Playlist');
+
+    // Should have verified access to the destination
+    expect(getPlaylistDetails).toHaveBeenCalledWith('user-1', 'circle-1', 'funnel-target-sp-id');
+    // Should have updated the membership
+    expect(db.update).toHaveBeenCalled();
+  });
+
+  it('populates funnel destination with existing liked tracks', async () => {
+    const { requireAuth } = await import('@/lib/auth');
+    vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
+
+    const { db } = await import('@/db');
+    vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
+      ...MOCK_MEMBERSHIP,
+    } as any);
+    vi.mocked(db.query.playlists.findFirst)
+      .mockResolvedValueOnce(MOCK_PLAYLIST as any)
+      .mockResolvedValueOnce(undefined); // not a Swaplist
+
+    vi.mocked(db.query.trackReactions.findMany).mockResolvedValue([
+      {
+        spotifyTrackId: 'track-a',
+        playlistId: 'playlist-1',
+        userId: 'user-1',
+        reaction: 'thumbs_up',
+      },
+    ] as any);
+    vi.mocked(db.query.playlistTracks.findMany).mockResolvedValue([
+      {
+        spotifyTrackId: 'track-a',
+        spotifyTrackUri: 'spotify:track:track-a',
+        playlistId: 'playlist-1',
+      },
+    ] as any);
+
+    const mockUpdate = vi.fn(() => ({ set: vi.fn(() => ({ where: vi.fn() })) }));
+    vi.mocked(db.update).mockImplementation(mockUpdate as any);
+
+    const { getPlaylistDetails, addItemsToPlaylist } = await import('@/lib/spotify');
+    vi.mocked(getPlaylistDetails).mockResolvedValue({ id: 'funnel-target' } as any);
+    vi.mocked(addItemsToPlaylist).mockResolvedValue(undefined as any);
+
+    const { POST } = await import('../route');
+    const response = await POST(
+      makePostRequest({
+        mode: 'funnel',
+        funnelPlaylistId: 'funnel-target',
+        funnelPlaylistName: 'Destination',
+      }),
+      ASYNC_PARAMS
+    );
+
+    expect(response!.status).toBe(200);
+    expect(addItemsToPlaylist).toHaveBeenCalledWith('user-1', 'circle-1', 'funnel-target', [
+      'spotify:track:track-a',
+    ]);
+  });
+});
+
 // ─── DELETE tests ───────────────────────────────────────────────────────────
 
 describe('DELETE /api/playlists/[playlistId]/liked-playlist', () => {
@@ -398,14 +629,16 @@ describe('DELETE /api/playlists/[playlistId]/liked-playlist', () => {
     expect(data.error).toBe('Not a member');
   });
 
-  it('successfully clears liked playlist ID', async () => {
+  it('clears all sync columns (likedPlaylistId, likedSyncMode, likedPlaylistName)', async () => {
     const { requireAuth } = await import('@/lib/auth');
     vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
 
     const { db } = await import('@/db');
     vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
       ...MOCK_MEMBERSHIP,
-      likedPlaylistId: 'some-liked-sp-id',
+      likedPlaylistId: 'some-sp-id',
+      likedSyncMode: 'funnel',
+      likedPlaylistName: 'My Playlist',
     } as any);
 
     const mockWhere = vi.fn();
@@ -420,8 +653,12 @@ describe('DELETE /api/playlists/[playlistId]/liked-playlist', () => {
     const data = await response!.json();
     expect(data.success).toBe(true);
 
-    // Verify db.update was called to clear likedPlaylistId
+    // Verify all three columns are cleared
     expect(db.update).toHaveBeenCalled();
-    expect(mockSet).toHaveBeenCalledWith({ likedPlaylistId: null });
+    expect(mockSet).toHaveBeenCalledWith({
+      likedPlaylistId: null,
+      likedSyncMode: null,
+      likedPlaylistName: null,
+    });
   });
 });

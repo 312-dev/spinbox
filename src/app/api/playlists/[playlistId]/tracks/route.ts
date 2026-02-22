@@ -14,42 +14,17 @@ import {
   addItemsToPlaylist,
   getPlaylistItems,
   checkSavedTracks,
-  TokenInvalidError,
   AppInvalidError,
-  SpotifyRateLimitError,
+  TokenInvalidError,
 } from '@/lib/spotify';
 import { isCircleRateLimited } from '@/lib/spotify-budget';
+import { handleSpotifyError } from '@/lib/spotify-errors';
 import { generateId } from '@/lib/utils';
+import { logger } from '@/lib/logger';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
 // ---------------------------------------------------------------------------
-
-/** Map known Spotify errors to JSON responses; returns null for unknown errors. */
-function handleSpotifyError(err: unknown): NextResponse | null {
-  if (err instanceof SpotifyRateLimitError) {
-    return NextResponse.json(
-      {
-        error: 'Spotify is a bit busy right now. Please try again in a minute.',
-        rateLimited: true,
-      },
-      { status: 429 }
-    );
-  }
-  if (err instanceof AppInvalidError) {
-    return NextResponse.json(
-      { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
-      { status: 503 }
-    );
-  }
-  if (err instanceof TokenInvalidError) {
-    return NextResponse.json(
-      { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
-      { status: 401 }
-    );
-  }
-  return null;
-}
 
 interface MemberInfo {
   id: string;
@@ -94,21 +69,19 @@ async function sortTracksBySpotifyOrder(
       return posA - posB;
     });
   } catch (err) {
-    const appError = err instanceof AppInvalidError;
-    const tokenError = err instanceof TokenInvalidError;
-    if (appError) {
+    if (err instanceof AppInvalidError) {
       return NextResponse.json(
         { error: "This circle's Spotify app is no longer responding.", appInvalid: true },
         { status: 503 }
       );
     }
-    if (tokenError) {
+    if (err instanceof TokenInvalidError) {
       return NextResponse.json(
         { error: 'Your Spotify session has expired. Please reconnect.', needsReauth: true },
         { status: 401 }
       );
     }
-    // Fall back to addedAt order (including rate limits)
+    // Fall back to addedAt order for other errors (including rate limits)
     return [...dbTracks].sort(
       (a, b) => new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime()
     );
@@ -478,6 +451,8 @@ export async function GET(
     likedTracks,
     outcastTracks,
     likedPlaylistId: membership.likedPlaylistId ?? null,
+    likedSyncMode: membership.likedSyncMode ?? null,
+    likedPlaylistName: membership.likedPlaylistName ?? null,
     vibeName: playlist?.vibeName ?? null,
   });
 }
@@ -586,7 +561,9 @@ export async function POST(
 
   // Auto-sort playlist tracks according to configured sort mode (fire-and-forget)
   import('@/lib/playlist-sort').then(({ sortPlaylistTracks }) => {
-    sortPlaylistTracks(playlistId).catch(() => {});
+    sortPlaylistTracks(playlistId).catch((err) => {
+      logger.error({ err }, 'Failed to auto-sort playlist tracks after adding track');
+    });
   });
 
   // Auto-like: check if other members already have this track saved in their library

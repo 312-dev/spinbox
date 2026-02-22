@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { motion } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import AlbumArt from '@/components/AlbumArt';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import {
   formatTimeAgo,
   getEventDescription,
@@ -135,19 +135,16 @@ export default function ActivityEventCard({
         >
           {/* Avatar with badge */}
           <div className="relative shrink-0">
-            {event.user.avatarUrl ? (
-              <Image
-                src={event.user.avatarUrl}
-                alt={event.user.displayName}
-                width={32}
-                height={32}
-                className="w-8 h-8 rounded-full border border-white/[0.08]"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-linear-to-br from-brand/30 to-accent-green/30 flex items-center justify-center text-xs font-semibold text-text-primary border border-white/[0.08]">
-                {event.user.displayName[0]}
-              </div>
-            )}
+            <UserAvatar
+              src={event.user.avatarUrl}
+              name={event.user.displayName}
+              size={32}
+              className={
+                event.user.avatarUrl
+                  ? 'border border-white/[0.08]'
+                  : 'bg-linear-to-br from-brand/30 to-accent-green/30 text-xs font-semibold text-text-primary border border-white/[0.08]'
+              }
+            />
             <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-accent-lime flex items-center justify-center ring-1 ring-[--bg-surface]">
               <span className="scale-75">{getEventBadge(event.type)}</span>
             </div>
@@ -201,19 +198,16 @@ export default function ActivityEventCard({
         {/* Top row: avatar + name + timestamp */}
         <div className="flex items-start gap-3">
           <div className="relative shrink-0">
-            {event.user.avatarUrl ? (
-              <Image
-                src={event.user.avatarUrl}
-                alt={event.user.displayName}
-                width={40}
-                height={40}
-                className="w-10 h-10 rounded-full border-2 border-white/[0.08]"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-linear-to-br from-brand/30 to-accent-green/30 flex items-center justify-center text-sm font-semibold text-text-primary border-2 border-white/[0.08]">
-                {event.user.displayName[0]}
-              </div>
-            )}
+            <UserAvatar
+              src={event.user.avatarUrl}
+              name={event.user.displayName}
+              size={40}
+              className={
+                event.user.avatarUrl
+                  ? 'border-2 border-white/[0.08]'
+                  : 'bg-linear-to-br from-brand/30 to-accent-green/30 text-sm font-semibold text-text-primary border-2 border-white/[0.08]'
+              }
+            />
             <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-accent-lime flex items-center justify-center ring-2 ring-[--bg-surface]">
               {getEventBadge(event.type)}
             </div>
