@@ -306,15 +306,13 @@ describe('GET /api/playlists', () => {
       from: vi.fn().mockReturnValue({
         where: vi.fn(() =>
           Object.assign(Promise.resolve([]), {
-            groupBy: vi
-              .fn()
-              .mockResolvedValue([
-                {
-                  playlistId: 'playlist-1',
-                  activeTrackCount: 2,
-                  lastTrackDate: new Date('2025-01-03T00:00:00Z'),
-                },
-              ]),
+            groupBy: vi.fn().mockResolvedValue([
+              {
+                playlistId: 'playlist-1',
+                activeTrackCount: 2,
+                lastTrackDate: new Date('2025-01-03T00:00:00Z'),
+              },
+            ]),
           })
         ),
       }),
