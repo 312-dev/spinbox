@@ -25,7 +25,7 @@ export async function getCurrentUser() {
 export async function requireAuth() {
   const user = await getCurrentUser();
   if (!user) {
-    redirect('/login');
+    redirect('/welcome');
   }
   return user;
 }

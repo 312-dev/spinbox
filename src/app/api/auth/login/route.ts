@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     | null;
 
   if (!clientId) {
-    return NextResponse.redirect(new URL('/login?error=no_client_id', request.url));
+    return NextResponse.redirect(new URL('/welcome?error=no_client_id', request.url));
   }
 
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback`;

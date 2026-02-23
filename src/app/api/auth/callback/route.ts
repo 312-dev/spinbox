@@ -100,7 +100,7 @@ async function handleCreateCircle(
     logger.warn(
       `[Swapify] Client ID ${spotifyClientId} already registered to circle ${existingCircle.id}`
     );
-    return { redirectTo: '/login?error=client_id_taken' };
+    return { redirectTo: '/welcome?error=client_id_taken' };
   }
 
   // Dev mode: cap check across all circles using this Spotify client ID
@@ -115,7 +115,7 @@ async function handleCreateCircle(
       logger.warn(
         `[Swapify] Dev mode user limit reached for client ${spotifyClientId} (${memberCount}/${spotifyConfig.maxUsers})`
       );
-      return { redirectTo: '/login?error=dev_mode_user_limit' };
+      return { redirectTo: '/welcome?error=dev_mode_user_limit' };
     }
   }
 
@@ -157,7 +157,7 @@ async function handleJoinCircle(
 
   if (!circle) {
     logger.error(`[Swapify] Join failed: circle ${pendingCircleId} not found`);
-    return { redirectTo: '/login?error=circle_not_found' };
+    return { redirectTo: '/welcome?error=circle_not_found' };
   }
 
   if (circle.hostUserId === userId) {
@@ -170,14 +170,14 @@ async function handleJoinCircle(
     logger.warn(
       `[Swapify] Circle ${pendingCircleId} is full (${currentMembers}/${circle.maxMembers})`
     );
-    return { redirectTo: '/login?error=circle_full' };
+    return { redirectTo: '/welcome?error=circle_full' };
   }
 
   if (spotifyConfig.devMode && currentMembers >= spotifyConfig.maxUsers) {
     logger.warn(
       `[Swapify] Dev mode user limit reached for circle ${pendingCircleId} (${currentMembers}/${spotifyConfig.maxUsers})`
     );
-    return { redirectTo: '/login?error=dev_mode_user_limit' };
+    return { redirectTo: '/welcome?error=dev_mode_user_limit' };
   }
 
   // Check for existing membership (rejoin scenario)
@@ -243,7 +243,7 @@ async function handleReauth(
     logger.error(
       `[Swapify] Reauth failed: no membership for user ${userId} in circle ${pendingCircleId}`
     );
-    return { redirectTo: '/login?error=no_membership' };
+    return { redirectTo: '/welcome?error=no_membership' };
   }
 
   await db
@@ -311,7 +311,7 @@ async function resolveCircle(opts: ResolveCircleOptions): Promise<CircleResult |
   logger.error(
     `[Swapify] Unknown callback state: action=${pendingAction}, circleId=${pendingCircleId}`
   );
-  return { redirectTo: '/login?error=invalid_callback_state' };
+  return { redirectTo: '/welcome?error=invalid_callback_state' };
 }
 
 // ─── Access Denied Handler ──────────────────────────────────────────────────
@@ -368,7 +368,7 @@ async function handleAccessDenied(baseUrl: string): Promise<NextResponse> {
   if (hostName) params.set('hostName', hostName);
   if (clientId) params.set('clientId', clientId);
 
-  return NextResponse.redirect(new URL(`/login?${params}`, baseUrl));
+  return NextResponse.redirect(new URL(`/welcome?${params}`, baseUrl));
 }
 
 // ─── Invite Token Processing ────────────────────────────────────────────────
@@ -421,18 +421,18 @@ export async function GET(request: NextRequest) {
   }
 
   if (error || !code) {
-    return NextResponse.redirect(new URL(`/login?error=${error || 'no_code'}`, baseUrl));
+    return NextResponse.redirect(new URL(`/welcome?error=${error || 'no_code'}`, baseUrl));
   }
 
   const cookieStore = await cookies();
   const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
 
   if (!session.codeVerifier) {
-    return NextResponse.redirect(new URL('/login?error=no_verifier', baseUrl));
+    return NextResponse.redirect(new URL('/welcome?error=no_verifier', baseUrl));
   }
 
   if (!session.spotifyClientId) {
-    return NextResponse.redirect(new URL('/login?error=no_client_id', baseUrl));
+    return NextResponse.redirect(new URL('/welcome?error=no_client_id', baseUrl));
   }
 
   // Exchange authorization code for tokens
@@ -443,7 +443,7 @@ export async function GET(request: NextRequest) {
   );
 
   if (!tokenData) {
-    return NextResponse.redirect(new URL('/login?error=token_exchange', baseUrl));
+    return NextResponse.redirect(new URL('/welcome?error=token_exchange', baseUrl));
   }
 
   // Get user profile from Spotify

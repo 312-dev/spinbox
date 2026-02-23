@@ -2,12 +2,12 @@
   "name": "Swapify",
   "short_name": "Swapify",
   "description": "A shared playlist that clears as you listen",
-  "id": "/dashboard",
-  "start_url": "/dashboard",
+  "id": "/welcome",
+  "start_url": "/welcome",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
-  "theme_color": "#38BDF8",
+  "theme_color": "#081420",
   "orientation": "portrait-primary",
   "icons": [
     {
