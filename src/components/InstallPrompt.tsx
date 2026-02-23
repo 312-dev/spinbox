@@ -1,9 +1,19 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { springs } from '@/lib/motion';
+
+const AUTHENTICATED_PREFIXES = [
+  '/dashboard',
+  '/swaplists',
+  '/activity',
+  '/profile',
+  '/playlist',
+  '/circle',
+];
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -11,6 +21,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function InstallPrompt() {
+  const pathname = usePathname();
+  const hasBottomNav = AUTHENTICATED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -84,7 +96,7 @@ export default function InstallPrompt() {
           dragConstraints={{ top: 0, left: 0, right: 0, bottom: 0 }}
           onDragEnd={handleDragEnd}
           whileDrag={{ scale: 0.97 }}
-          className="fixed left-4 right-4 z-50 rounded-2xl p-4 flex items-center gap-3 bg-neutral-800 border border-white/10 bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:bottom-4 sm:left-auto sm:right-4 sm:max-w-md cursor-grab active:cursor-grabbing touch-none"
+          className={`fixed left-4 right-4 z-50 rounded-2xl p-4 flex items-center gap-3 bg-neutral-800 border border-white/10 sm:bottom-4 sm:left-auto sm:right-4 sm:max-w-md cursor-grab active:cursor-grabbing touch-none ${hasBottomNav ? 'bottom-[calc(5rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'}`}
         >
           <Image
             src="/icons/icon-192.png"

@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageCircleHeart } from 'lucide-react';
+import { ChatCircleIcon } from '@phosphor-icons/react';
 import { REACTION_EMOJI } from '@/lib/activity-utils';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/ui/user-avatar';
@@ -180,7 +180,7 @@ export default function TrackCard({
         contributorContent={<ContributorAvatar addedBy={track.addedBy} />}
         trackNameExtra={
           isPendingReaction ? (
-            <MessageCircleHeart
+            <ChatCircleIcon
               className="w-4 h-4 shrink-0 text-accent-lime pending-reaction-pulse cursor-pointer"
               data-reaction-trigger
               data-tooltip="Tap to react"

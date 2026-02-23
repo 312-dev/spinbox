@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Music, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { MusicNoteIcon, ThumbsUpIcon, ThumbsDownIcon } from '@phosphor-icons/react';
 
 type Tab = 'inbox' | 'liked' | 'outcasts';
 
@@ -49,9 +49,9 @@ export default function PlaylistTabs({
                   : 'bg-white/[0.06] text-text-secondary border border-white/[0.06]'
               }`}
             >
-              {isInbox && <Music className="w-3.5 h-3.5 shrink-0" />}
-              {tab.id === 'liked' && <ThumbsUp className="w-3.5 h-3.5 shrink-0" />}
-              {tab.id === 'outcasts' && <ThumbsDown className="w-3.5 h-3.5 shrink-0" />}
+              {isInbox && <MusicNoteIcon className="w-3.5 h-3.5 shrink-0" />}
+              {tab.id === 'liked' && <ThumbsUpIcon className="w-3.5 h-3.5 shrink-0" />}
+              {tab.id === 'outcasts' && <ThumbsDownIcon className="w-3.5 h-3.5 shrink-0" />}
               {tab.label}
               {count > 0 && (
                 <span

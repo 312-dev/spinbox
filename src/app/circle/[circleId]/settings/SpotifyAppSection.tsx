@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { m } from 'motion/react';
-import { ExternalLink, ChevronDown } from 'lucide-react';
+import { ArrowSquareOutIcon, CaretDownIcon } from '@phosphor-icons/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 
 interface SpotifyAppSectionProps {
@@ -36,7 +36,7 @@ export default function SpotifyAppSection({
         transition={{ ...springs.gentle, delay: STAGGER_DELAY * 5 }}
         className="w-full glass rounded-xl p-3 flex items-center gap-3 active:scale-[0.98] transition-transform mt-6"
       >
-        <ExternalLink className="w-4 h-4 text-text-tertiary shrink-0" />
+        <ArrowSquareOutIcon className="w-4 h-4 text-text-tertiary shrink-0" />
         <span className="text-xs text-text-tertiary">Spotify Developer Dashboard</span>
       </m.a>
 
@@ -54,7 +54,7 @@ export default function SpotifyAppSection({
             className="w-full flex items-center justify-between text-xs text-text-tertiary hover:text-text-secondary transition-colors py-2"
           >
             <span>Change Spotify App</span>
-            <ChevronDown
+            <CaretDownIcon
               className={`w-3.5 h-3.5 transition-transform ${showChangeApp ? 'rotate-180' : ''}`}
             />
           </button>

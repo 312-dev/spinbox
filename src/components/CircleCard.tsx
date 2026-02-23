@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { m } from 'motion/react';
-import { Check, Crown, Users, Settings } from 'lucide-react';
+import { CheckIcon, CrownIcon, UsersIcon, GearSixIcon } from '@phosphor-icons/react';
 import { STAGGER_DELAY } from '@/lib/motion';
 import { UserAvatar } from '@/components/ui/user-avatar';
 
@@ -67,7 +67,7 @@ export default function CircleCard({
           {circle.imageUrl ? (
             <Image src={circle.imageUrl} alt="" fill className="object-cover" />
           ) : (
-            <Users className="w-5 h-5" />
+            <UsersIcon className="w-5 h-5" />
           )}
         </div>
 
@@ -77,7 +77,7 @@ export default function CircleCard({
           <div className="flex items-center gap-2 mt-1">
             {isHost ? (
               <span className="inline-flex items-center gap-1 text-xs font-medium text-brand shrink-0">
-                <Crown className="w-3 h-3" />
+                <CrownIcon weight="fill" className="w-3 h-3" />
                 Host
               </span>
             ) : (
@@ -110,7 +110,7 @@ export default function CircleCard({
               />
             </svg>
           ) : isActive ? (
-            <Check className="w-5 h-5 text-brand" />
+            <CheckIcon weight="bold" className="w-5 h-5 text-brand" />
           ) : null}
         </div>
       </button>
@@ -125,7 +125,7 @@ export default function CircleCard({
         className="shrink-0 p-2 -mr-1 rounded-lg hover:bg-white/10 transition-colors"
         aria-label={isHost ? 'Edit circle' : 'Circle settings'}
       >
-        <Settings className="w-4 h-4 text-text-tertiary" />
+        <GearSixIcon className="w-4 h-4 text-text-tertiary" />
       </button>
     </m.div>
   );

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { m, AnimatePresence } from 'motion/react';
 import { springs } from '@/lib/motion';
-import { Music, X } from 'lucide-react';
+import { MusicNoteIcon, XIcon } from '@phosphor-icons/react';
 
 export default function SwaplistsHelpBanner({
   dismissed: initialDismissed,
@@ -33,7 +33,7 @@ export default function SwaplistsHelpBanner({
         >
           <div className="glass rounded-2xl p-4 flex items-start gap-3">
             <div className="w-9 h-9 rounded-full bg-brand/15 flex items-center justify-center shrink-0 mt-0.5">
-              <Music className="w-4.5 h-4.5 text-brand" />
+              <MusicNoteIcon className="w-4.5 h-4.5 text-brand" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-text-primary">What&apos;s a Swaplist?</p>
@@ -48,7 +48,7 @@ export default function SwaplistsHelpBanner({
               className="p-1.5 rounded-full hover:bg-white/10 transition-colors shrink-0"
               aria-label="Dismiss help banner"
             >
-              <X className="w-3.5 h-3.5 text-text-tertiary" />
+              <XIcon className="w-3.5 h-3.5 text-text-tertiary" />
             </button>
           </div>
         </m.div>

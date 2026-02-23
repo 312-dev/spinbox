@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { m, AnimatePresence } from 'motion/react';
-import { Play } from 'lucide-react';
+import { PlayIcon } from '@phosphor-icons/react';
 import { springs } from '@/lib/motion';
 import GlassDrawer from '@/components/ui/glass-drawer';
 import { UnplayedTrack, UnplayedTrackRow } from '@/components/UnplayedTrackRow';
@@ -184,7 +184,7 @@ export default function UnplayedTracksModal({ isOpen, onClose }: UnplayedTracksM
           disabled={playingAll || tracks.length === 0}
           className="flex items-center gap-1.5 btn-pill btn-pill-primary text-sm disabled:opacity-40"
         >
-          <Play className="w-3.5 h-3.5" /> Play all
+          <PlayIcon weight="fill" className="w-3.5 h-3.5" /> Play all
         </button>
       </div>
 

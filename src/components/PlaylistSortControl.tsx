@@ -3,7 +3,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { springs } from '@/lib/motion';
-import { ArrowUpDown, ArrowUp, ArrowDown, Loader2, X } from 'lucide-react';
+import {
+  ArrowsDownUpIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  SpinnerGapIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 export type ClientSortMode =
   | 'default'
@@ -22,12 +28,12 @@ interface SortOption {
 
 const SORT_OPTIONS: SortOption[] = [
   { value: 'default', label: 'Default' },
-  { value: 'date_desc', label: 'Newest First', icon: <ArrowDown className="w-3 h-3" /> },
-  { value: 'date_asc', label: 'Oldest First', icon: <ArrowUp className="w-3 h-3" /> },
-  { value: 'energy_desc', label: 'Most Energy', icon: <ArrowDown className="w-3 h-3" /> },
-  { value: 'energy_asc', label: 'Least Energy', icon: <ArrowUp className="w-3 h-3" /> },
-  { value: 'creator_asc', label: 'Creator A\u2192Z', icon: <ArrowDown className="w-3 h-3" /> },
-  { value: 'creator_desc', label: 'Creator Z\u2192A', icon: <ArrowUp className="w-3 h-3" /> },
+  { value: 'date_desc', label: 'Newest First', icon: <ArrowDownIcon className="w-3 h-3" /> },
+  { value: 'date_asc', label: 'Oldest First', icon: <ArrowUpIcon className="w-3 h-3" /> },
+  { value: 'energy_desc', label: 'Most Energy', icon: <ArrowDownIcon className="w-3 h-3" /> },
+  { value: 'energy_asc', label: 'Least Energy', icon: <ArrowUpIcon className="w-3 h-3" /> },
+  { value: 'creator_asc', label: 'Creator A\u2192Z', icon: <ArrowDownIcon className="w-3 h-3" /> },
+  { value: 'creator_desc', label: 'Creator Z\u2192A', icon: <ArrowUpIcon className="w-3 h-3" /> },
 ];
 
 interface PlaylistSortControlProps {
@@ -71,9 +77,9 @@ export default function PlaylistSortControl({
         }`}
       >
         {loadingEnergy ? (
-          <Loader2 className="w-3 h-3 animate-spin" />
+          <SpinnerGapIcon className="w-3 h-3 animate-spin" />
         ) : (
-          <ArrowUpDown className="w-3 h-3" />
+          <ArrowsDownUpIcon className="w-3 h-3" />
         )}
         {current.label}
       </button>
@@ -85,7 +91,7 @@ export default function PlaylistSortControl({
           className="ml-1 p-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-white/10 transition-colors"
           aria-label="Reset sort"
         >
-          <X className="w-3.5 h-3.5" />
+          <XIcon className="w-3.5 h-3.5" />
         </button>
       )}
 

@@ -14,7 +14,7 @@ export default async function CircleSettingsPage({
   try {
     user = await requireAuth();
   } catch {
-    redirect('/login');
+    redirect('/welcome');
   }
 
   const { circleId } = await params;

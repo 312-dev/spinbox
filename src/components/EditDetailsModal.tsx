@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import Image from 'next/image';
-import { Pencil } from 'lucide-react';
+import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { compressImageForSpotify } from '@/lib/image-compress';
 import {
@@ -143,7 +143,7 @@ export default function EditDetailsModal({
             )}
             {/* Hover overlay */}
             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
-              <Pencil className="w-5 h-5 text-white" />
+              <PencilSimpleIcon className="w-5 h-5 text-white" />
               <span className="text-sm font-medium text-white">Choose photo</span>
             </div>
             <input

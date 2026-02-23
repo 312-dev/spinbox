@@ -4,14 +4,14 @@ import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react
 import { m, AnimatePresence } from 'motion/react';
 import { springs, fade } from '@/lib/motion';
 import {
-  X,
-  ChevronRight,
-  ChevronLeft,
-  Sparkles,
-  Users,
-  PlusCircle,
-  LayoutGrid,
-} from 'lucide-react';
+  XIcon,
+  CaretRightIcon,
+  CaretLeftIcon,
+  SparkleIcon,
+  UsersIcon,
+  PlusCircleIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react';
 
 interface TourStep {
   target: string | null; // data-tour attribute value, null = centered card (no spotlight)
@@ -26,14 +26,14 @@ const TOUR_STEPS: TourStep[] = [
     target: null,
     title: 'Welcome to Swapify!',
     description: "Let's take a quick tour so you know your way around. It'll only take a moment.",
-    icon: <Sparkles className="w-6 h-6 text-brand" />,
+    icon: <SparkleIcon className="w-6 h-6 text-brand" />,
   },
   {
     target: 'circle-switcher',
     title: 'Your Circle',
     description:
       'A Circle is your friend group. Everyone in a Circle shares a musical mailbox — drop songs in, listen, react.',
-    icon: <Users className="w-6 h-6 text-brand" />,
+    icon: <UsersIcon className="w-6 h-6 text-brand" />,
     position: 'below',
   },
   {
@@ -41,7 +41,7 @@ const TOUR_STEPS: TourStep[] = [
     title: 'Create a Swaplist',
     description:
       'Tap here to start a new Swaplist. Friends drop songs in, everyone listens, and the queue clears itself.',
-    icon: <PlusCircle className="w-6 h-6 text-brand" />,
+    icon: <PlusCircleIcon className="w-6 h-6 text-brand" />,
     position: 'below',
   },
   {
@@ -49,7 +49,7 @@ const TOUR_STEPS: TourStep[] = [
     title: 'Navigate Swapify',
     description:
       'Your Swaplists live on the home tab. Check Activity to see what friends are playing, and Profile for your settings.',
-    icon: <LayoutGrid className="w-6 h-6 text-brand" />,
+    icon: <SquaresFourIcon className="w-6 h-6 text-brand" />,
     position: 'above',
   },
   {
@@ -57,7 +57,7 @@ const TOUR_STEPS: TourStep[] = [
     title: "You're all set!",
     description:
       'Create your first Swaplist, invite friends, and start filling the mailbox. Happy swapping!',
-    icon: <Sparkles className="w-6 h-6 text-accent-green" />,
+    icon: <SparkleIcon className="w-6 h-6 text-accent-green" />,
   },
 ];
 
@@ -270,7 +270,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
                 className="absolute top-3 right-3 p-1.5 rounded-full hover:bg-white/10 transition-colors"
                 aria-label="Skip tour"
               >
-                <X className="w-4 h-4 text-text-tertiary" />
+                <XIcon className="w-4 h-4 text-text-tertiary" />
               </button>
             )}
 
@@ -304,7 +304,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
                   onClick={handleBack}
                   className="flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary transition-colors px-3 py-2"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <CaretLeftIcon className="w-4 h-4" />
                   Back
                 </button>
               ) : (
@@ -318,7 +318,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
                 ) : (
                   <>
                     Next
-                    <ChevronRight className="w-4 h-4 ml-1" />
+                    <CaretRightIcon className="w-4 h-4 ml-1" />
                   </>
                 )}
               </button>

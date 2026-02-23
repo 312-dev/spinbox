@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { m } from 'motion/react';
-import { ChevronRight } from 'lucide-react';
+import { CaretRightIcon } from '@phosphor-icons/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import AlbumArt from '@/components/AlbumArt';
 import { SkeletonRows } from '@/components/ui/skeleton-row';
@@ -43,7 +43,7 @@ export default function ActivitySnippet() {
           className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
         >
           See all
-          <ChevronRight className="w-3.5 h-3.5" />
+          <CaretRightIcon className="w-3.5 h-3.5" />
         </Link>
       </div>
 

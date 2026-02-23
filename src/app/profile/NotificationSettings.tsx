@@ -5,19 +5,20 @@ import { toast } from 'sonner';
 import { m } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { subscribeToPush } from '@/lib/push-client';
+import type { Icon } from '@phosphor-icons/react';
 import {
-  Bell,
-  Mail,
-  Music,
-  Users,
-  Heart,
-  UserPlus,
-  Disc3,
-  ListMusic,
-  Star,
-  RotateCcw,
-  Activity,
-} from 'lucide-react';
+  BellIcon,
+  EnvelopeIcon,
+  MusicNoteIcon,
+  UsersIcon,
+  HeartIcon,
+  UserPlusIcon,
+  VinylRecordIcon,
+  PlaylistIcon,
+  StarIcon,
+  ArrowCounterClockwiseIcon,
+  ActivityIcon,
+} from '@phosphor-icons/react';
 import {
   NOTIFICATION_TYPES,
   NOTIFICATION_TYPE_LABELS,
@@ -31,15 +32,15 @@ import { updatePreference, updateNotificationPref, resetNotificationPrefs } from
 import EmailSection from './EmailSection';
 
 /** Map notification types to distinctive icons */
-const NOTIFICATION_ICONS: Record<NotificationType, typeof Music> = {
-  newTrack: Music,
-  newSwaplist: ListMusic,
-  memberJoined: UserPlus,
-  reactions: Heart,
-  trackRemoved: Disc3,
-  circleJoined: Users,
-  playlistFollowed: Star,
-  circleHealth: Activity,
+const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
+  newTrack: MusicNoteIcon,
+  newSwaplist: PlaylistIcon,
+  memberJoined: UserPlusIcon,
+  reactions: HeartIcon,
+  trackRemoved: VinylRecordIcon,
+  circleJoined: UsersIcon,
+  playlistFollowed: StarIcon,
+  circleHealth: ActivityIcon,
 };
 
 interface NotificationSettingsProps {
@@ -156,7 +157,7 @@ export default function NotificationSettings({
       <div className="px-4 pb-4 space-y-3">
         <div>
           <ToggleRow
-            icon={<Bell className="w-[18px] h-[18px] text-brand" />}
+            icon={<BellIcon className="w-[18px] h-[18px] text-brand" />}
             label="Push notifications"
             description="Browser & mobile push alerts"
             enabled={pushMaster}
@@ -179,7 +180,7 @@ export default function NotificationSettings({
 
         <div>
           <ToggleRow
-            icon={<Mail className="w-[18px] h-[18px] text-brand" />}
+            icon={<EnvelopeIcon className="w-[18px] h-[18px] text-brand" />}
             label="Email notifications"
             description="Email updates about your Swaplists"
             enabled={emailMaster}
@@ -205,7 +206,7 @@ export default function NotificationSettings({
               onClick={handleReset}
               className="flex items-center gap-1 text-[11px] text-text-tertiary hover:text-text-secondary transition-colors"
             >
-              <RotateCcw className="w-2.5 h-2.5" />
+              <ArrowCounterClockwiseIcon className="w-2.5 h-2.5" />
               Reset
             </button>
             <div className="h-px flex-1 bg-white/[0.06]" />

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, ListMusic, LogOut } from 'lucide-react';
+import { HouseIcon, PlaylistIcon, SignOutIcon } from '@phosphor-icons/react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useState, useRef, useEffect } from 'react';
 import { useUnreadActivity } from '@/components/UnreadActivityProvider';
@@ -57,8 +57,8 @@ function ProfileIcon({ className }: { className?: string }) {
 }
 
 const tabs = [
-  { label: 'Home', href: '/dashboard', icon: Home },
-  { label: 'Swaplists', href: '/swaplists', icon: ListMusic },
+  { label: 'Home', href: '/dashboard', icon: HouseIcon },
+  { label: 'Swaplists', href: '/swaplists', icon: PlaylistIcon },
   { label: 'Activity', href: '/activity', icon: ActivityIcon },
   { label: 'Profile', href: '/profile', icon: ProfileIcon },
 ] as const;
@@ -266,7 +266,7 @@ export default function BottomNav() {
             type="submit"
             className="flex items-center gap-2 px-3 h-10 rounded-lg text-text-secondary hover:text-text-primary hover:bg-white/[0.06] transition-colors text-sm"
           >
-            <LogOut className="w-4 h-4" />
+            <SignOutIcon className="w-4 h-4" />
             <span>Log out</span>
           </button>
         </form>

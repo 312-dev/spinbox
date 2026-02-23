@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { m, AnimatePresence } from 'motion/react';
-import { Play, ChevronRight } from 'lucide-react';
+import { PlayIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { springs } from '@/lib/motion';
 import { UnplayedTrack, UnplayedTrackRow } from '@/components/UnplayedTrackRow';
 import { SkeletonRows } from '@/components/ui/skeleton-row';
@@ -75,7 +75,7 @@ export default function UnplayedTracksWidget({ onShowAll }: UnplayedTracksWidget
             disabled={playingAll || tracks.length === 0}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand/10 border border-brand/20 text-xs font-semibold text-brand hover:bg-brand/20 hover:border-brand/30 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
           >
-            <Play className="w-3 h-3 fill-brand" />
+            <PlayIcon weight="fill" className="w-3 h-3" />
             {playingAll ? 'Starting…' : 'Play all'}
           </button>
 
@@ -84,7 +84,7 @@ export default function UnplayedTracksWidget({ onShowAll }: UnplayedTracksWidget
             className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
           >
             Show all
-            <ChevronRight className="w-3.5 h-3.5" />
+            <CaretRightIcon className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>

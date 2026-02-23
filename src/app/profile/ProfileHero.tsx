@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { m } from 'motion/react';
 import { springs } from '@/lib/motion';
-import { Disc3, Music } from 'lucide-react';
+import { VinylRecordIcon, MusicNoteIcon } from '@phosphor-icons/react';
 
 interface ProfileHeroProps {
   user: {
@@ -67,7 +67,7 @@ export default function ProfileHero({ user, stats }: ProfileHeroProps) {
       >
         <div className="flex flex-col items-center gap-0.5">
           <div className="flex items-center gap-1.5 text-brand">
-            <Disc3 className="w-3.5 h-3.5" />
+            <VinylRecordIcon className="w-3.5 h-3.5" />
             <span className="text-xl font-heading font-bold tabular-nums">{stats.jamCount}</span>
           </div>
           <span className="text-[10px] font-medium uppercase tracking-widest text-text-tertiary">
@@ -79,7 +79,7 @@ export default function ProfileHero({ user, stats }: ProfileHeroProps) {
 
         <div className="flex flex-col items-center gap-0.5">
           <div className="flex items-center gap-1.5 text-accent-green">
-            <Music className="w-3.5 h-3.5" />
+            <MusicNoteIcon className="w-3.5 h-3.5" />
             <span className="text-xl font-heading font-bold tabular-nums">{stats.trackCount}</span>
           </div>
           <span className="text-[10px] font-medium uppercase tracking-widest text-text-tertiary">

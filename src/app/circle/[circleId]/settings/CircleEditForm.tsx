@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import Image from 'next/image';
-import { ImagePlus, Pencil, Users } from 'lucide-react';
+import { ImageSquareIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { compressImageForSpotify } from '@/lib/image-compress';
 import type { CircleData } from './types';
@@ -62,13 +62,13 @@ export default function CircleEditForm({
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 border border-dashed border-white/20 rounded-xl gap-1">
-                <ImagePlus className="w-5 h-5 text-text-tertiary" />
+                <ImageSquareIcon className="w-5 h-5 text-text-tertiary" />
                 <span className="text-[10px] text-text-tertiary">Add photo</span>
               </div>
             )}
             {editImagePreview && (
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
-                <Pencil className="w-4 h-4 text-white" />
+                <PencilSimpleIcon className="w-4 h-4 text-white" />
                 <span className="text-[10px] font-medium text-white">Change</span>
               </div>
             )}
@@ -122,7 +122,7 @@ export default function CircleEditForm({
           <Image src={circle.imageUrl} alt="" fill className="object-cover" unoptimized />
         ) : (
           <div className="w-full h-full bg-white/5 flex items-center justify-center">
-            <Users className="w-6 h-6 text-text-tertiary" />
+            <UsersIcon className="w-6 h-6 text-text-tertiary" />
           </div>
         )}
       </div>

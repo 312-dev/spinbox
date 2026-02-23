@@ -1,6 +1,6 @@
 'use client';
 
-import { Download } from 'lucide-react';
+import { DownloadSimpleIcon } from '@phosphor-icons/react';
 import { m } from 'motion/react';
 import { springs } from '@/lib/motion';
 import { PlusIcon } from '@/components/icons/PlusIcon';
@@ -38,7 +38,7 @@ export default function SwaplistsEmptyState({
           Create Swaplist
         </button>
         <button onClick={onImportClick} className="btn-pill btn-pill-secondary">
-          <Download className="w-4 h-4" />
+          <DownloadSimpleIcon className="w-4 h-4" />
           Import Playlist
         </button>
       </div>

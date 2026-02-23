@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Search, ChevronRight, ChevronLeft } from 'lucide-react';
+import { MagnifyingGlassIcon, CaretRightIcon, CaretLeftIcon } from '@phosphor-icons/react';
 import GlassDrawer from '@/components/ui/glass-drawer';
 import Spinner from './Spinner';
 import type { SpotifyPlaylistBrowseItem } from './swaplists-types';
@@ -175,7 +175,7 @@ function BrowseStep({
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 pb-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary pointer-events-none" />
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary pointer-events-none" />
           <input
             type="search"
             value={playlistFilter}
@@ -260,7 +260,7 @@ function BrowsePlaylistRow({
         </p>
       </div>
       {!playlist.alreadyImported && (
-        <ChevronRight className="w-4 h-4 text-text-tertiary shrink-0" />
+        <CaretRightIcon className="w-4 h-4 text-text-tertiary shrink-0" />
       )}
     </button>
   );
@@ -289,7 +289,7 @@ function ConfirmStep({
         onClick={onBack}
         className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors"
       >
-        <ChevronLeft className="w-4 h-4" />
+        <CaretLeftIcon className="w-4 h-4" />
         Back
       </button>
       <div className="flex items-center gap-4">

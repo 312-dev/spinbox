@@ -4,7 +4,13 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
-import { Search, ExternalLink, Unlink, ArrowRightLeft, Plus } from 'lucide-react';
+import {
+  MagnifyingGlassIcon,
+  ArrowSquareOutIcon,
+  LinkBreakIcon,
+  ArrowsLeftRightIcon,
+  PlusIcon,
+} from '@phosphor-icons/react';
 import { TrackListRow, TRACK_ROW_GRID_COLUMNS } from '@/components/ui/track-list-row';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
@@ -299,7 +305,7 @@ function SyncModeSelector({
         className="w-full glass rounded-xl p-4 flex items-center gap-3 text-left hover:bg-white/8 transition-colors"
       >
         <div className="w-10 h-10 rounded-lg bg-[#1DB954]/15 flex items-center justify-center shrink-0">
-          <Plus className="w-5 h-5 text-[#1DB954]" />
+          <PlusIcon className="w-5 h-5 text-[#1DB954]" />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text-primary">Save to Spotify</p>
@@ -312,7 +318,7 @@ function SyncModeSelector({
         className="w-full glass rounded-xl p-4 flex items-center gap-3 text-left hover:bg-white/8 transition-colors"
       >
         <div className="w-10 h-10 rounded-lg bg-brand/15 flex items-center justify-center shrink-0">
-          <ArrowRightLeft className="w-5 h-5 text-brand" />
+          <ArrowsLeftRightIcon className="w-5 h-5 text-brand" />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text-primary">Funnel to playlist</p>
@@ -347,7 +353,7 @@ function SyncStatusBanner({
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-lg bg-[#1DB954]/15 flex items-center justify-center shrink-0">
           {mode === 'funnel' ? (
-            <ArrowRightLeft className="w-4 h-4 text-brand" />
+            <ArrowsLeftRightIcon className="w-4 h-4 text-brand" />
           ) : (
             <SpotifyIcon className="w-4 h-4 text-[#1DB954]" />
           )}
@@ -365,7 +371,7 @@ function SyncStatusBanner({
           className="shrink-0 p-2 rounded-lg hover:bg-white/8 transition-colors"
           title="Open in Spotify"
         >
-          <ExternalLink className="w-4 h-4 text-text-secondary" />
+          <ArrowSquareOutIcon className="w-4 h-4 text-text-secondary" />
         </button>
       </div>
 
@@ -385,7 +391,7 @@ function SyncStatusBanner({
           disabled={disconnecting}
           className="text-xs text-text-tertiary hover:text-red-400 transition-colors flex items-center gap-1 disabled:opacity-50"
         >
-          <Unlink className="w-3 h-3" />
+          <LinkBreakIcon className="w-3 h-3" />
           Disconnect
         </button>
       </div>
@@ -452,7 +458,7 @@ function FunnelPlaylistPicker({
         {/* Search */}
         <div className="sticky top-0 z-10 pb-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary pointer-events-none" />
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary pointer-events-none" />
             <input
               type="search"
               value={filter}

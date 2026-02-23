@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { m, AnimatePresence } from 'motion/react';
-import { ChevronRight, X, ExternalLink } from 'lucide-react';
+import { CaretRightIcon, XIcon, ArrowSquareOutIcon } from '@phosphor-icons/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { useUnreadActivity } from '@/components/UnreadActivityProvider';
 import AlbumArt from '@/components/AlbumArt';
@@ -126,7 +126,7 @@ function DetailCard({ event, onClose }: Readonly<{ event: ActivityEvent; onClose
             onClick={onClose}
             className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
           >
-            <X className="w-3.5 h-3.5 text-text-secondary" />
+            <XIcon className="w-3.5 h-3.5 text-text-secondary" />
           </button>
 
           <div className="p-5 space-y-4">
@@ -193,7 +193,7 @@ function DetailCard({ event, onClose }: Readonly<{ event: ActivityEvent; onClose
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/8 hover:bg-white/12 transition-colors py-2.5 text-sm font-medium text-text-primary"
             >
               {event.data.playlistId ? 'Go to swaplist' : 'Go to dashboard'}
-              <ExternalLink className="w-3.5 h-3.5 text-text-tertiary" />
+              <ArrowSquareOutIcon className="w-3.5 h-3.5 text-text-tertiary" />
             </button>
           </div>
         </div>
@@ -259,7 +259,7 @@ export default function ActivityFeed() {
               className="flex flex-col items-center gap-1 w-[68px]"
             >
               <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center">
-                <ChevronRight className="w-5 h-5 text-text-tertiary" />
+                <CaretRightIcon className="w-5 h-5 text-text-tertiary" />
               </div>
               <p className="text-[11px] font-medium text-text-tertiary text-center leading-tight">
                 See all

@@ -2,7 +2,13 @@
 
 import { useState } from 'react';
 import { m, AnimatePresence } from 'motion/react';
-import { Crown, Users, UserPlus, AlertCircle, ArrowLeft } from 'lucide-react';
+import {
+  CrownIcon,
+  UsersIcon,
+  UserPlusIcon,
+  WarningCircleIcon,
+  ArrowLeftIcon,
+} from '@phosphor-icons/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 
 interface CirclePreview {
@@ -85,7 +91,7 @@ export default function JoinCircleSection({ delayIndex }: Readonly<JoinCircleSec
             className="w-full glass rounded-xl p-4 flex items-center gap-3 text-left active:scale-[0.98] transition-transform"
           >
             <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center shrink-0">
-              <UserPlus className="w-5 h-5 text-brand" />
+              <UserPlusIcon className="w-5 h-5 text-brand" />
             </div>
             <span className="text-[15px] font-semibold text-text-primary">Join a Circle</span>
           </m.button>
@@ -101,7 +107,7 @@ export default function JoinCircleSection({ delayIndex }: Readonly<JoinCircleSec
             {/* Header row */}
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center shrink-0">
-                <UserPlus className="w-5 h-5 text-brand" />
+                <UserPlusIcon className="w-5 h-5 text-brand" />
               </div>
               <span className="text-[15px] font-semibold text-text-primary flex-1">
                 Join a Circle
@@ -208,7 +214,7 @@ function JoinCodeInput({
           transition={springs.snappy}
           className="bg-danger/10 border border-danger/30 rounded-xl p-3 text-sm text-danger flex items-start gap-2"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <WarningCircleIcon className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{joinError}</span>
         </m.div>
       )}
@@ -217,7 +223,7 @@ function JoinCodeInput({
         onClick={onBack}
         className="text-sm text-text-secondary hover:text-text-primary transition-colors inline-flex items-center gap-1.5"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeftIcon className="w-4 h-4" />
         Back
       </button>
     </m.div>
@@ -249,14 +255,14 @@ function JoinPreviewCard({
       <div className="glass rounded-xl p-5 text-center">
         {/* Circle icon */}
         <div className="w-14 h-14 rounded-full bg-brand/15 flex items-center justify-center mx-auto mb-3">
-          <Users className="w-7 h-7 text-brand" />
+          <UsersIcon className="w-7 h-7 text-brand" />
         </div>
 
         <h3 className="text-lg font-semibold text-text-primary mb-1">{preview.name}</h3>
 
         <div className="flex items-center justify-center gap-2 text-sm text-text-secondary mb-4">
           <span className="inline-flex items-center gap-1">
-            <Crown className="w-3.5 h-3.5 text-brand" />
+            <CrownIcon weight="fill" className="w-3.5 h-3.5 text-brand" />
             {preview.hostName}
           </span>
           <span>&middot;</span>
@@ -309,7 +315,7 @@ function JoinPreviewCard({
         onClick={onBack}
         className="text-sm text-text-secondary hover:text-text-primary transition-colors inline-flex items-center gap-1.5"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeftIcon className="w-4 h-4" />
         Use a different code
       </button>
     </m.div>

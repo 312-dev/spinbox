@@ -3,7 +3,7 @@
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { m } from 'motion/react';
-import { Users, Crown, AlertCircle, ArrowLeft } from 'lucide-react';
+import { UsersIcon, CrownIcon, WarningCircleIcon, ArrowLeftIcon } from '@phosphor-icons/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 
 interface CirclePreview {
@@ -199,7 +199,7 @@ function JoinCircleContent() {
                 transition={springs.snappy}
                 className="bg-danger/10 border border-danger/30 rounded-xl p-3 text-base text-danger flex items-start gap-2"
               >
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <WarningCircleIcon className="w-5 h-5 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </m.div>
             )}
@@ -208,7 +208,7 @@ function JoinCircleContent() {
               onClick={() => router.push('/dashboard')}
               className="text-base text-text-secondary hover:text-text-primary transition-colors inline-flex items-center gap-1.5"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeftIcon className="w-4 h-4" />
               Back to dashboard
             </button>
           </m.div>
@@ -230,7 +230,7 @@ function JoinCircleContent() {
                 transition={{ ...springs.snappy, delay: STAGGER_DELAY * 1 }}
                 className="w-16 h-16 rounded-full bg-brand/15 flex items-center justify-center mx-auto mb-4"
               >
-                <Users className="w-8 h-8 text-brand" />
+                <UsersIcon className="w-8 h-8 text-brand" />
               </m.div>
 
               {/* Circle name */}
@@ -251,7 +251,7 @@ function JoinCircleContent() {
                 className="flex items-center justify-center gap-2 text-sm text-text-secondary mb-5"
               >
                 <span className="inline-flex items-center gap-1">
-                  <Crown className="w-3.5 h-3.5 text-brand" />
+                  <CrownIcon weight="fill" className="w-3.5 h-3.5 text-brand" />
                   {preview.hostName}
                 </span>
                 <span>&middot;</span>
@@ -335,7 +335,7 @@ function JoinCircleContent() {
               }}
               className="text-sm text-text-secondary hover:text-text-primary transition-colors inline-flex items-center gap-1.5"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeftIcon className="w-4 h-4" />
               Use a different code
             </button>
           </m.div>

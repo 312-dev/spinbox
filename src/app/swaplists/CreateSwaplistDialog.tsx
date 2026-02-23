@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { compressImageForSpotify } from '@/lib/image-compress';
-import { ImagePlus, Pencil, Plus } from 'lucide-react';
+import { ImageSquareIcon, PencilSimpleIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   Dialog,
   DialogContent,
@@ -142,7 +142,7 @@ export default function CreateSwaplistDialog({
                         title="Add a member"
                         className="w-7 h-7 rounded-full ring-2 ring-surface shrink-0 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
                       >
-                        <Plus className="w-3.5 h-3.5 text-text-tertiary" />
+                        <PlusIcon className="w-3.5 h-3.5 text-text-tertiary" />
                       </button>
                     )}
                 </div>
@@ -166,13 +166,13 @@ export default function CreateSwaplistDialog({
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 border border-dashed border-white/20 rounded-xl gap-1">
-                    <ImagePlus className="w-5 h-5 text-text-tertiary" />
+                    <ImageSquareIcon className="w-5 h-5 text-text-tertiary" />
                     <span className="text-xs text-text-tertiary">Add photo</span>
                   </div>
                 )}
                 {createImagePreview && (
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
-                    <Pencil className="w-4 h-4 text-white" />
+                    <PencilSimpleIcon className="w-4 h-4 text-white" />
                     <span className="text-xs font-medium text-white">Change</span>
                   </div>
                 )}

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
-import { Plus, Minus } from 'lucide-react';
+import { PlusIcon, MinusIcon } from '@phosphor-icons/react';
 import { TrackListRow, TRACK_ROW_GRID_COLUMNS } from '@/components/ui/track-list-row';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
@@ -171,9 +171,9 @@ export default function OutcastTracksView({
                               }`}
                             >
                               {isSaved ? (
-                                <Minus className="w-3 h-3" />
+                                <MinusIcon className="w-3 h-3" />
                               ) : (
-                                <Plus className="w-3 h-3" />
+                                <PlusIcon className="w-3 h-3" />
                               )}
                             </button>
                           </TooltipTrigger>

@@ -6,7 +6,7 @@ import { m } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { useAlbumColors } from '@/hooks/useAlbumColors';
 import { darken, rgbaCss } from '@/lib/color-extract';
-import { LogOut, Zap } from 'lucide-react';
+import { SignOutIcon, LightningIcon } from '@phosphor-icons/react';
 import ProfileHero from './ProfileHero';
 import NotificationSettings from './NotificationSettings';
 import { SectionHeader, ToggleRow } from './ProfileToggle';
@@ -98,7 +98,7 @@ function ProfileContent({ user, stats }: ProfileClientProps) {
           <SectionHeader label="Listening" />
           <div className="px-4 pb-4">
             <ToggleRow
-              icon={<Zap className="w-[18px] h-[18px] text-accent-green" />}
+              icon={<LightningIcon className="w-[18px] h-[18px] text-accent-green" />}
               label="Auto-reactions"
               description="Skip = thumbs down, save to library = thumbs up"
               enabled={user.autoNegativeReactions}
@@ -120,7 +120,7 @@ function ProfileContent({ user, stats }: ProfileClientProps) {
             type="submit"
             className="btn-pill w-full flex items-center justify-center gap-2 text-danger/80 border border-danger/20 hover:border-danger/40 hover:text-danger hover:bg-danger/[0.06] transition-all"
           >
-            <LogOut className="w-4 h-4" />
+            <SignOutIcon className="w-4 h-4" />
             Log out
           </button>
         </m.form>

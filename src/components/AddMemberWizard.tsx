@@ -3,16 +3,16 @@
 import { useState } from 'react';
 import { m, AnimatePresence } from 'motion/react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Check,
-  Copy,
-  Mail,
-  ExternalLink,
-  AlertCircle,
-  Link2,
-  Share2,
-} from 'lucide-react';
+  CaretLeftIcon,
+  CaretRightIcon,
+  CheckIcon,
+  CopyIcon,
+  EnvelopeIcon,
+  ArrowSquareOutIcon,
+  WarningCircleIcon,
+  LinkIcon,
+  ShareNetworkIcon,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import GlassDrawer from '@/components/ui/glass-drawer';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
@@ -154,7 +154,7 @@ export default function AddMemberWizard({
                       className="text-brand hover:underline inline-flex items-center gap-1"
                     >
                       Spotify Developer Dashboard
-                      <ExternalLink className="w-3 h-3" />
+                      <ArrowSquareOutIcon className="w-3 h-3" />
                     </a>
                   </m.li>
 
@@ -190,7 +190,7 @@ export default function AddMemberWizard({
 
                 {/* Info callout */}
                 <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-sm text-amber-200 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                  <WarningCircleIcon className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                   <span>This step is required by Spotify before they can join your circle.</span>
                 </div>
 
@@ -201,7 +201,7 @@ export default function AddMemberWizard({
                     onClick={handleClose}
                     className="btn-pill btn-pill-secondary flex items-center gap-1.5"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <CaretLeftIcon className="w-4 h-4" />
                     Back
                   </button>
                   <button
@@ -213,7 +213,7 @@ export default function AddMemberWizard({
                     className="btn-pill btn-pill-primary flex-1 flex items-center justify-center gap-2"
                   >
                     Next
-                    <ChevronRight className="w-4 h-4" />
+                    <CaretRightIcon className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -250,9 +250,9 @@ export default function AddMemberWizard({
                   </code>
                   <span className="shrink-0 text-text-secondary group-hover:text-text-primary transition-colors">
                     {copied ? (
-                      <Check className="w-5 h-5 text-accent-green" />
+                      <CheckIcon weight="bold" className="w-5 h-5 text-accent-green" />
                     ) : (
-                      <Copy className="w-5 h-5" />
+                      <CopyIcon className="w-5 h-5" />
                     )}
                   </span>
                 </button>
@@ -266,12 +266,12 @@ export default function AddMemberWizard({
                   >
                     {linkCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-accent-green" />
+                        <CheckIcon weight="bold" className="w-3.5 h-3.5 text-accent-green" />
                         <span className="text-accent-green">Copied!</span>
                       </>
                     ) : (
                       <>
-                        <Link2 className="w-3.5 h-3.5" />
+                        <LinkIcon className="w-3.5 h-3.5" />
                         Copy Link
                       </>
                     )}
@@ -282,7 +282,7 @@ export default function AddMemberWizard({
                       onClick={handleNativeShare}
                       className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
                     >
-                      <Share2 className="w-3.5 h-3.5" />
+                      <ShareNetworkIcon className="w-3.5 h-3.5" />
                       Share
                     </button>
                   )}
@@ -309,7 +309,7 @@ export default function AddMemberWizard({
                       disabled={!email.trim() || isSending}
                       className="btn-pill btn-pill-primary flex items-center gap-1.5 disabled:opacity-50"
                     >
-                      <Mail className="w-4 h-4" />
+                      <EnvelopeIcon className="w-4 h-4" />
                       {isSending ? 'Sending...' : 'Send'}
                     </button>
                   </div>
@@ -328,7 +328,7 @@ export default function AddMemberWizard({
                     }}
                     className="btn-pill btn-pill-secondary flex items-center gap-1.5"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <CaretLeftIcon className="w-4 h-4" />
                     Back
                   </button>
                   <button

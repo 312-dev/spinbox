@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { m } from 'motion/react';
-import { Copy, Check, Link2 } from 'lucide-react';
+import { CopyIcon, CheckIcon, LinkIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 
@@ -63,9 +63,9 @@ export default function InviteCodeSection({
           aria-label="Copy invite code"
         >
           {inviteCopied ? (
-            <Check className="w-4 h-4 text-green-400" />
+            <CheckIcon weight="bold" className="w-4 h-4 text-green-400" />
           ) : (
-            <Copy className="w-4 h-4 text-text-tertiary" />
+            <CopyIcon className="w-4 h-4 text-text-tertiary" />
           )}
         </button>
       </div>
@@ -81,9 +81,9 @@ export default function InviteCodeSection({
           aria-label="Copy share link"
         >
           {linkCopied ? (
-            <Check className="w-4 h-4 text-green-400" />
+            <CheckIcon weight="bold" className="w-4 h-4 text-green-400" />
           ) : (
-            <Link2 className="w-4 h-4 text-text-tertiary" />
+            <LinkIcon className="w-4 h-4 text-text-tertiary" />
           )}
         </button>
       </div>

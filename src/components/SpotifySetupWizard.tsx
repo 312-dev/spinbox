@@ -2,7 +2,13 @@
 
 import { useState, useMemo } from 'react';
 import { m, AnimatePresence } from 'motion/react';
-import { ExternalLink, Copy, Check, ChevronRight, ChevronLeft } from 'lucide-react';
+import {
+  ArrowSquareOutIcon,
+  CopyIcon,
+  CheckIcon,
+  CaretRightIcon,
+  CaretLeftIcon,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import GlassDrawer from '@/components/ui/glass-drawer';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
@@ -191,7 +197,7 @@ export default function SpotifySetupWizard({ isOpen, onClose }: SpotifySetupWiza
             className="text-sm text-text-tertiary hover:text-text-secondary transition-colors inline-flex items-center gap-1"
           >
             Need help?
-            <ExternalLink className="w-3 h-3" />
+            <ArrowSquareOutIcon className="w-3 h-3" />
           </a>
         </div>
       </div>
@@ -232,7 +238,7 @@ function StepOne({
             className="text-brand hover:underline inline-flex items-center gap-1"
           >
             developer.spotify.com/dashboard
-            <ExternalLink className="w-3 h-3" />
+            <ArrowSquareOutIcon className="w-3 h-3" />
           </a>
         </m.li>
 
@@ -281,9 +287,9 @@ function StepOne({
                   aria-label="Copy redirect URI"
                 >
                   {copied ? (
-                    <Check className="w-4 h-4 text-green-400" />
+                    <CheckIcon weight="bold" className="w-4 h-4 text-green-400" />
                   ) : (
-                    <Copy className="w-4 h-4 text-text-tertiary" />
+                    <CopyIcon className="w-4 h-4 text-text-tertiary" />
                   )}
                 </button>
               </div>
@@ -315,7 +321,7 @@ function StepOne({
           className="btn-pill btn-pill-primary w-full flex items-center justify-center gap-2"
         >
           Next
-          <ChevronRight className="w-4 h-4" />
+          <CaretRightIcon className="w-4 h-4" />
         </button>
       </m.div>
     </div>
@@ -389,7 +395,7 @@ function StepTwo({
           onClick={onBack}
           className="btn-pill btn-pill-secondary flex items-center gap-1.5"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <CaretLeftIcon className="w-4 h-4" />
           Back
         </button>
         <button

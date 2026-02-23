@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { m } from 'motion/react';
-import { ArrowLeft, Trash2, LogOut } from 'lucide-react';
+import { ArrowLeftIcon, TrashIcon, SignOutIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import AddMemberWizard from '@/components/AddMemberWizard';
@@ -208,7 +208,7 @@ export default function CircleSettingsClient({ circle, isHost }: CircleSettingsC
             className="text-text-secondary hover:text-text-primary transition-colors"
             aria-label="Back to dashboard"
           >
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeftIcon className="w-6 h-6" />
           </button>
           <h1 className="text-2xl font-bold text-text-primary">Circle Settings</h1>
         </m.div>
@@ -286,7 +286,7 @@ export default function CircleSettingsClient({ circle, isHost }: CircleSettingsC
               onClick={() => setShowDeleteDialog(true)}
               className="w-full flex items-center justify-center gap-2 text-sm text-red-400 hover:text-red-300 transition-colors py-2"
             >
-              <Trash2 className="w-4 h-4" />
+              <TrashIcon className="w-4 h-4" />
               Delete Circle
             </button>
           ) : (
@@ -295,7 +295,7 @@ export default function CircleSettingsClient({ circle, isHost }: CircleSettingsC
               onClick={() => setShowLeaveDialog(true)}
               className="w-full flex items-center justify-center gap-2 text-sm text-red-400 hover:text-red-300 transition-colors py-2"
             >
-              <LogOut className="w-4 h-4" />
+              <SignOutIcon className="w-4 h-4" />
               Leave Circle
             </button>
           )}

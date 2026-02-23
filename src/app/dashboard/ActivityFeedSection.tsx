@@ -4,7 +4,14 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { m } from 'motion/react';
-import { ChevronRight, ListMusic, Headphones, UserPlus, Plus, Disc3 } from 'lucide-react';
+import {
+  CaretRightIcon,
+  PlaylistIcon,
+  HeadphonesIcon,
+  UserPlusIcon,
+  PlusIcon,
+  VinylRecordIcon,
+} from '@phosphor-icons/react';
 import { springs } from '@/lib/motion';
 import ActivityEventCard from '@/components/ActivityEventCard';
 import { groupActivityEvents } from '@/lib/activity-utils';
@@ -113,7 +120,7 @@ export default function ActivityFeedSection({ activeCircleId, context }: Activit
           className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
         >
           See all
-          <ChevronRight className="w-3.5 h-3.5" />
+          <CaretRightIcon className="w-3.5 h-3.5" />
         </Link>
       </div>
 
@@ -190,7 +197,7 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     ctas.push({
       key: 'invite',
       href: '/profile',
-      icon: <UserPlus className="w-4 h-4 text-purple-400" />,
+      icon: <UserPlusIcon className="w-4 h-4 text-purple-400" />,
       iconBg: 'bg-purple-500/15',
       title: 'Invite friends to your circle',
       subtitle: 'Activity shows up once others join',
@@ -201,7 +208,7 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     ctas.push({
       key: 'create',
       href: '/swaplists?action=create',
-      icon: <Plus className="w-4 h-4 text-brand" />,
+      icon: <PlusIcon className="w-4 h-4 text-brand" />,
       iconBg: 'bg-brand/15',
       title: 'Create your first Swaplist',
       subtitle: 'Start a shared playlist with your circle',
@@ -212,7 +219,7 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     ctas.push({
       key: 'add-tracks',
       href: playlistHref,
-      icon: <ListMusic className="w-4 h-4 text-brand" />,
+      icon: <PlaylistIcon className="w-4 h-4 text-brand" />,
       iconBg: 'bg-brand/15',
       title: 'Add tracks to a Swaplist',
       subtitle: 'Drop some songs for your crew',
@@ -223,7 +230,7 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     ctas.push({
       key: 'listen',
       href: playlistHref,
-      icon: <Headphones className="w-4 h-4 text-accent-green" />,
+      icon: <HeadphonesIcon className="w-4 h-4 text-accent-green" />,
       iconBg: 'bg-accent-green/15',
       title: `${totalUnplayed} unplayed track${totalUnplayed === 1 ? '' : 's'} waiting`,
       subtitle: 'Listen and your activity shows up here',
@@ -234,7 +241,7 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     ctas.push({
       key: 'react',
       href: playlistHref,
-      icon: <Disc3 className="w-4 h-4 text-amber-400" />,
+      icon: <VinylRecordIcon className="w-4 h-4 text-amber-400" />,
       iconBg: 'bg-amber-400/15',
       title: 'Swipe on tracks',
       subtitle: 'React to your crew\u2019s picks',
@@ -245,7 +252,7 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     ctas.push({
       key: 'invite-more',
       href: '/profile',
-      icon: <UserPlus className="w-4 h-4 text-purple-400" />,
+      icon: <UserPlusIcon className="w-4 h-4 text-purple-400" />,
       iconBg: 'bg-purple-500/15',
       title: 'Grow your circle',
       subtitle: 'More friends means more music to discover',
@@ -280,7 +287,7 @@ function EmptyFeedCtas({ context }: { context: ActivityFeedSectionProps['context
               <p className="text-sm font-medium text-text-primary">{cta.title}</p>
               <p className="text-xs text-text-tertiary">{cta.subtitle}</p>
             </div>
-            <ChevronRight className="w-4 h-4 text-text-tertiary group-hover:text-text-secondary transition-colors shrink-0" />
+            <CaretRightIcon className="w-4 h-4 text-text-tertiary group-hover:text-text-secondary transition-colors shrink-0" />
           </Link>
         ))}
       </div>

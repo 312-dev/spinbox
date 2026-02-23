@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { Plus, Download, ArrowUpDown } from 'lucide-react';
+import { PlusIcon, DownloadSimpleIcon, ArrowsDownUpIcon } from '@phosphor-icons/react';
 import { m } from 'motion/react';
 import { springs } from '@/lib/motion';
 import ReauthOverlay from '@/components/ReauthOverlay';
@@ -115,14 +115,14 @@ export default function SwaplistsClient({
               className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/15 transition-colors"
               aria-label="Import from Spotify"
             >
-              <Download className="w-4.5 h-4.5 text-text-secondary" />
+              <DownloadSimpleIcon className="w-4.5 h-4.5 text-text-secondary" />
             </button>
             <button
               onClick={() => setShowCreate(true)}
               className="w-9 h-9 rounded-full bg-accent-lime flex items-center justify-center"
               aria-label="Create a Swaplist"
             >
-              <Plus className="w-4.5 h-4.5 text-black" strokeWidth={2.5} />
+              <PlusIcon className="w-4.5 h-4.5 text-black" strokeWidth={2.5} />
             </button>
           </div>
         </div>
@@ -231,7 +231,7 @@ function SortViewControls({
           className="p-1.5 rounded-full text-text-tertiary hover:text-text-secondary transition-colors"
           aria-label={sortDir === 'desc' ? 'Sort ascending' : 'Sort descending'}
         >
-          <ArrowUpDown
+          <ArrowsDownUpIcon
             className={`w-3.5 h-3.5 transition-transform ${sortDir === 'asc' ? 'rotate-180' : ''}`}
           />
         </button>

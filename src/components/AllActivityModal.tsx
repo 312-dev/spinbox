@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { m, AnimatePresence } from 'motion/react';
-import { X } from 'lucide-react';
+import { XIcon } from '@phosphor-icons/react';
 import { springs } from '@/lib/motion';
 import AlbumArt from '@/components/AlbumArt';
 import { SkeletonRows } from '@/components/ui/skeleton-row';
@@ -58,7 +58,7 @@ export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => 
               onClick={onClose}
               className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
             >
-              <X className="w-3.5 h-3.5 text-text-secondary" />
+              <XIcon className="w-3.5 h-3.5 text-text-secondary" />
             </button>
           </div>
 

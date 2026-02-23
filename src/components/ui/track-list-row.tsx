@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
-import { Music, Play } from 'lucide-react';
+import { MusicNoteIcon, PlayIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
@@ -122,13 +122,13 @@ function AlbumArtCell({
             grayscaleClasses
           )}
         >
-          <Music className="w-4 h-4 text-white/30" />
+          <MusicNoteIcon className="w-4 h-4 text-white/30" />
         </div>
       )}
 
       {isHovered && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-lg">
-          <Play className="w-4 h-4 text-white fill-white" />
+          <PlayIcon weight="fill" className="w-4 h-4 text-white" />
         </div>
       )}
 

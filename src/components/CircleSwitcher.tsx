@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { m, AnimatePresence } from 'motion/react';
-import { ChevronDown, ChevronUp, Plus, Users } from 'lucide-react';
+import { CaretDownIcon, CaretUpIcon, PlusIcon, UsersIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import SpotifySetupWizard from '@/components/SpotifySetupWizard';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
@@ -106,7 +106,9 @@ export default function CircleSwitcher() {
             userHostsCircle ? 'bg-white/5' : 'bg-brand/10'
           }`}
         >
-          <Plus className={`w-5 h-5 ${userHostsCircle ? 'text-text-tertiary' : 'text-brand'}`} />
+          <PlusIcon
+            className={`w-5 h-5 ${userHostsCircle ? 'text-text-tertiary' : 'text-brand'}`}
+          />
         </div>
         <div className="flex-1 min-w-0">
           <span
@@ -139,12 +141,12 @@ export default function CircleSwitcher() {
             className="w-5 h-5 rounded-full object-cover shrink-0"
           />
         ) : (
-          <Users className="w-3.5 h-3.5 text-brand shrink-0" />
+          <UsersIcon className="w-3.5 h-3.5 text-brand shrink-0" />
         )}
         <span className="text-sm font-semibold text-text-primary truncate max-w-45">
           {activeCircleName ?? 'Select circle'}
         </span>
-        <ChevronDown className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+        <CaretDownIcon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
       </button>
 
       {/* Backdrop */}
@@ -193,12 +195,12 @@ export default function CircleSwitcher() {
                     className="w-5 h-5 rounded-full object-cover shrink-0"
                   />
                 ) : (
-                  <Users className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <UsersIcon className="w-3.5 h-3.5 text-brand shrink-0" />
                 )}
                 <span className="text-sm font-semibold text-text-primary truncate max-w-45">
                   {activeCircleName ?? 'Select circle'}
                 </span>
-                <ChevronUp className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+                <CaretUpIcon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
               </button>
             </div>
 

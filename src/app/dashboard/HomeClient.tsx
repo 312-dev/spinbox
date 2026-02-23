@@ -5,7 +5,15 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { m } from 'motion/react';
-import { Sunrise, Sun, Moon, ChevronRight, Plus, Download } from 'lucide-react';
+import type { Icon } from '@phosphor-icons/react';
+import {
+  SunHorizonIcon,
+  SunIcon,
+  MoonIcon,
+  CaretRightIcon,
+  PlusIcon,
+  DownloadSimpleIcon,
+} from '@phosphor-icons/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { extractColors, rgbaCss, darken } from '@/lib/color-extract';
 import PlaylistCard from '@/components/PlaylistCard';
@@ -57,13 +65,13 @@ interface HomeClientProps {
   }>;
 }
 
-function getGreeting(): { text: string; Icon: typeof Sunrise; color: string } {
+function getGreeting(): { text: string; Icon: Icon; color: string } {
   const hour = new Date().getHours();
   // Gen Alpha hours: up until 3:30am, wake up around noon
-  if (hour < 4) return { text: 'Good evening', Icon: Moon, color: 'text-purple-400' };
-  if (hour < 12) return { text: 'Good morning', Icon: Sunrise, color: 'text-orange-300' };
-  if (hour < 17) return { text: 'Good afternoon', Icon: Sun, color: 'text-amber-400' };
-  return { text: 'Good evening', Icon: Moon, color: 'text-purple-400' };
+  if (hour < 4) return { text: 'Good evening', Icon: MoonIcon, color: 'text-purple-400' };
+  if (hour < 12) return { text: 'Good morning', Icon: SunHorizonIcon, color: 'text-orange-300' };
+  if (hour < 17) return { text: 'Good afternoon', Icon: SunIcon, color: 'text-amber-400' };
+  return { text: 'Good evening', Icon: MoonIcon, color: 'text-purple-400' };
 }
 
 export default function HomeClient({
@@ -279,7 +287,7 @@ export default function HomeClient({
                 className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
               >
                 Show all
-                <ChevronRight className="w-3.5 h-3.5" />
+                <CaretRightIcon className="w-3.5 h-3.5" />
               </Link>
             </div>
             <div className="flex gap-3 overflow-x-auto scrollbar-none px-4 snap-x snap-mandatory">
@@ -315,14 +323,14 @@ export default function HomeClient({
               </p>
               <div className="flex items-center justify-center gap-2">
                 <Link href="/swaplists?action=create" className="btn-pill btn-pill-primary text-sm">
-                  <Plus className="w-4 h-4" />
+                  <PlusIcon className="w-4 h-4" />
                   Create
                 </Link>
                 <Link
                   href="/swaplists?action=import"
                   className="btn-pill btn-pill-secondary text-sm"
                 >
-                  <Download className="w-4 h-4" />
+                  <DownloadSimpleIcon className="w-4 h-4" />
                   Import
                 </Link>
               </div>

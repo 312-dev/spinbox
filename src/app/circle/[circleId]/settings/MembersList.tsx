@@ -2,7 +2,7 @@
 
 import { m } from 'motion/react';
 import Image from 'next/image';
-import { Crown, Trash2, UserPlus } from 'lucide-react';
+import { CrownIcon, TrashIcon, UserPlusIcon } from '@phosphor-icons/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import type { CircleMember } from './types';
 
@@ -66,7 +66,7 @@ export default function MembersList({
                 </p>
                 {isMemberHost && (
                   <span className="inline-flex items-center gap-1 text-[11px] text-brand">
-                    <Crown className="w-2.5 h-2.5" />
+                    <CrownIcon weight="fill" className="w-2.5 h-2.5" />
                     Host
                   </span>
                 )}
@@ -80,7 +80,7 @@ export default function MembersList({
                   className="shrink-0 p-1.5 rounded-lg hover:bg-white/10 transition-colors"
                   aria-label={`Remove ${member.displayName}`}
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-text-tertiary" />
+                  <TrashIcon className="w-3.5 h-3.5 text-text-tertiary" />
                 </button>
               )}
             </m.div>
@@ -98,7 +98,7 @@ export default function MembersList({
             onClick={onAddMember}
             className="flex items-center justify-center gap-1.5 text-sm text-brand hover:text-brand-hover transition-colors py-1 w-full"
           >
-            <UserPlus className="w-3.5 h-3.5" />
+            <UserPlusIcon className="w-3.5 h-3.5" />
             Add a Member
           </button>
         ))}

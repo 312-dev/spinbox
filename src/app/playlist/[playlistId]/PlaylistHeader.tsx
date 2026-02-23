@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Crown, RefreshCw, UserPlus } from 'lucide-react';
+import { CrownIcon, ArrowsClockwiseIcon, UserPlusIcon } from '@phosphor-icons/react';
 import type { TrackData, PlaylistMember } from './types';
 
 interface PlaylistHeaderProps {
@@ -91,7 +91,7 @@ function MemberAvatarStack({ members, ownerId }: { members: PlaylistMember[]; ow
           )}
           {m.id === ownerId && (
             <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-yellow-400 ring-[1.5px] ring-background flex items-center justify-center">
-              <Crown className="w-1.5 h-1.5 text-black fill-black" />
+              <CrownIcon weight="fill" className="w-1.5 h-1.5 text-black" />
             </div>
           )}
         </div>
@@ -206,7 +206,9 @@ export default function PlaylistHeader({
           aria-label="Sync from Spotify"
         >
           <div className="w-10 h-10 rounded-full bg-white/[0.07] ring-1 ring-white/8 flex items-center justify-center group-hover:bg-white/12 transition-colors">
-            <RefreshCw className={`w-4 h-4 text-text-secondary ${syncing ? 'animate-spin' : ''}`} />
+            <ArrowsClockwiseIcon
+              className={`w-4 h-4 text-text-secondary ${syncing ? 'animate-spin' : ''}`}
+            />
           </div>
           <span className="text-[10px] font-medium text-text-tertiary tracking-wider uppercase">
             Sync
@@ -219,7 +221,7 @@ export default function PlaylistHeader({
             aria-label="Invite members"
           >
             <div className="w-10 h-10 rounded-full bg-white/[0.07] ring-1 ring-white/8 flex items-center justify-center group-hover:bg-white/12 transition-colors">
-              <UserPlus className="w-4 h-4 text-text-secondary" />
+              <UserPlusIcon className="w-4 h-4 text-text-secondary" />
             </div>
             <span className="text-[10px] font-medium text-text-tertiary tracking-wider uppercase">
               Invite

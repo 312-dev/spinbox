@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { SpinnerGapIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 interface SpinnerProps {
@@ -7,5 +7,5 @@ interface SpinnerProps {
 }
 
 export function Spinner({ size = 16, className }: SpinnerProps) {
-  return <Loader2 size={size} className={cn('animate-spin', className)} />;
+  return <SpinnerGapIcon size={size} className={cn('animate-spin', className)} />;
 }

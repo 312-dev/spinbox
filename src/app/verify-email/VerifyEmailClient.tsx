@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { m } from 'motion/react';
-import { Mail, CheckCircle, LogOut, ArrowLeft } from 'lucide-react';
+import { EnvelopeIcon, CheckCircleIcon, SignOutIcon, ArrowLeftIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { springs } from '@/lib/motion';
 
@@ -186,7 +186,7 @@ export default function VerifyEmailClient({
             {/* Icon */}
             <div className="flex justify-center mb-5">
               <div className="w-14 h-14 rounded-full bg-brand/15 flex items-center justify-center">
-                <Mail className="w-7 h-7 text-brand" />
+                <EnvelopeIcon className="w-7 h-7 text-brand" />
               </div>
             </div>
 
@@ -236,7 +236,7 @@ export default function VerifyEmailClient({
             {/* Icon */}
             <div className="flex justify-center mb-5">
               <div className="w-14 h-14 rounded-full bg-brand/15 flex items-center justify-center">
-                <CheckCircle className="w-7 h-7 text-brand" />
+                <CheckCircleIcon className="w-7 h-7 text-brand" />
               </div>
             </div>
 
@@ -264,7 +264,7 @@ export default function VerifyEmailClient({
                 disabled={isLoading}
                 className="flex items-center justify-center gap-1.5 w-full text-sm text-text-secondary hover:text-text-primary transition-colors py-2"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeftIcon className="w-3.5 h-3.5" />
                 Use a different email
               </button>
             </div>
@@ -284,7 +284,7 @@ export default function VerifyEmailClient({
             type="submit"
             className="flex items-center gap-1.5 text-text-tertiary text-sm hover:text-text-secondary transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <SignOutIcon className="w-3.5 h-3.5" />
             Log out
           </button>
         </form>
