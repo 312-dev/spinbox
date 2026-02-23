@@ -14,8 +14,16 @@ export default function WalkthroughNarration({
   const step = WALKTHROUGH_STEPS[currentStep]!;
   return (
     <>
-      {/* Rotating subtitle -- fixed height to prevent layout shift */}
-      <div className="h-[5.5rem] sm:h-[4rem] relative mb-4 sm:mb-10">
+      {/* Rotating subtitle — natural height anchored to longest step so layout never shifts */}
+      <div className="relative mb-4 sm:mb-6">
+        {/* Height anchor — opacity-0 so it's invisible but still occupies space */}
+        <p
+          className="opacity-0 select-none pointer-events-none text-lg sm:text-xl font-normal max-w-sm mx-auto lg:mx-0"
+          aria-hidden="true"
+        >
+          Just listen on Spotify. Once everyone&apos;s heard a track, it leaves the Swaplist
+          automatically.
+        </p>
         <AnimatePresence mode="wait">
           <m.p
             key={currentStep}
@@ -31,7 +39,7 @@ export default function WalkthroughNarration({
       </div>
 
       {/* Clickable step dots */}
-      <div className="flex items-center gap-1.5 mt-6 mb-3 sm:mb-8 justify-center lg:justify-start">
+      <div className="flex items-center gap-1.5 mb-3 sm:mb-8 justify-center lg:justify-start">
         {WALKTHROUGH_STEPS.map((s, i) => (
           <button
             key={s.id}

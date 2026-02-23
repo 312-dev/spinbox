@@ -119,9 +119,9 @@ function AnimatedArchive({ inView, delay }: { inView: boolean; delay: number }) 
 }
 
 const INBOX_BULLETS = [
-  { key: 'add', text: 'Friends add tracks to the shared inbox' },
-  { key: 'react', text: 'React with swipe or double-tap' },
-  { key: 'archive', text: 'Tracks archive when everyone listens' },
+  { key: 'add', text: 'Everyone adds their picks to the Swaplist' },
+  { key: 'react', text: 'Swipe right on bangers, left on skips' },
+  { key: 'archive', text: 'Liked tracks to Spotify, skips to Outcasts' },
 ] as const;
 
 export function InboxBullets({ inView }: { inView: boolean }) {
@@ -164,7 +164,7 @@ export default function PlaylistPanelMockup() {
         <div className="flex items-center gap-3 p-4 pb-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/mockup/weekend-vibes.jpg"
+            src="/images/mockup/weekend-vibes.svg"
             alt=""
             className="w-10 h-10 rounded-lg object-cover shrink-0"
           />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { m } from 'motion/react';
 import { springs } from '@/lib/motion';
 
@@ -15,6 +16,88 @@ const AVATAR_GRADIENTS = [
 ];
 const AVATAR_INITIALS = ['S', 'M', 'J', 'A', 'K', 'R'];
 
+type Cleanup = (() => void)[];
+type SetStr = Dispatch<SetStateAction<string>>;
+type SetNum = Dispatch<SetStateAction<number>>;
+
+function randomChar() {
+  return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)]!;
+}
+
+function generateTarget(): string[] {
+  return Array.from({ length: 6 }, randomChar);
+}
+
+// Pre-schedule all 5 join events with organic timing patterns.
+// Produces bursts, quick follows, and slow joins — never evenly spaced.
+function generateDelays(): number[] {
+  const delays: number[] = [];
+  let t = 0;
+  let i = 0;
+  while (i < 5) {
+    const roll = Math.random();
+    if (roll < 0.28 && i + 1 < 5) {
+      // Burst: two members join nearly back-to-back
+      t += Math.random() * 500 + 600;
+      delays.push(t);
+      t += Math.random() * 150 + 80;
+      delays.push(t);
+      i += 2;
+    } else if (roll < 0.55) {
+      // Quick follow
+      t += Math.random() * 300 + 400;
+      delays.push(t);
+      i++;
+    } else {
+      // Longer pause
+      t += Math.random() * 700 + 800;
+      delays.push(t);
+      i++;
+    }
+  }
+  return delays;
+}
+
+function quickScramble(setDisplayCode: SetStr, cleanups: Cleanup) {
+  const target = generateTarget();
+  let tick = 0;
+  const id = setInterval(() => {
+    tick++;
+    const settled = Math.floor((tick / 5) * 6);
+    setDisplayCode(
+      Array.from({ length: 6 }, (_, i) => (i < settled ? target[i]! : randomChar())).join('')
+    );
+    if (tick >= 5) {
+      clearInterval(id);
+      setDisplayCode(target.join(''));
+    }
+  }, 18);
+  cleanups.push(() => clearInterval(id));
+}
+
+function run(setMemberCount: SetNum, setCycle: SetNum, setDisplayCode: SetStr, cleanups: Cleanup) {
+  const delays = generateDelays();
+
+  delays.forEach((delay, idx) => {
+    const t = setTimeout(() => {
+      setMemberCount(idx + 2);
+      quickScramble(setDisplayCode, cleanups);
+    }, delay);
+    cleanups.push(() => clearTimeout(t));
+  });
+
+  const last = delays.at(-1)!;
+  // Hold long enough that the full cycle (joins + hold) is always 4–8s
+  const hold = Math.max(1000, 4500 - last);
+  const resetT = setTimeout(() => {
+    setMemberCount(1);
+    setCycle((c) => c + 1);
+    const t2 = setTimeout(() => run(setMemberCount, setCycle, setDisplayCode, cleanups), 300);
+    cleanups.push(() => clearTimeout(t2));
+  }, last + hold);
+  cleanups.push(() => clearTimeout(resetT));
+}
+
 export default function CircleMockup({ isInView }: { isInView: boolean }) {
   const [displayCode, setDisplayCode] = useState('AX7K2M');
   const [memberCount, setMemberCount] = useState(1);
@@ -25,60 +108,14 @@ export default function CircleMockup({ isInView }: { isInView: boolean }) {
     if (!isInView || hasStarted.current) return;
     hasStarted.current = true;
 
-    function randomChar() {
-      return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)]!;
-    }
-    function generateTarget(): string[] {
-      return Array.from({ length: 6 }, randomChar);
-    }
-
-    const cleanups: (() => void)[] = [];
-    let count = 1;
-
-    function scrambleThenAdvance() {
-      const target = generateTarget();
-      let tick = 0;
-      const totalTicks = 12;
-
-      const interval = setInterval(() => {
-        tick++;
-        const settled = Math.floor((tick / totalTicks) * 6);
-        const display = Array.from({ length: 6 }, (_, i) =>
-          i < settled ? target[i]! : randomChar()
-        ).join('');
-        setDisplayCode(display);
-
-        if (tick >= totalTicks) {
-          clearInterval(interval);
-          setDisplayCode(target.join(''));
-          count++;
-          setMemberCount(count);
-
-          if (count >= 6) {
-            const t = setTimeout(() => {
-              count = 1;
-              setMemberCount(1);
-              setCycle((c) => c + 1);
-              const t2 = setTimeout(scrambleThenAdvance, 600);
-              cleanups.push(() => clearTimeout(t2));
-            }, 2500);
-            cleanups.push(() => clearTimeout(t));
-          } else {
-            const t = setTimeout(scrambleThenAdvance, 2000);
-            cleanups.push(() => clearTimeout(t));
-          }
-        }
-      }, 50);
-      cleanups.push(() => clearInterval(interval));
-    }
-
-    const t = setTimeout(scrambleThenAdvance, 2000);
-    cleanups.push(() => clearTimeout(t));
+    const cleanups: Cleanup = [];
+    const initT = setTimeout(() => run(setMemberCount, setCycle, setDisplayCode, cleanups), 300);
+    cleanups.push(() => clearTimeout(initT));
 
     return () => cleanups.forEach((fn) => fn());
   }, [isInView]);
 
-  const memberNames = ['Sarah', 'Mike', 'Jess', 'Alex', 'Kate', 'Ryan'];
+  const memberNames = ['Zoe', 'Mike', 'Jess', 'Alex', 'Kate', 'Ryan'];
 
   return (
     <div className="relative py-4 select-none">

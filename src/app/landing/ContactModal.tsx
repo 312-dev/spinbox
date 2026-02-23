@@ -1,6 +1,6 @@
 'use client';
 
-import { Github, Globe, Mail } from 'lucide-react';
+import { GithubLogoIcon, GlobeIcon, EnvelopeIcon } from '@phosphor-icons/react';
 import {
   Dialog,
   DialogContent,
@@ -34,7 +34,7 @@ export default function ContactModal({
             href="mailto:ope@312.dev"
             className="btn-pill btn-pill-primary w-full flex items-center justify-center gap-2"
           >
-            <Mail className="w-4 h-4" />
+            <EnvelopeIcon className="w-4 h-4" />
             ope@312.dev
           </a>
           <div className="flex items-center gap-4 justify-center pt-2">
@@ -44,7 +44,7 @@ export default function ContactModal({
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
             >
-              <Github className="w-4 h-4" />
+              <GithubLogoIcon className="w-4 h-4" />
               GitHub
             </a>
             <a
@@ -53,7 +53,7 @@ export default function ContactModal({
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
             >
-              <Globe className="w-4 h-4" />
+              <GlobeIcon className="w-4 h-4" />
               312.dev
             </a>
           </div>

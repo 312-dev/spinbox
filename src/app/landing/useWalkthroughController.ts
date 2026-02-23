@@ -25,13 +25,13 @@ export default function useWalkthroughController() {
   // Enter a step -- set resting briefly, then target phase
   const enterStep = useCallback((stepIdx: number) => {
     if (transitionRef.current) clearTimeout(transitionRef.current);
+    setCurrentStep(stepIdx);
     setPhase('resting');
     setListenProgress(0);
     setShowOverlay(false);
     setSelectedEmoji(null);
     setEspressoVisible(false);
     transitionRef.current = setTimeout(() => {
-      setCurrentStep(stepIdx);
       setPhase(WALKTHROUGH_STEPS[stepIdx]!.phase);
     }, TRANSITION_MS);
   }, []);

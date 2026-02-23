@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { m, AnimatePresence } from 'motion/react';
-import { Music } from 'lucide-react';
+import { MusicNoteIcon } from '@phosphor-icons/react';
 import { springs, fade } from '@/lib/motion';
 import { useAlbumColors } from '@/hooks/useAlbumColors';
 import type { MockupPhase } from './types';
@@ -22,14 +22,23 @@ function PhoneMockupInner({
   selectedEmoji: string | null;
   espressoVisible: boolean;
 }) {
-  const coverUrl = '/images/mockup/weekend-vibes.jpg';
+  const coverUrl = '/images/mockup/weekend-vibes.svg';
   const albumColors = useAlbumColors(coverUrl);
 
-  // Live clock for status bar
+  // Live clock for status bar — synced to real minute boundaries
   const [now, setNow] = useState(() => new Date());
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
+    const tick = () => setNow(new Date());
+    const msUntilNextMinute = 60_000 - (Date.now() % 60_000);
+    const timeout = setTimeout(() => {
+      tick();
+      intervalRef.current = setInterval(tick, 60_000);
+    }, msUntilNextMinute);
+    return () => {
+      clearTimeout(timeout);
+      if (intervalRef.current !== null) clearInterval(intervalRef.current);
+    };
   }, []);
   const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
@@ -59,7 +68,7 @@ function PhoneMockupInner({
   // Espresso-specific states
   const espressoListened = phase === 'archive' ? 3 : phase === 'listening' ? listenProgress : 0;
   const espressoComplete = phase === 'archive';
-  const showEspressoReaction = phase === 'reaction' && !showOverlay && selectedEmoji !== null;
+  const showEspressoReaction = phase === 'reaction' && selectedEmoji !== null;
   const isEspressoArchiving = phase === 'archive';
 
   return (
@@ -101,7 +110,7 @@ function PhoneMockupInner({
           <div className="px-5 pt-2 pb-3 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/mockup/weekend-vibes.jpg"
+              src="/images/mockup/weekend-vibes.svg"
               alt="Weekend Vibes"
               className="w-16 h-16 mx-auto rounded-xl mb-2 shadow-lg object-cover"
             />
@@ -129,7 +138,7 @@ function PhoneMockupInner({
           {/* Tab bar */}
           <div className="flex mx-3 gap-1 mb-2">
             <div className="px-2 py-1 rounded-full bg-accent-lime text-black text-[8px] font-semibold flex items-center justify-center gap-0.5">
-              <Music className="w-2 h-2" />
+              <MusicNoteIcon className="w-2 h-2" />
               <span>Swaplist</span>
               <span className="bg-black/30 text-accent-lime text-[6px] font-bold rounded-full px-0.5 min-w-[10px] inline-flex items-center justify-center">
                 {inboxCount}
@@ -188,22 +197,25 @@ function PhoneMockupInner({
                   >
                     <m.div
                       className="relative rounded-xl overflow-hidden"
-                      animate={isEspresso && phase === 'reaction' ? { x: [0, 15, 0] } : { x: 0 }}
-                      transition={
-                        isEspresso && phase === 'reaction'
-                          ? { duration: 0.6, times: [0, 0.4, 1], ease: 'easeInOut' }
-                          : { duration: 0 }
+                      animate={
+                        isEspresso && phase === 'reaction' && showOverlay && !selectedEmoji
+                          ? { x: 72, rotate: 7 }
+                          : { x: 0, rotate: 0 }
                       }
+                      transition={(() => {
+                        if (!isEspresso || phase !== 'reaction') return springs.gentle;
+                        if (showOverlay && selectedEmoji)
+                          return { type: 'spring', stiffness: 400, damping: 35 };
+                        return { type: 'spring', stiffness: 120, damping: 18 };
+                      })()}
                     >
                       {isEspresso && (
                         <m.div
-                          className="absolute inset-0 bg-gradient-to-r from-accent-green/30 to-accent-green/10 rounded-xl"
-                          animate={phase === 'reaction' ? { opacity: [0, 0.6, 0] } : { opacity: 0 }}
-                          transition={
-                            phase === 'reaction'
-                              ? { duration: 0.6, times: [0, 0.3, 1] }
-                              : { duration: 0 }
-                          }
+                          className="absolute inset-0 bg-linear-to-r from-accent-green/30 to-accent-green/10 rounded-xl"
+                          animate={{
+                            opacity: phase === 'reaction' && showOverlay && !selectedEmoji ? 1 : 0,
+                          }}
+                          transition={fade}
                         />
                       )}
                       <div
@@ -287,38 +299,22 @@ function PhoneMockupInner({
                         )}
                       </div>
                       <AnimatePresence>
-                        {isEspresso && showOverlay && (
+                        {isEspresso && phase === 'reaction' && showOverlay && !selectedEmoji && (
                           <m.div
-                            className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40 z-10"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={fade}
+                            className="absolute top-1.5 right-2 z-20 pointer-events-none"
+                            initial={{ opacity: 0, scale: 0.5 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.5 }}
+                            transition={springs.snappy}
                           >
-                            <m.div
-                              className="rounded-2xl bg-white/10 backdrop-blur-xl border border-white/[0.12] px-2.5 py-1.5 flex gap-2 shadow-lg shadow-black/60"
-                              initial={{ scale: 0.6, opacity: 0 }}
-                              animate={{ scale: 1, opacity: 1 }}
-                              exit={{ scale: 0.6, opacity: 0 }}
-                              transition={springs.snappy}
+                            <div
+                              className="border border-accent-green/90 rounded px-1.5 py-0.5"
+                              style={{ transform: 'rotate(10deg)' }}
                             >
-                              {[
-                                '\uD83D\uDC4D',
-                                '\uD83D\uDC4E',
-                                '\uD83D\uDD25',
-                                '\u2764\uFE0F',
-                                '\uD83C\uDFB5',
-                              ].map((emoji) => (
-                                <m.span
-                                  key={emoji}
-                                  className={`text-[11px] p-1 rounded-xl leading-none transition-all ${selectedEmoji === emoji ? 'bg-white/15 ring-1 ring-white/20' : ''}`}
-                                  animate={selectedEmoji === emoji ? { scale: 1.1 } : { scale: 1 }}
-                                  transition={springs.snappy}
-                                >
-                                  {emoji}
-                                </m.span>
-                              ))}
-                            </m.div>
+                              <span className="text-[7px] font-black tracking-widest text-accent-green">
+                                LIKE
+                              </span>
+                            </div>
                           </m.div>
                         )}
                       </AnimatePresence>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { m, useInView } from 'motion/react';
-import { Play } from 'lucide-react';
+import { PlayIcon } from '@phosphor-icons/react';
 import { springs } from '@/lib/motion';
 import SpotifyIcon from './SpotifyIcon';
 import CircleMockup from './CircleMockup';
@@ -51,8 +51,8 @@ export default function FeatureShowcase({ onGetStarted }: { onGetStarted: () => 
               All your circles in one app
             </h3>
             <p className="text-base text-white/50 leading-relaxed">
-              Create a circle for your friend group. Invite them in, and start sharing music
-              together. Everyone can be in multiple circles for different crews.
+              Different crews, different energy. Create a circle for each group and start
+              discovering music together.
             </p>
           </div>
           <CircleMockup isInView={b1InView} />
@@ -68,11 +68,12 @@ export default function FeatureShowcase({ onGetStarted }: { onGetStarted: () => 
         >
           <div className="lg:order-2">
             <h3 className="font-heading text-2xl sm:text-3xl font-bold text-white mb-4">
-              A shared song inbox
+              A shared musical inbox
             </h3>
             <p className="text-base text-white/50 leading-relaxed mb-6">
-              Everyone drops tracks in. Listen through each other&apos;s picks, react with emoji,
-              and the queue clears itself.
+              Think of a Swaplist as your group&apos;s musical inbox — your friends are the
+              algorithm. Add picks, leave reactions, and find music you&apos;d never have discovered
+              alone. Tracks you love sync to your Spotify. Skips land in Outcasts, not the trash.
             </p>
             <InboxBullets inView={b2InView} />
           </div>
@@ -92,12 +93,15 @@ export default function FeatureShowcase({ onGetStarted }: { onGetStarted: () => 
           <div>
             <h3 className="font-heading text-2xl sm:text-3xl font-bold text-white mb-4">
               Everyone pl
-              <Play className="inline-block w-[0.6em] h-[0.6em] relative top-[-0.05em] fill-current" />
+              <PlayIcon
+                weight="fill"
+                className="inline-block w-[0.6em] h-[0.6em] relative top-[-0.05em]"
+              />
               ys a part
             </h3>
             <p className="text-base text-white/50 leading-relaxed">
-              From hosts who run the show to collaborators who just drop tracks. Different roles,
-              different capabilities &mdash; everyone contributes their way.
+              Hosts set up the Swaplist and connect it to Spotify. Everyone adds picks and leaves
+              reactions. Every voice shapes the vibe.
             </p>
           </div>
           <RoleCardsMockup isInView={b4InView} />
@@ -133,7 +137,7 @@ export default function FeatureShowcase({ onGetStarted }: { onGetStarted: () => 
                 className="font-display text-2xl sm:text-3xl text-white mb-6"
                 style={{ textShadow: '0 2px 16px rgba(0,0,0,0.7), 0 0 40px rgba(0,0,0,0.4)' }}
               >
-                It&apos;s time to showcase your taste.
+                Share your picks. React to theirs. Save what slaps.
               </p>
               <button
                 onClick={onGetStarted}

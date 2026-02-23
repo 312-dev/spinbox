@@ -6,27 +6,26 @@ export const WALKTHROUGH_STEPS = [
     id: 'song-added' as const,
     phase: 'song-added' as MockupPhase,
     subtitle:
-      'Friends drop songs into a shared inbox \u2014 your group\u2019s next favorite is already waiting.',
+      'Swap tracks with each other in a Swaplist \u2014 discover music you\u2019d never find on your own.',
     duration: 8200,
   },
   {
     id: 'listening' as const,
     phase: 'listening' as MockupPhase,
     subtitle:
-      'Just listen on Spotify like you normally do \u2014 once everyone\u2019s heard it, the track archives itself.',
+      'Just listen on Spotify. Once everyone\u2019s heard a track, it leaves the Swaplist automatically.',
     duration: 8400,
   },
   {
     id: 'reaction' as const,
     phase: 'reaction' as MockupPhase,
-    subtitle: 'Swipe, tap, react \u2014 let the group know which tracks hit and which ones missed.',
+    subtitle: 'Swipe right on bangers, left on skips. Let your crew know what hits.',
     duration: 8200,
   },
   {
     id: 'archive' as const,
     phase: 'archive' as MockupPhase,
-    subtitle:
-      'Played it? It rotates out automatically\u2009\u2014\u2009your playlist never gets stale.',
+    subtitle: 'Liked tracks flow to your Spotify. Skips land in Outcasts, not the trash.',
     duration: 7200,
   },
 ] as const;
@@ -76,7 +75,7 @@ export const NOTIFICATION_CONFIGS: {
     delay: 400,
     hold: 7000,
     avatar: '/images/mockup/member-1.jpg',
-    title: 'Sarah added a track',
+    title: 'Zoe added a track',
     subtitle: 'Espresso \u00B7 just now',
   },
   {

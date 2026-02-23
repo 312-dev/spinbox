@@ -2,7 +2,16 @@
 
 import { useState } from 'react';
 import { m } from 'motion/react';
-import { Github, Globe, Mail, Pizza, Plus, UserPlus } from 'lucide-react';
+import {
+  GithubLogoIcon,
+  GlobeIcon,
+  EnvelopeIcon,
+  PizzaIcon,
+  PlusIcon,
+  UserPlusIcon,
+  InfoIcon,
+} from '@phosphor-icons/react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { springs } from '@/lib/motion';
 import {
   Dialog,
@@ -204,7 +213,10 @@ export default function LandingClient() {
       {/* Footer */}
       <footer className="border-t border-glass-border">
         <div className="max-w-5xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
-          <p className="text-xs text-text-tertiary" suppressHydrationWarning>
+          <p
+            className="text-xs text-text-tertiary flex items-center gap-1.5"
+            suppressHydrationWarning
+          >
             &copy; {new Date().getFullYear()}{' '}
             <a
               href="https://312.dev"
@@ -214,29 +226,41 @@ export default function LandingClient() {
             >
               312.dev LLC
             </a>{' '}
-            &middot; Made with <Pizza className="inline-block w-3.5 h-3.5 mx-0.5 -mt-0.5" /> in
+            &middot; Made with <PizzaIcon className="inline-block w-3.5 h-3.5 mx-0.5 -mt-0.5" /> in
             Chicago
-            <span className="hidden sm:inline">
-              {' '}
-              &middot; Built on Spotify. Icon by{' '}
-              <a
-                href="https://thenounproject.com/icon/share-song-7686374/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-text-secondary transition-colors"
-              >
-                S. Belalcazar Lareo
-              </a>
-              . Videos by{' '}
-              <a
-                href="https://www.pexels.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-text-secondary transition-colors"
-              >
-                Pexels
-              </a>
-            </span>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    className="inline-flex items-center opacity-50 hover:opacity-100 transition-opacity cursor-default"
+                    aria-label="Attributions"
+                  >
+                    <InfoIcon className="w-3.5 h-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-xs text-center leading-relaxed">
+                  Built on Spotify Web API. Icon by{' '}
+                  <a
+                    href="https://thenounproject.com/icon/share-song-7686374/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    S. Belalcazar Lareo
+                  </a>
+                  . Videos by{' '}
+                  <a
+                    href="https://www.pexels.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    Pexels
+                  </a>
+                  .
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </p>
 
           <div className="flex items-center gap-4 shrink-0">
@@ -248,7 +272,7 @@ export default function LandingClient() {
               aria-label="GitHub repository"
               title="GitHub"
             >
-              <Github className="w-4 h-4" />
+              <GithubLogoIcon className="w-4 h-4" />
             </a>
             <a
               href="mailto:ope@312.dev"
@@ -256,7 +280,7 @@ export default function LandingClient() {
               aria-label="Email us"
               title="ope@312.dev"
             >
-              <Mail className="w-4 h-4" />
+              <EnvelopeIcon className="w-4 h-4" />
             </a>
             <a
               href="https://312.dev"
@@ -266,7 +290,7 @@ export default function LandingClient() {
               aria-label="312.dev"
               title="312.dev"
             >
-              <Globe className="w-4 h-4" />
+              <GlobeIcon className="w-4 h-4" />
             </a>
           </div>
         </div>
@@ -299,14 +323,14 @@ export default function LandingClient() {
             >
               <div className="flex items-center gap-4">
                 <div className="flex items-center justify-center w-10 h-10 rounded-full bg-brand/15 shrink-0">
-                  <Plus className="w-5 h-5 text-brand" />
+                  <PlusIcon className="w-5 h-5 text-brand" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-semibold text-text-primary group-hover:text-brand transition-colors">
                     Start a Swaplist
                   </h3>
                   <p className="text-sm text-text-secondary mt-1">
-                    Start a shared song inbox with your crew
+                    Swap tracks with your crew and discover music together
                   </p>
                 </div>
                 <svg
@@ -325,7 +349,7 @@ export default function LandingClient() {
             <div className="w-full glass rounded-xl p-4">
               <div className="flex items-start gap-4 mb-3">
                 <div className="flex items-center justify-center w-10 h-10 rounded-full bg-brand/15 shrink-0">
-                  <UserPlus className="w-5 h-5 text-brand" />
+                  <UserPlusIcon className="w-5 h-5 text-brand" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-semibold text-text-primary mb-1">Join a Swaplist</h3>
@@ -450,7 +474,7 @@ export default function LandingClient() {
                     }}
                     className="btn-pill btn-pill-secondary w-full text-sm"
                   >
-                    <Plus className="w-4 h-4" />
+                    <PlusIcon className="w-4 h-4" />
                     Sign up as a host
                   </button>
                 </div>
