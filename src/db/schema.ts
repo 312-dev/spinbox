@@ -7,7 +7,7 @@ import {
   boolean,
   timestamp,
 } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 
 // ─── Users ───────────────────────────────────────────────────────────────────
 // Profile-only table. Spotify tokens live in circle_members (per-circle).
@@ -28,6 +28,7 @@ export const users = pgTable('users', {
   hasCompletedTour: boolean('has_completed_tour').notNull().default(false),
   helpBannerDismissed: boolean('help_banner_dismissed').notNull().default(false),
   lastDisconnectEmailAt: timestamp('last_disconnect_email_at', { withTimezone: true }),
+  spinboxPlaylistId: text('spinbox_playlist_id'), // Spotify playlist ID for the user's personal Spinbox
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -149,6 +150,7 @@ export const playlistTracks = pgTable(
     removalReason: text('removal_reason'), // 'completed' | 'expired' | 'sync' | 'audit' | null
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    pendingTrackId: text('pending_track_id'), // FK to pending_tracks; null for tracks from old system
   },
   (table) => [
     uniqueIndex('playlist_tracks_playlist_uri_idx').on(table.playlistId, table.spotifyTrackUri),
@@ -259,6 +261,75 @@ export const circleInvites = pgTable('circle_invites', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+// ─── Pending Tracks ──────────────────────────────────────────────────────────
+// Tracks submitted to a circle playlist pending unanimous vote approval.
+// When a track is added to a circle playlist it is immediately removed from Spotify
+// and placed here. All non-submitter circle members vote; once everyone votes with
+// no thumbs_down the track is permanently re-added to the circle playlist.
+export const pendingTracks = pgTable(
+  'pending_tracks',
+  {
+    id: text('id').primaryKey(),
+    playlistId: text('playlist_id')
+      .notNull()
+      .references(() => playlists.id, { onDelete: 'cascade' }),
+    circleId: text('circle_id')
+      .notNull()
+      .references(() => circles.id, { onDelete: 'cascade' }),
+    spotifyTrackUri: text('spotify_track_uri').notNull(),
+    spotifyTrackId: text('spotify_track_id').notNull(),
+    trackName: text('track_name').notNull(),
+    artistName: text('artist_name').notNull(),
+    albumName: text('album_name'),
+    albumImageUrl: text('album_image_url'),
+    durationMs: integer('duration_ms'),
+    submittedByUserId: text('submitted_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(),
+    status: text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected' | 'cancelled'
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    votingDeadlineAt: timestamp('voting_deadline_at', { withTimezone: true }),
+    rejectionReason: text('rejection_reason'), // 'vote_rejected' | 'duplicate' | 'resubmit_rejected' | 'member_left' | 'playlist_deleted'
+  },
+  (table) => [
+    // Partial unique index: only one pending submission per track per playlist at a time.
+    // Allows re-submission after rejection. Full WHERE clause enforced by migration SQL (0028).
+    uniqueIndex('pending_tracks_playlist_uri_pending_idx')
+      .on(table.playlistId, table.spotifyTrackUri)
+      .where(sql`${table.status} = 'pending'`),
+  ]
+);
+
+// ─── Pending Track Votes ─────────────────────────────────────────────────────
+// Per-user votes on pending tracks. One vote per user per pending track.
+export const pendingTrackVotes = pgTable(
+  'pending_track_votes',
+  {
+    id: text('id').primaryKey(),
+    pendingTrackId: text('pending_track_id')
+      .notNull()
+      .references(() => pendingTracks.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    vote: text('vote').notNull(), // 'thumbs_up' | 'thumbs_down'
+    votedAt: timestamp('voted_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('pending_track_votes_track_user_idx').on(table.pendingTrackId, table.userId),
+  ]
+);
+
+// ─── Worker State ─────────────────────────────────────────────────────────────
+// Persistent key-value store for polling worker cycle counters.
+// Survives worker restarts and deploys.
+export const workerState = pgTable('worker_state', {
+  key: text('key').primaryKey(),
+  valueInt: bigint('value_int', { mode: 'number' }).notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 // ─── Relations ───────────────────────────────────────────────────────────────
 export const usersRelations = relations(users, ({ many }) => ({
   ownedPlaylists: many(playlists),
@@ -271,6 +342,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   pushSubscriptions: many(pushSubscriptions),
   sentInvites: many(emailInvites),
   sentCircleInvites: many(circleInvites),
+  submittedPendingTracks: many(pendingTracks),
+  pendingTrackVotes: many(pendingTrackVotes),
 }));
 
 export const circlesRelations = relations(circles, ({ one, many }) => ({
@@ -278,6 +351,7 @@ export const circlesRelations = relations(circles, ({ one, many }) => ({
   members: many(circleMembers),
   playlists: many(playlists),
   invites: many(circleInvites),
+  pendingTracks: many(pendingTracks),
 }));
 
 export const circleMembersRelations = relations(circleMembers, ({ one }) => ({
@@ -291,6 +365,7 @@ export const playlistsRelations = relations(playlists, ({ one, many }) => ({
   members: many(playlistMembers),
   tracks: many(playlistTracks),
   emailInvites: many(emailInvites),
+  pendingTracks: many(pendingTracks),
 }));
 
 export const playlistMembersRelations = relations(playlistMembers, ({ one }) => ({
@@ -303,6 +378,10 @@ export const playlistTracksRelations = relations(playlistTracks, ({ one }) => ({
   addedBy: one(users, {
     fields: [playlistTracks.addedByUserId],
     references: [users.id],
+  }),
+  pendingTrack: one(pendingTracks, {
+    fields: [playlistTracks.pendingTrackId],
+    references: [pendingTracks.id],
   }),
 }));
 
@@ -336,11 +415,21 @@ export const circleInvitesRelations = relations(circleInvites, ({ one }) => ({
   sender: one(users, { fields: [circleInvites.senderUserId], references: [users.id] }),
 }));
 
-// ─── Worker State ─────────────────────────────────────────────────────────────
-// Persistent key-value store for polling worker cycle counters.
-// Survives worker restarts and deploys.
-export const workerState = pgTable('worker_state', {
-  key: text('key').primaryKey(),
-  valueInt: bigint('value_int', { mode: 'number' }).notNull().default(0),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const pendingTracksRelations = relations(pendingTracks, ({ one, many }) => ({
+  playlist: one(playlists, { fields: [pendingTracks.playlistId], references: [playlists.id] }),
+  circle: one(circles, { fields: [pendingTracks.circleId], references: [circles.id] }),
+  submittedBy: one(users, { fields: [pendingTracks.submittedByUserId], references: [users.id] }),
+  votes: many(pendingTrackVotes),
+  approvedTrack: one(playlistTracks, {
+    fields: [pendingTracks.id],
+    references: [playlistTracks.pendingTrackId],
+  }),
+}));
+
+export const pendingTrackVotesRelations = relations(pendingTrackVotes, ({ one }) => ({
+  pendingTrack: one(pendingTracks, {
+    fields: [pendingTrackVotes.pendingTrackId],
+    references: [pendingTracks.id],
+  }),
+  user: one(users, { fields: [pendingTrackVotes.userId], references: [users.id] }),
+}));
