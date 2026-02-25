@@ -6,13 +6,16 @@
 
 export type NotificationType =
   | 'newTrack'
-  | 'newSwaplist'
+  | 'newSpinbox'
   | 'memberJoined'
   | 'reactions'
   | 'trackRemoved'
   | 'circleJoined'
   | 'playlistFollowed'
-  | 'circleHealth';
+  | 'circleHealth'
+  | 'trackApproved'
+  | 'trackRejected'
+  | 'voteNeeded';
 
 export interface ChannelPrefs {
   push: boolean;
@@ -26,21 +29,33 @@ export const NOTIFICATION_TYPE_LABELS: Record<
   { label: string; description: string }
 > = {
   newTrack: { label: 'New tracks', description: 'When someone adds a track' },
-  newSwaplist: {
-    label: 'New Swaplists',
-    description: 'When someone creates a Swaplist in your Circle',
+  newSpinbox: {
+    label: 'New playlists',
+    description: 'When someone creates a playlist in your Circle',
   },
-  memberJoined: { label: 'New members', description: 'When someone joins a Swaplist' },
+  memberJoined: { label: 'New members', description: 'When someone joins a playlist' },
   reactions: { label: 'Reactions', description: 'When someone reacts to your track' },
   trackRemoved: { label: 'Track removed', description: 'When your track is removed' },
   circleJoined: { label: 'Circle joins', description: 'When someone joins your Circle' },
   playlistFollowed: {
     label: 'Playlist follows',
-    description: 'When someone follows a Swaplist on Spotify',
+    description: 'When someone follows a playlist on Spotify',
   },
   circleHealth: {
     label: 'Circle health',
     description: 'When a circle is paused or reconnected',
+  },
+  trackApproved: {
+    label: 'Track approved',
+    description: 'When your submitted track is approved by your circle',
+  },
+  trackRejected: {
+    label: 'Track rejected',
+    description: 'When your submitted track is rejected by your circle',
+  },
+  voteNeeded: {
+    label: 'Vote needed',
+    description: 'When a new track lands in your Spinbox awaiting your vote',
   },
 };
 
@@ -48,13 +63,16 @@ export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_TYPE_LABELS) as Notif
 
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   newTrack: { push: true, email: true },
-  newSwaplist: { push: true, email: true },
+  newSpinbox: { push: true, email: true },
   memberJoined: { push: true, email: true },
   reactions: { push: true, email: false },
   trackRemoved: { push: false, email: true },
   circleJoined: { push: true, email: true },
   playlistFollowed: { push: false, email: false },
   circleHealth: { push: true, email: true },
+  trackApproved: { push: true, email: false },
+  trackRejected: { push: true, email: true },
+  voteNeeded: { push: true, email: false },
 };
 
 /** Parse stored JSON prefs, merging with defaults for any missing keys */

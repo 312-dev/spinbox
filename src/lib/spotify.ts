@@ -34,6 +34,15 @@ export {
   reorderPlaylistTracks,
 } from '@/lib/spotify-playlist';
 
+// ─── Spinbox: personal per-user voting inbox playlist ───────────────────────
+export {
+  getAnyHealthyCircleId,
+  createSpinboxPlaylist,
+  ensureSpinboxPlaylist,
+  addToSpinbox,
+  removeFromSpinbox,
+} from '@/lib/spotify-spinbox';
+
 // ─── Playback, search, library, audio features ─────────────────────────────
 export {
   getCurrentPlayback,

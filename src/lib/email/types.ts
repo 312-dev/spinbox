@@ -15,7 +15,7 @@ export interface TemplateData {
   body: string;
   /** CTA button URL */
   url?: string;
-  /** CTA button text (default: "Open Swapify") */
+  /** CTA button text (default: "Open Spinbox") */
   buttonLabel?: string;
   /** Button icon key (default: 'play') */
   buttonIcon?: 'play' | 'check' | 'sliders' | 'link' | 'headphones';
@@ -25,11 +25,11 @@ export interface TemplateData {
   showFeatureRows?: boolean;
   /** Italic aside text below CTA (e.g. "(don't leave them hanging)") */
   aside?: string;
-  /** Primary accent color (hex, e.g. "#38BDF8") */
+  /** Primary accent color (hex, e.g. "#386890") */
   accentColor?: string;
   /** Secondary/lighter accent for gradients */
   accentColorLight?: string;
-  /** Small uppercase badge text above heading (e.g. "SWAPLIST INVITE") */
+  /** Small uppercase badge text above heading (e.g. "SPINBOX INVITE") */
   badge?: string;
   /** Badge background color (10% opacity version auto-computed in template) */
   badgeColor?: string;

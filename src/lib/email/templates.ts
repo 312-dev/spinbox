@@ -40,11 +40,11 @@ export function renderEmail(data: TemplateData, options?: RenderOptions): string
   const year = new Date().getFullYear();
   const assets: Assets = options?.relativeAssets ? getEmailAssets(true) : emailAssets;
 
-  const accentColor = data.accentColor || '#38BDF8';
-  const accentColorLight = data.accentColorLight || '#7DD3FC';
+  const accentColor = data.accentColor || '#386890';
+  const accentColorLight = data.accentColorLight || '#4a7faa';
   const buttonTextColor = needsDarkText(accentColor) ? '#0c1929' : '#f8fafc';
 
-  const buttonLabel = data.buttonLabel || 'Open Swapify';
+  const buttonLabel = data.buttonLabel || 'Open Spinbox';
   const useDarkIcon = needsDarkText(accentColor);
   const btnIconMap: Record<string, string> = {
     play: useDarkIcon ? assets.btnPlayDark : assets.btnPlay,
@@ -91,17 +91,17 @@ export function renderEmail(data: TemplateData, options?: RenderOptions): string
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="color-scheme" content="dark">
   <meta name="supported-color-schemes" content="dark">
-  <title>Swapify</title>
+  <title>Spinbox</title>
 </head>
-<body style="margin:0;padding:0;background-color:#081420;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#081420;">
+<body style="margin:0;padding:0;background-color:#12171c;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#12171c;">
     <tr>
       <td align="center" style="padding:48px 24px;">
         <table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;width:100%;margin:0 auto;">
           <!-- Logo -->
           <tr>
             <td align="center" style="padding-bottom:12px;">
-              <img src="${assets.logoLockup}" alt="Swapify" width="180" style="display:block;width:180px;height:auto;border:0;">
+              <img src="${assets.logoLockup}" alt="Spinbox" width="180" style="display:block;width:180px;height:auto;border:0;">
             </td>
           </tr>
           <!-- Gradient divider -->
@@ -144,8 +144,8 @@ export function renderEmail(data: TemplateData, options?: RenderOptions): string
           <!-- Footer -->
           <tr>
             <td align="center">
-              <img src="${assets.logoWhite}" alt="Swapify" width="100" style="display:block;width:100px;height:auto;border:0;margin:0 auto 16px auto;">
-              <p style="margin:0 0 8px 0;color:#475569;font-size:12px;line-height:1.5;text-align:center;">You signed up for Swapify, so here we are.${unsubLink}</p>
+              <img src="${assets.logoWhite}" alt="Spinbox" width="100" style="display:block;width:100px;height:auto;border:0;margin:0 auto 16px auto;">
+              <p style="margin:0 0 8px 0;color:#475569;font-size:12px;line-height:1.5;text-align:center;">You signed up for Spinbox, so here we are.${unsubLink}</p>
               <p style="margin:0;color:rgba(255,255,255,0.15);font-size:10px;line-height:1.5;text-align:center;">&copy; ${year} <a href="https://312.dev" style="color:rgba(255,255,255,0.15);text-decoration:underline;">312.dev</a></p>
             </td>
           </tr>
@@ -159,7 +159,7 @@ export function renderEmail(data: TemplateData, options?: RenderOptions): string
   // Resolve inline asset paths (underline/icon images in title HTML)
   // In dev preview keep relative; in production make absolute
   if (!options?.relativeAssets) {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://spinbox.312.dev';
     html = html.replaceAll('/email-assets/', baseUrl + '/email-assets/');
   }
   return html;
@@ -228,8 +228,8 @@ export function playlistInviteData(
   url: string,
   description?: string
 ): TemplateData {
-  const accentColor = '#38BDF8';
-  const accentColorLight = '#7DD3FC';
+  const accentColor = '#386890';
+  const accentColorLight = '#4a7faa';
   const descHtml = description ? ' <em>' + description + '</em>' : '';
 
   return {
@@ -242,13 +242,13 @@ export function playlistInviteData(
       playlistName +
       '<img src="/email-assets/underline-blue.png" alt="" width="160" height="6" style="display:block;border:0;margin:2px auto 0;">',
     body:
-      'They started a Swaplist and want you in. Drop your favorite tracks, explore theirs, and discover something new together.' +
+      'They started a playlist and want you in. Drop your favorite tracks, explore theirs, and discover something new together.' +
       descHtml,
     url,
     buttonLabel: 'Jump in',
     showFeatureRows: true,
     aside: "(don't leave them hanging)",
-    badge: 'SWAPLIST INVITE',
+    badge: 'SPINBOX INVITE',
     accentColor,
     accentColorLight,
   };
@@ -259,8 +259,8 @@ export function circleInviteData(
   circleName: string,
   url: string
 ): TemplateData {
-  const accentColor = '#38BDF8';
-  const accentColorLight = '#7DD3FC';
+  const accentColor = '#386890';
+  const accentColorLight = '#4a7faa';
 
   return {
     title:
@@ -283,12 +283,12 @@ export function circleInviteData(
 }
 
 export function emailVerifyData(url: string): TemplateData {
-  const accentColor = '#4ADE80';
+  const accentColor = '#90C888';
   const accentColorLight = '#86EFAC';
 
   return {
     title: 'Confirm your<br><span style="color:' + accentColor + ';">email address</span>',
-    body: "Tap below to verify your email for Swapify. If you didn't request this, you can safely ignore it.",
+    body: "Tap below to verify your email for Spinbox. If you didn't request this, you can safely ignore it.",
     url,
     buttonLabel: 'Verify Email',
     buttonIcon: 'check',
@@ -344,7 +344,7 @@ export function circlePausedMemberData(circleName: string, url: string): Templat
       circleName +
       '</strong>" has been paused because the host\'s Spotify app stopped responding. Hang tight — the host can reconnect it, or you can join another circle.',
     url,
-    buttonLabel: 'Open Swapify',
+    buttonLabel: 'Open Spinbox',
     buttonIcon: 'headphones',
     badge: 'HEADS UP',
     accentColor,
@@ -353,14 +353,14 @@ export function circlePausedMemberData(circleName: string, url: string): Templat
 }
 
 export function circleOnlineData(circleName: string, url: string): TemplateData {
-  const accentColor = '#c4f441';
+  const accentColor = '#90C888';
   const accentColorLight = '#d9f99d';
 
   return {
     title:
       circleName +
       '<img src="/email-assets/underline-lime.png" alt="" width="140" height="6" style="display:block;border:0;margin:2px auto 4px;">is back online',
-    body: 'The host reconnected the Spotify app. Log in to Swapify and reconnect your account to pick up where you left off.',
+    body: 'The host reconnected the Spotify app. Log in to Spinbox and reconnect your account to pick up where you left off.',
     url,
     buttonLabel: 'Reconnect',
     buttonIcon: 'link',
@@ -371,5 +371,90 @@ export function circleOnlineData(circleName: string, url: string): TemplateData 
 }
 
 export function notificationData(title: string, body: string, url?: string): TemplateData {
-  return { title, body, url, buttonLabel: 'Open Swapify' };
+  return { title, body, url, buttonLabel: 'Open Spinbox' };
+}
+
+export function trackApprovedData(
+  trackName: string,
+  artistName: string,
+  playlistName: string,
+  url: string
+): TemplateData {
+  const accentColor = '#90C888';
+  const accentColorLight = '#86EFAC';
+
+  return {
+    title: '<span style="color:' + accentColor + ';">' + trackName + '</span><br>was approved!',
+    body:
+      'Your track <strong>' +
+      trackName +
+      '</strong> by ' +
+      artistName +
+      ' got the green light from your circle and has been added to <strong>' +
+      playlistName +
+      '</strong>.',
+    url,
+    buttonLabel: 'Open Playlist',
+    buttonIcon: 'play',
+    badge: 'APPROVED',
+    accentColor,
+    accentColorLight,
+  };
+}
+
+export function trackRejectedData(
+  trackName: string,
+  artistName: string,
+  playlistName: string,
+  url: string
+): TemplateData {
+  const accentColor = '#FB923C';
+  const accentColorLight = '#FDBA74';
+
+  return {
+    title: '<span style="color:' + accentColor + ';">' + trackName + "</span><br>didn't make it",
+    body:
+      'Your track <strong>' +
+      trackName +
+      '</strong> by ' +
+      artistName +
+      " was passed on by your circle and won't be added to <strong>" +
+      playlistName +
+      '</strong>.',
+    url,
+    buttonLabel: 'Open Playlist',
+    buttonIcon: 'play',
+    badge: 'NOT ADDED',
+    accentColor,
+    accentColorLight,
+  };
+}
+
+export function voteNeededData(
+  submitterName: string,
+  trackName: string,
+  playlistName: string,
+  url: string
+): TemplateData {
+  const accentColor = '#386890';
+  const accentColorLight = '#4a7faa';
+
+  return {
+    title:
+      '<span style="color:' + accentColor + ';">' + submitterName + '</span><br>wants your vote',
+    body:
+      '<strong>' +
+      submitterName +
+      '</strong> submitted <strong>' +
+      trackName +
+      '</strong> to <strong>' +
+      playlistName +
+      '</strong>. Head to your Spinbox to approve or pass.',
+    url,
+    buttonLabel: 'Vote Now',
+    buttonIcon: 'headphones',
+    badge: 'VOTE NEEDED',
+    accentColor,
+    accentColorLight,
+  };
 }

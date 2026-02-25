@@ -10,17 +10,10 @@ import {
   trackReactions,
 } from '@/db/schema';
 import { eq, and, isNull, isNotNull, sql } from 'drizzle-orm';
-import {
-  addItemsToPlaylist,
-  getPlaylistItems,
-  checkSavedTracks,
-  AppInvalidError,
-  TokenInvalidError,
-} from '@/lib/spotify';
+import { getPlaylistItems, AppInvalidError, TokenInvalidError } from '@/lib/spotify';
 import { isCircleRateLimited } from '@/lib/spotify-budget';
-import { handleSpotifyError } from '@/lib/spotify-errors';
-import { generateId } from '@/lib/utils';
 import { logger } from '@/lib/logger';
+import { submitPendingTrack } from '@/lib/pending-tracks';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -268,47 +261,12 @@ async function checkTrackLimit(
   if (count >= maxTracksPerUser) {
     return NextResponse.json(
       {
-        error: `You can only have ${maxTracksPerUser} active track${maxTracksPerUser === 1 ? '' : 's'} in this Swaplist`,
+        error: `You can only have ${maxTracksPerUser} active track${maxTracksPerUser === 1 ? '' : 's'} in this playlist`,
       },
       { status: 400 }
     );
   }
   return null;
-}
-
-/** Fire-and-forget: check if other members already have this track saved. */
-function triggerAutoLikeChecks(
-  playlist: typeof playlists.$inferSelect,
-  playlistId: string,
-  spotifyTrackId: string,
-  addedByUserId: string
-) {
-  (async () => {
-    try {
-      const { setAutoReaction } = await import('@/lib/polling');
-      const otherMembers = (
-        await db.query.playlistMembers.findMany({
-          where: eq(playlistMembers.playlistId, playlistId),
-        })
-      ).filter((m) => m.userId !== addedByUserId);
-
-      for (const member of otherMembers) {
-        if (isCircleRateLimited(playlist.circleId)) break;
-        try {
-          const [isSaved] = await checkSavedTracks(member.userId, playlist.circleId, [
-            spotifyTrackId,
-          ]);
-          if (isSaved) {
-            await setAutoReaction(playlistId, spotifyTrackId, member.userId, 'thumbs_up');
-          }
-        } catch {
-          // Token expired or rate limited — skip this member
-        }
-      }
-    } catch (err) {
-      console.error('[Swapify] Auto-like library check failed:', err);
-    }
-  })();
 }
 
 // ---------------------------------------------------------------------------
@@ -457,7 +415,7 @@ export async function GET(
   });
 }
 
-// POST /api/playlists/[playlistId]/tracks — add a track
+// POST /api/playlists/[playlistId]/tracks — submit a track for Spinbox approval
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ playlistId: string }> }
@@ -491,19 +449,7 @@ export async function POST(
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
-  // Check for duplicate active track
-  const existing = await db.query.playlistTracks.findFirst({
-    where: and(
-      eq(playlistTracks.playlistId, playlistId),
-      eq(playlistTracks.spotifyTrackUri, spotifyTrackUri),
-      isNull(playlistTracks.removedAt)
-    ),
-  });
-  if (existing) {
-    return NextResponse.json({ error: 'Track already in this Swaplist' }, { status: 409 });
-  }
-
-  // Get playlist to use owner's token for playlist mutation
+  // Get playlist to access owner + Spotify playlist ID
   const playlist = await db.query.playlists.findFirst({
     where: eq(playlists.id, playlistId),
   });
@@ -511,65 +457,32 @@ export async function POST(
     return NextResponse.json({ error: 'Playlist not found' }, { status: 404 });
   }
 
-  // Check per-user track limit
+  // Check per-user active track limit (tracks already approved + active)
   const limitError = await checkTrackLimit(playlistId, user.id, playlist.maxTracksPerUser);
   if (limitError) return limitError;
 
-  // Add to Spotify playlist using owner's token
-  try {
-    await addItemsToPlaylist(playlist.ownerId, playlist.circleId, playlist.spotifyPlaylistId, [
+  // Submit through the Spinbox voting flow
+  const result = await submitPendingTrack(
+    playlistId,
+    playlist.circleId,
+    user.id,
+    {
       spotifyTrackUri,
-    ]);
-  } catch (err) {
-    const errorResponse = handleSpotifyError(err);
-    if (errorResponse) return errorResponse;
-    console.error('Spotify addItemsToPlaylist failed:', err);
-    return NextResponse.json(
-      { error: 'Unable to add track to playlist. Please try again.' },
-      { status: 502 }
-    );
+      spotifyTrackId,
+      trackName,
+      artistName,
+      albumName,
+      albumImageUrl,
+      durationMs,
+    },
+    playlist.spotifyPlaylistId,
+    playlist.ownerId
+  );
+
+  if ('error' in result) {
+    logger.warn({ playlistId, userId: user.id, spotifyTrackUri }, result.error);
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
-  // Add to our DB
-  const trackId = generateId();
-  await db.insert(playlistTracks).values({
-    id: trackId,
-    playlistId: playlistId,
-    spotifyTrackUri,
-    spotifyTrackId,
-    trackName,
-    artistName,
-    albumName: albumName || null,
-    albumImageUrl: albumImageUrl || null,
-    durationMs: durationMs || null,
-    addedByUserId: user.id,
-  });
-
-  // Notify other members
-  import('@/lib/notifications').then(({ notifyPlaylistMembers }) => {
-    notifyPlaylistMembers(
-      playlistId,
-      user.id,
-      {
-        title: 'New track added',
-        body: `${user.displayName} added "${trackName}" by ${artistName}`,
-        url: `${process.env.NEXT_PUBLIC_APP_URL}/playlist/${playlistId}`,
-      },
-      'newTrack'
-    );
-  });
-
-  // Auto-sort playlist tracks according to configured sort mode (fire-and-forget)
-  import('@/lib/playlist-sort').then(({ sortPlaylistTracks }) => {
-    sortPlaylistTracks(playlistId).catch((err) => {
-      logger.error({ err }, 'Failed to auto-sort playlist tracks after adding track');
-    });
-  });
-
-  // Auto-like: check if other members already have this track saved in their library
-  if (playlist.autoReactionsEnabled) {
-    triggerAutoLikeChecks(playlist, playlistId, spotifyTrackId, user.id);
-  }
-
-  return NextResponse.json({ id: trackId, success: true });
+  return NextResponse.json({ pendingTrackId: result.pendingTrackId, status: 'pending' });
 }

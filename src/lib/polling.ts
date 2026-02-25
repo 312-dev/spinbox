@@ -36,7 +36,7 @@ import { runPeriodicTasks } from '@/lib/polling-periodic';
 // ─── Re-exports (preserve public API) ───────────────────────────────────────
 
 export { setAutoReaction } from '@/lib/polling-tracks';
-export { runPlaylistAudit, syncLikedPlaylist } from '@/lib/polling-audit';
+export { runPlaylistAudit } from '@/lib/polling-audit';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -74,7 +74,7 @@ export async function runPollCycle(): Promise<PollCycleResult> {
   try {
     totals.tracksRemoved += await runCompletionSweep(ctx);
   } catch (error) {
-    logger.error({ error }, '[Swapify] Completion sweep error');
+    logger.error({ error }, '[Spinbox] Completion sweep error');
   }
 
   // 6. Check for age-based track expiry
@@ -84,7 +84,7 @@ export async function runPollCycle(): Promise<PollCycleResult> {
     totals.tracksRemoved += count;
     playlistIds.forEach((id) => affectedPlaylistIds.add(id));
   } catch (error) {
-    logger.error({ error }, '[Swapify] Expired track check error');
+    logger.error({ error }, '[Spinbox] Expired track check error');
   }
 
   // 7. Delayed removal check
@@ -93,7 +93,7 @@ export async function runPollCycle(): Promise<PollCycleResult> {
     totals.tracksRemoved += count;
     playlistIds.forEach((id) => affectedPlaylistIds.add(id));
   } catch (error) {
-    logger.error({ error }, '[Swapify] Delayed track removal check error');
+    logger.error({ error }, '[Spinbox] Delayed track removal check error');
   }
 
   // Re-sort playlists that had tracks removed (from expiry + delayed removal)
@@ -125,7 +125,7 @@ async function fetchAllUserPlayback(
     [...pairsByCircle.entries()].map(([circleId, pairs]) =>
       circleLimiter(async () => {
         if (isCircleRateLimited(circleId)) {
-          logger.debug(`[Swapify] Skipping circle ${circleId} — rate limited`);
+          logger.debug({ circleId }, '[Spinbox] Skipping circle — rate limited');
           return;
         }
 

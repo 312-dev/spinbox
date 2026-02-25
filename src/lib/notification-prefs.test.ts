@@ -70,13 +70,16 @@ describe('parseNotificationPrefs', () => {
   it('handles full override of all types', () => {
     const full: NotificationPrefs = {
       newTrack: { push: false, email: false },
-      newSwaplist: { push: false, email: false },
+      newSpinbox: { push: false, email: false },
       memberJoined: { push: false, email: false },
       reactions: { push: false, email: false },
       trackRemoved: { push: true, email: false },
       circleJoined: { push: false, email: false },
       playlistFollowed: { push: true, email: true },
       circleHealth: { push: true, email: true },
+      trackApproved: { push: false, email: false },
+      trackRejected: { push: false, email: false },
+      voteNeeded: { push: false, email: false },
     };
     const prefs = parseNotificationPrefs(JSON.stringify(full));
     expect(prefs).toEqual(full);
@@ -142,15 +145,18 @@ describe('DEFAULT_NOTIFICATION_PREFS', () => {
 });
 
 describe('NOTIFICATION_TYPES', () => {
-  it('contains all eight notification types', () => {
-    expect(NOTIFICATION_TYPES).toHaveLength(8);
+  it('contains all eleven notification types', () => {
+    expect(NOTIFICATION_TYPES).toHaveLength(11);
     expect(NOTIFICATION_TYPES).toContain('newTrack');
-    expect(NOTIFICATION_TYPES).toContain('newSwaplist');
+    expect(NOTIFICATION_TYPES).toContain('newSpinbox');
     expect(NOTIFICATION_TYPES).toContain('memberJoined');
     expect(NOTIFICATION_TYPES).toContain('reactions');
     expect(NOTIFICATION_TYPES).toContain('trackRemoved');
     expect(NOTIFICATION_TYPES).toContain('circleJoined');
     expect(NOTIFICATION_TYPES).toContain('playlistFollowed');
     expect(NOTIFICATION_TYPES).toContain('circleHealth');
+    expect(NOTIFICATION_TYPES).toContain('trackApproved');
+    expect(NOTIFICATION_TYPES).toContain('trackRejected');
+    expect(NOTIFICATION_TYPES).toContain('voteNeeded');
   });
 });

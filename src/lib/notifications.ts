@@ -2,7 +2,8 @@ import webpush from 'web-push';
 import { db } from '@/db';
 import { pushSubscriptions, users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { sendEmail } from './email';
+import { sendEmail, sendTypedEmail } from './email';
+import type { TemplateData } from './email/types';
 import {
   type NotificationType,
   parseNotificationPrefs,
@@ -12,7 +13,7 @@ import {
 // Configure web-push with VAPID keys
 if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:noreply@swapify.app',
+    process.env.VAPID_SUBJECT || 'mailto:noreply@spinbox.app',
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     process.env.VAPID_PRIVATE_KEY
   );
@@ -27,7 +28,8 @@ interface NotificationPayload {
 export async function notify(
   userId: string,
   payload: NotificationPayload,
-  type?: NotificationType
+  type?: NotificationType,
+  emailData?: TemplateData
 ): Promise<void> {
   const user = await db.query.users.findFirst({
     where: eq(users.id, userId),
@@ -46,7 +48,11 @@ export async function notify(
   const emailEnabled =
     user.notifyEmail && user.email && (!type || isNotificationEnabled(prefs, type, 'email'));
   if (emailEnabled) {
-    await sendEmail(user.email!, payload.title, payload.body, payload.url, userId);
+    if (emailData) {
+      await sendTypedEmail(user.email!, payload.title, emailData, userId);
+    } else {
+      await sendEmail(user.email!, payload.title, payload.body, payload.url, userId);
+    }
   }
 }
 

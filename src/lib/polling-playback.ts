@@ -155,13 +155,13 @@ async function handleFetchError(
   if (error instanceof AppInvalidError) {
     const { markCircleInvalid } = await import('@/lib/circle-health');
     await markCircleInvalid(circleId);
-    logger.warn({ circleId }, '[Swapify] Circle marked invalid during polling');
+    logger.warn({ circleId }, '[Spinbox] Circle marked invalid during polling');
     return 'cascade';
   }
   if (error instanceof TokenInvalidError) {
     const { markMemberNeedsReauth } = await import('@/lib/circle-health');
     await markMemberNeedsReauth(userId, circleId);
-    logger.warn({ userId, circleId }, '[Swapify] Token invalid, membership marked needs_reauth');
+    logger.warn({ userId, circleId }, '[Spinbox] Token invalid, membership marked needs_reauth');
     return 'cascade';
   }
   // Other errors (rate limit, network) — don't cascade, fail for this user
@@ -277,7 +277,8 @@ export async function handleFullyDisconnectedUser(userId: string): Promise<void>
     const hoursSince = (Date.now() - user.lastDisconnectEmailAt.getTime()) / (1000 * 60 * 60);
     if (hoursSince < 24) {
       logger.info(
-        `[Swapify] Skipping disconnect email for user ${userId} (sent ${hoursSince.toFixed(1)}h ago)`
+        { userId, hoursSince: hoursSince.toFixed(1) },
+        '[Spinbox] Skipping disconnect email — sent recently'
       );
       return;
     }
@@ -285,21 +286,21 @@ export async function handleFullyDisconnectedUser(userId: string): Promise<void>
 
   // Send account-critical email (bypasses notification prefs)
   if (user.email) {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://spinbox.312.dev';
     await sendEmail(
       user.email,
-      "You've been disconnected from Swapify",
-      "We couldn't reach Spotify on your behalf. This can happen if your session expired, you revoked access, or a circle host updated their Spotify app. Please log in to Swapify to reconnect your account.",
+      "You've been disconnected from Spinbox",
+      "We couldn't reach Spotify on your behalf. This can happen if your session expired, you revoked access, or a circle host updated their Spotify app. Please log in to Spinbox to reconnect your account.",
       `${appUrl}/dashboard`,
       user.id,
       'Reconnect'
     ).catch((err) => {
-      logger.error({ error: err, userId }, '[Swapify] Failed to send disconnect email');
+      logger.error({ error: err, userId }, '[Spinbox] Failed to send disconnect email');
     });
   }
 
   // Update deduplication timestamp
   await db.update(users).set({ lastDisconnectEmailAt: new Date() }).where(eq(users.id, userId));
 
-  logger.warn(`[Swapify] User ${userId} fully disconnected — email sent`);
+  logger.warn({ userId }, '[Spinbox] User fully disconnected — email sent');
 }

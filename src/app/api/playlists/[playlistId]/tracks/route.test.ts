@@ -1,14 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
 import { setupTestDb, teardownTestDb, truncateAllTables } from '@/test/db-setup';
 import { resetIdCounter } from '@/test/helpers';
-import {
-  users,
-  circles,
-  circleMembers,
-  playlists,
-  playlistMembers,
-  playlistTracks,
-} from '@/db/schema';
+import { users, circles, circleMembers, playlists, playlistMembers } from '@/db/schema';
 
 // ─── Mocks (hoisted before any imports of mocked modules) ────────────────────
 
@@ -54,6 +47,10 @@ vi.mock('@/lib/spotify', () => ({
       this.circleId = circleId;
     }
   },
+}));
+
+vi.mock('@/lib/pending-tracks', () => ({
+  submitPendingTrack: vi.fn().mockResolvedValue({ pendingTrackId: 'pt-mock-1' }),
 }));
 
 vi.mock('@/lib/spotify-errors', async () => {
@@ -140,6 +137,9 @@ beforeEach(async () => {
 
   const { checkRateLimit } = await import('@/lib/rate-limit');
   vi.mocked(checkRateLimit).mockReturnValue(null);
+
+  const { submitPendingTrack } = await import('@/lib/pending-tracks');
+  vi.mocked(submitPendingTrack).mockResolvedValue({ pendingTrackId: 'pt-mock-1' });
 });
 
 // ─── Seed helpers ────────────────────────────────────────────────────────────
@@ -253,7 +253,7 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
       );
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/tracks', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/tracks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(makeTrackBody()),
@@ -273,7 +273,7 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
     const { POST } = await import('./route');
 
     // Missing spotifyTrackUri
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/tracks', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/tracks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -295,7 +295,7 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
     await seedBaseData();
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/tracks', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/tracks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -316,19 +316,14 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
   it('returns 409 for duplicate active track', async () => {
     await seedBaseData();
 
-    // Insert an existing active track with the same URI
-    await testDb.insert(playlistTracks).values({
-      id: 'existing-track',
-      playlistId: 'playlist-1',
-      spotifyTrackUri: 'spotify:track:new123',
-      spotifyTrackId: 'new123',
-      trackName: 'Existing Song',
-      artistName: 'Existing Artist',
-      addedByUserId: 'user-2',
+    const { submitPendingTrack } = await import('@/lib/pending-tracks');
+    vi.mocked(submitPendingTrack).mockResolvedValueOnce({
+      error: 'Track already in this playlist',
+      status: 409,
     });
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/tracks', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/tracks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(makeTrackBody()),
@@ -339,7 +334,7 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
     });
     expect(response.status).toBe(409);
     const data = await response.json();
-    expect(data.error).toBe('Track already in this Swaplist');
+    expect(data.error).toBe('Track already in this playlist');
   });
 
   it('returns 404 when playlist does not exist', async () => {
@@ -376,7 +371,7 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
     // and instead verify the behavior when playlist ID doesn't exist at all (gets 403).
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/nonexistent/tracks', {
+    const request = new Request('https://test.spinbox.app/api/playlists/nonexistent/tracks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(makeTrackBody()),
@@ -389,12 +384,15 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
     expect(response.status).toBe(403);
   });
 
-  it('successfully adds a track', async () => {
+  it('successfully submits a track for approval', async () => {
     await seedBaseData();
+
+    const { submitPendingTrack } = await import('@/lib/pending-tracks');
+    vi.mocked(submitPendingTrack).mockResolvedValueOnce({ pendingTrackId: 'pt-test-1' });
 
     const { POST } = await import('./route');
     const body = makeTrackBody();
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/tracks', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/tracks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -405,41 +403,34 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
     });
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.success).toBe(true);
-    expect(data.id).toBeDefined();
+    expect(data.pendingTrackId).toBe('pt-test-1');
+    expect(data.status).toBe('pending');
 
-    // Verify Spotify API was called
-    const { addItemsToPlaylist } = await import('@/lib/spotify');
-    expect(addItemsToPlaylist).toHaveBeenCalledWith(
-      'user-1', // owner ID
-      'circle-1', // circle ID
-      'sp-playlist-1', // spotify playlist ID
-      ['spotify:track:new123']
+    // Verify submitPendingTrack was called with correct args
+    expect(submitPendingTrack).toHaveBeenCalledWith(
+      'playlist-1',
+      'circle-1',
+      'user-1',
+      expect.objectContaining({
+        spotifyTrackUri: 'spotify:track:new123',
+        trackName: 'New Song',
+      }),
+      'sp-playlist-1',
+      'user-1'
     );
-
-    // Verify DB insert
-    const { eq, and } = await import('drizzle-orm');
-    const tracks = await testDb.query.playlistTracks.findMany({
-      where: and(
-        eq(playlistTracks.playlistId, 'playlist-1'),
-        eq(playlistTracks.spotifyTrackId, 'new123')
-      ),
-    });
-    expect(tracks).toHaveLength(1);
-    expect(tracks[0]!.trackName).toBe('New Song');
-    expect(tracks[0]!.artistName).toBe('New Artist');
-    expect(tracks[0]!.albumName).toBe('New Album');
-    expect(tracks[0]!.addedByUserId).toBe('user-1');
   });
 
-  it('returns 502 when Spotify addItemsToPlaylist throws', async () => {
+  it('returns 400 error when submitPendingTrack returns an error', async () => {
     await seedBaseData();
 
-    const { addItemsToPlaylist } = await import('@/lib/spotify');
-    vi.mocked(addItemsToPlaylist).mockRejectedValue(new Error('Spotify API error'));
+    const { submitPendingTrack } = await import('@/lib/pending-tracks');
+    vi.mocked(submitPendingTrack).mockResolvedValueOnce({
+      error: 'Track is already pending approval',
+      status: 409,
+    });
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/tracks', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/tracks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(makeTrackBody()),
@@ -448,32 +439,8 @@ describe('POST /api/playlists/[playlistId]/tracks', () => {
     const response = await POST(request as any, {
       params: Promise.resolve({ playlistId: 'playlist-1' }),
     });
-    expect(response.status).toBe(502);
+    expect(response.status).toBe(409);
     const data = await response.json();
-    expect(data.error).toBe('Unable to add track to playlist. Please try again.');
-  });
-
-  it('returns 401 when Spotify token is invalid', async () => {
-    await seedBaseData();
-
-    // We need to get the TokenInvalidError class from the mock
-    const spotify = await import('@/lib/spotify');
-    vi.mocked(spotify.addItemsToPlaylist).mockRejectedValue(
-      new spotify.TokenInvalidError('user-1', 'circle-1', 'Token expired')
-    );
-
-    const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/tracks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(makeTrackBody()),
-    });
-
-    const response = await POST(request as any, {
-      params: Promise.resolve({ playlistId: 'playlist-1' }),
-    });
-    expect(response.status).toBe(401);
-    const data = await response.json();
-    expect(data.needsReauth).toBe(true);
+    expect(data.error).toBe('Track is already pending approval');
   });
 });

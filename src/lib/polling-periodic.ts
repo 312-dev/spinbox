@@ -12,17 +12,14 @@ import { TokenInvalidError, AppInvalidError, refreshAccessToken } from './spotif
 import { logger } from '@/lib/logger';
 import { spotifyConfig } from '@/lib/spotify-config';
 import { isCircleRateLimited, isCircleOverBudget } from '@/lib/spotify-budget';
-import {
-  runPlaylistAudit,
-  syncAllLikedPlaylists,
-  checkSavedTracksForAutoLike,
-} from '@/lib/polling-audit';
+import { runPlaylistAudit, checkSavedTracksForAutoLike } from '@/lib/polling-audit';
+import { sweepExpiredPendingTracks } from '@/lib/pending-tracks';
 
 // ─── Cycle counters (in-memory) ──────────────────────────────────────────────
 
 let savedCheckCycleCount = 0;
 let auditCycleCount = 0;
-let likedSyncCycleCount = 0;
+let deadlineSweepCycleCount = 0;
 let tokenKeepaliveCycleCount = 0;
 
 // ─── Periodic Tasks ─────────────────────────────────────────────────────────
@@ -37,7 +34,7 @@ export async function runPeriodicTasks(
 ): Promise<void> {
   await runSavedTracksCheck();
   await runAuditCheck();
-  await runLikedSyncCheck();
+  await runVotingDeadlineSweep();
   await runTokenKeepaliveCheck();
 }
 
@@ -50,7 +47,7 @@ async function runSavedTracksCheck(): Promise<void> {
   try {
     await checkSavedTracksForAutoLike();
   } catch (error) {
-    logger.error({ error }, '[Swapify] Saved tracks auto-like check error');
+    logger.error({ error }, '[Spinbox] Saved tracks auto-like check error');
   }
 }
 
@@ -65,24 +62,28 @@ async function runAuditCheck(): Promise<void> {
     const hasRemovals = auditResult.unauthorizedRemoved > 0 || auditResult.overLimitRemoved > 0;
     if (hasRemovals) {
       logger.info(
-        `[Swapify] Audit: ${auditResult.unauthorizedRemoved} unauthorized removed, ${auditResult.overLimitRemoved} over-limit removed`
+        {
+          unauthorizedRemoved: auditResult.unauthorizedRemoved,
+          overLimitRemoved: auditResult.overLimitRemoved,
+        },
+        '[Spinbox] Audit: unauthorized and over-limit tracks removed'
       );
     }
   } catch (error) {
-    logger.error({ error }, '[Swapify] Playlist audit error');
+    logger.error({ error }, '[Spinbox] Playlist audit error');
   }
 }
 
-/** Sync liked playlists on its cycle schedule. */
-async function runLikedSyncCheck(): Promise<void> {
-  likedSyncCycleCount++;
-  if (likedSyncCycleCount < spotifyConfig.likedSyncEveryNCycles) return;
+/** Sweep expired pending tracks (voting deadline passed) on audit cycle schedule. */
+async function runVotingDeadlineSweep(): Promise<void> {
+  deadlineSweepCycleCount++;
+  if (deadlineSweepCycleCount < spotifyConfig.auditEveryNCycles) return;
 
-  likedSyncCycleCount = 0;
+  deadlineSweepCycleCount = 0;
   try {
-    await syncAllLikedPlaylists();
+    await sweepExpiredPendingTracks();
   } catch (error) {
-    logger.error({ error }, '[Swapify] Liked playlist sync error');
+    logger.error({ error }, '[Spinbox] Voting deadline sweep error');
   }
 }
 
@@ -95,10 +96,10 @@ async function runTokenKeepaliveCheck(): Promise<void> {
   try {
     const refreshed = await refreshStaleTokens();
     if (refreshed > 0) {
-      logger.info(`[Swapify] Token keepalive: refreshed ${refreshed} stale tokens`);
+      logger.info({ refreshed }, '[Spinbox] Token keepalive: refreshed stale tokens');
     }
   } catch (error) {
-    logger.error({ error }, '[Swapify] Token keepalive sweep error');
+    logger.error({ error }, '[Spinbox] Token keepalive sweep error');
   }
 }
 
@@ -152,7 +153,7 @@ async function refreshSingleToken(userId: string, circleId: string): Promise<voi
     if (error instanceof AppInvalidError) {
       const { markCircleInvalid } = await import('@/lib/circle-health');
       await markCircleInvalid(circleId);
-      logger.warn({ circleId }, '[Swapify] Token keepalive: circle app invalid');
+      logger.warn({ circleId }, '[Spinbox] Token keepalive: circle app invalid');
       return;
     }
     if (error instanceof TokenInvalidError) {
@@ -160,10 +161,10 @@ async function refreshSingleToken(userId: string, circleId: string): Promise<voi
       await markMemberNeedsReauth(userId, circleId);
       logger.warn(
         { userId, circleId },
-        '[Swapify] Token keepalive: token invalid, marked needs_reauth'
+        '[Spinbox] Token keepalive: token invalid, marked needs_reauth'
       );
       return;
     }
-    logger.error({ error, userId, circleId }, '[Swapify] Token keepalive refresh error');
+    logger.error({ error, userId, circleId }, '[Spinbox] Token keepalive refresh error');
   }
 }

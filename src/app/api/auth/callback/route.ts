@@ -5,7 +5,14 @@ import { SessionData, sessionOptions } from '@/lib/session';
 import { getSpotifyProfile } from '@/lib/spotify';
 import { encrypt } from '@/lib/crypto';
 import { db } from '@/db';
-import { users, circles, circleMembers, circleInvites } from '@/db/schema';
+import {
+  users,
+  circles,
+  circleMembers,
+  circleInvites,
+  playlists,
+  playlistMembers,
+} from '@/db/schema';
 import { and, eq, sql } from 'drizzle-orm';
 import { generateId, generateInviteCode } from '@/lib/utils';
 import type { SpotifyTokenResponse } from '@/types/spotify';
@@ -98,7 +105,8 @@ async function handleCreateCircle(
   });
   if (existingCircle) {
     logger.warn(
-      `[Swapify] Client ID ${spotifyClientId} already registered to circle ${existingCircle.id}`
+      { spotifyClientId, circleId: existingCircle.id },
+      '[Spinbox] Client ID already registered to circle'
     );
     return { redirectTo: '/welcome?error=client_id_taken' };
   }
@@ -113,7 +121,8 @@ async function handleCreateCircle(
     const memberCount = result[0]?.count ?? 0;
     if (memberCount >= spotifyConfig.maxUsers) {
       logger.warn(
-        `[Swapify] Dev mode user limit reached for client ${spotifyClientId} (${memberCount}/${spotifyConfig.maxUsers})`
+        { spotifyClientId, memberCount, maxUsers: spotifyConfig.maxUsers },
+        '[Spinbox] Dev mode user limit reached for client'
       );
       return { redirectTo: '/welcome?error=dev_mode_user_limit' };
     }
@@ -144,6 +153,28 @@ async function handleCreateCircle(
   return { circleId, circleName };
 }
 
+/** Auto-enroll a new circle member in all existing circle playlists.
+ *  Inserts playlist_members rows and fires follow calls on Spotify (best-effort).
+ */
+async function enrollNewMemberInCirclePlaylists(userId: string, circleId: string): Promise<void> {
+  const { followPlaylist } = await import('@/lib/spotify');
+  const circlePlaylists = await db.query.playlists.findMany({
+    where: eq(playlists.circleId, circleId),
+    columns: { id: true, spotifyPlaylistId: true },
+  });
+
+  for (const pl of circlePlaylists) {
+    // Insert playlist_members row (ignore conflict — may already exist from a previous join)
+    await db
+      .insert(playlistMembers)
+      .values({ id: generateId(), playlistId: pl.id, userId })
+      .onConflictDoNothing();
+
+    // Follow on Spotify (fire-and-forget per playlist)
+    followPlaylist(userId, circleId, pl.spotifyPlaylistId).catch(() => {});
+  }
+}
+
 /** Scenario 2: Join an existing circle. */
 async function handleJoinCircle(
   userId: string,
@@ -156,7 +187,7 @@ async function handleJoinCircle(
   });
 
   if (!circle) {
-    logger.error(`[Swapify] Join failed: circle ${pendingCircleId} not found`);
+    logger.error({ circleId: pendingCircleId }, '[Spinbox] Join failed: circle not found');
     return { redirectTo: '/welcome?error=circle_not_found' };
   }
 
@@ -168,14 +199,16 @@ async function handleJoinCircle(
 
   if (currentMembers >= circle.maxMembers) {
     logger.warn(
-      `[Swapify] Circle ${pendingCircleId} is full (${currentMembers}/${circle.maxMembers})`
+      { circleId: pendingCircleId, currentMembers, maxMembers: circle.maxMembers },
+      '[Spinbox] Circle is full'
     );
     return { redirectTo: '/welcome?error=circle_full' };
   }
 
   if (spotifyConfig.devMode && currentMembers >= spotifyConfig.maxUsers) {
     logger.warn(
-      `[Swapify] Dev mode user limit reached for circle ${pendingCircleId} (${currentMembers}/${spotifyConfig.maxUsers})`
+      { circleId: pendingCircleId, currentMembers, maxUsers: spotifyConfig.maxUsers },
+      '[Spinbox] Dev mode user limit reached for circle'
     );
     return { redirectTo: '/welcome?error=dev_mode_user_limit' };
   }
@@ -206,6 +239,9 @@ async function handleJoinCircle(
       tokenExpiresAt: tokens.tokenExpiresAt,
     });
 
+    // Auto-enroll the new member in all existing circle playlists (fire-and-forget)
+    enrollNewMemberInCirclePlaylists(userId, pendingCircleId).catch(() => {});
+
     // Notify existing circle members (fire-and-forget)
     const newMember = await db.query.users.findFirst({
       where: eq(users.id, userId),
@@ -218,7 +254,7 @@ async function handleJoinCircle(
           {
             title: 'New Circle member',
             body: `${newMember.displayName} joined your Circle`,
-            url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard`,
+            url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/spinbox`,
           },
           'circleJoined'
         );
@@ -241,7 +277,8 @@ async function handleReauth(
 
   if (!membership) {
     logger.error(
-      `[Swapify] Reauth failed: no membership for user ${userId} in circle ${pendingCircleId}`
+      { userId, circleId: pendingCircleId },
+      '[Spinbox] Reauth failed: no membership for user in circle'
     );
     return { redirectTo: '/welcome?error=no_membership' };
   }
@@ -308,9 +345,7 @@ async function resolveCircle(opts: ResolveCircleOptions): Promise<CircleResult |
     return handleReauth(opts.userId, pendingCircleId, opts.tokens);
   }
 
-  logger.error(
-    `[Swapify] Unknown callback state: action=${pendingAction}, circleId=${pendingCircleId}`
-  );
+  logger.error({ pendingAction, pendingCircleId }, '[Spinbox] Unknown callback state');
   return { redirectTo: '/welcome?error=invalid_callback_state' };
 }
 
@@ -405,7 +440,7 @@ async function processInviteToken(inviteToken: string, userId: string): Promise<
       .set({ usedAt: new Date(), usedByUserId: userId })
       .where(eq(circleInvites.id, invite.id));
   } catch (err) {
-    logger.error(`[Swapify] Failed to process invite token auto-verify: ${err}`);
+    logger.error({ error: err }, '[Spinbox] Failed to process invite token auto-verify');
   }
 }
 

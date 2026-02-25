@@ -17,6 +17,7 @@ import {
   updatePlaylistDetails,
   getPlaylistItems,
   addItemsToPlaylist,
+  followPlaylist,
 } from '@/lib/spotify';
 import { isCircleRateLimited } from '@/lib/spotify-budget';
 import { handleSpotifyError } from '@/lib/spotify-errors';
@@ -27,8 +28,8 @@ import { logger } from '@/lib/logger';
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-/** Fire-and-forget notification to circle members about a new swaplist. */
-function notifyCircleAboutNewSwaplist(
+/** Fire-and-forget notification to circle members about a new playlist. */
+function notifyCircleAboutNewSpinbox(
   circleId: string,
   userId: string,
   displayName: string,
@@ -40,17 +41,19 @@ function notifyCircleAboutNewSwaplist(
       circleId,
       userId,
       {
-        title: 'New Swaplist created',
+        title: 'New playlist created',
         body: `${displayName} created "${playlistName}"`,
         url: `${process.env.NEXT_PUBLIC_APP_URL}/playlist/${playlistId}`,
       },
-      'newSwaplist'
+      'newSpinbox'
     );
   });
 }
 
-/** Insert playlist record + auto-join the owner as a member. */
-async function insertPlaylistAndMember(
+/** Insert playlist record + auto-enroll ALL circle members as playlist_members.
+ *  Fire-and-forget: each non-owner member follows the Spotify playlist on their account.
+ */
+async function insertPlaylistAndEnrollCircle(
   playlistId: string,
   values: {
     name: string;
@@ -63,11 +66,26 @@ async function insertPlaylistAndMember(
   }
 ) {
   await db.insert(playlists).values({ id: playlistId, ...values });
-  await db.insert(playlistMembers).values({
-    id: generateId(),
-    playlistId,
-    userId: values.ownerId,
+
+  // Enroll all current circle members (not just the owner)
+  const allMembers = await db.query.circleMembers.findMany({
+    where: eq(circleMembers.circleId, values.circleId),
+    columns: { userId: true },
   });
+
+  await db.insert(playlistMembers).values(
+    allMembers.map((m) => ({
+      id: generateId(),
+      playlistId,
+      userId: m.userId,
+    }))
+  );
+
+  // Fire-and-forget: have non-owner members follow the Spotify playlist
+  for (const m of allMembers) {
+    if (m.userId === values.ownerId) continue;
+    followPlaylist(m.userId, values.circleId, values.spotifyPlaylistId).catch(() => {});
+  }
 }
 
 /** Fetch the full playlist record with relations after creation. */
@@ -184,7 +202,7 @@ async function handleImportDuplicate(
   };
 }
 
-/** Import an existing Spotify playlist into Swapify. */
+/** Import an existing Spotify playlist into Spinbox. */
 async function handleImportPlaylist(
   userId: string,
   displayName: string,
@@ -205,12 +223,12 @@ async function handleImportPlaylist(
     );
   }
 
-  // Check not already imported in ANY circle (prevents cross-circle Swaplist linking)
+  // Check not already imported in ANY circle (prevents cross-circle Playlist linking)
   const alreadyImported = await db.query.playlists.findFirst({
     where: eq(playlists.spotifyPlaylistId, importSpotifyPlaylistId),
   });
   if (alreadyImported) {
-    return NextResponse.json({ error: 'This playlist is already a Swaplist' }, { status: 409 });
+    return NextResponse.json({ error: 'This playlist is already imported' }, { status: 409 });
   }
 
   // Fetch source playlist info and tracks
@@ -239,7 +257,7 @@ async function handleImportPlaylist(
   // Create DB record + auto-join owner
   const playlistId = generateId();
   const inviteCode = generateInviteCode();
-  await insertPlaylistAndMember(playlistId, {
+  await insertPlaylistAndEnrollCircle(playlistId, {
     name: importResult.playlistName,
     description: importResult.playlistDescription,
     spotifyPlaylistId: importResult.targetSpotifyPlaylistId,
@@ -254,13 +272,7 @@ async function handleImportPlaylist(
 
   const playlist = await fetchPlaylistWithRelations(playlistId);
 
-  notifyCircleAboutNewSwaplist(
-    circleId,
-    userId,
-    displayName,
-    importResult.playlistName,
-    playlistId
-  );
+  notifyCircleAboutNewSpinbox(circleId, userId, displayName, importResult.playlistName, playlistId);
 
   return NextResponse.json({ ...playlist, inviteCode });
 }
@@ -269,7 +281,7 @@ async function handleImportPlaylist(
 // Create-new-playlist helper
 // ---------------------------------------------------------------------------
 
-/** Create a brand-new Spotify playlist for Swapify. */
+/** Create a brand-new Spotify playlist for Spinbox. */
 async function handleCreatePlaylist(
   userId: string,
   displayName: string,
@@ -291,7 +303,7 @@ async function handleCreatePlaylist(
     imageUrl = details.imageUrl;
   }
 
-  await insertPlaylistAndMember(playlistId, {
+  await insertPlaylistAndEnrollCircle(playlistId, {
     name: defaultName,
     description: body.description || null,
     spotifyPlaylistId: spotifyPlaylist.id,
@@ -303,7 +315,7 @@ async function handleCreatePlaylist(
 
   const playlist = await fetchPlaylistWithRelations(playlistId);
 
-  notifyCircleAboutNewSwaplist(circleId, userId, displayName, defaultName, playlistId);
+  notifyCircleAboutNewSpinbox(circleId, userId, displayName, defaultName, playlistId);
 
   return NextResponse.json({
     ...playlist,

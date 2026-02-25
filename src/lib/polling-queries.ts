@@ -171,6 +171,21 @@ export async function preloadProcessingData(): Promise<ProcessingContext> {
   };
 }
 
+// ─── Engagement helpers ─────────────────────────────────────────────────────
+
+/** Check if a single member has engaged with a track (full listen or any reaction). */
+function hasMemberEngaged(
+  ctx: ProcessingContext,
+  playlistId: string,
+  spotifyTrackId: string,
+  userId: string
+): boolean {
+  const listen = ctx.findListen(playlistId, spotifyTrackId, userId);
+  if (listen && !listen.wasSkipped) return true;
+  const reaction = ctx.findReaction(playlistId, spotifyTrackId, userId);
+  return !!reaction;
+}
+
 // ─── Batched Completion Sweep ────────────────────────────────────────────────
 
 /**
@@ -187,32 +202,33 @@ export function findCompletedTracks(ctx: ProcessingContext): CompletedTrackInfo[
 
   for (const [, tracks] of ctx.tracksBySpotifyId) {
     for (const track of tracks) {
-      // Skip tracks already marked as completed (waiting for delayed removal)
-      if (track.completedAt) continue;
-
-      const playlist = ctx.getPlaylist(track.playlistId);
-      if (!playlist) continue;
-
-      // Get all members who need to listen (everyone except the adder)
-      const otherMembers = ctx.getOtherMembers(track.playlistId, track.addedByUserId);
-      if (otherMembers.length === 0) continue;
-
-      // Check if all required members have engaged (full listen or any reaction)
-      const allEngaged = otherMembers.every((m) => {
-        const listen = ctx.findListen(track.playlistId, track.spotifyTrackId, m.userId);
-        if (listen && !listen.wasSkipped) return true;
-        const reaction = ctx.findReaction(track.playlistId, track.spotifyTrackId, m.userId);
-        if (reaction) return true;
-        return false;
-      });
-
-      if (allEngaged) {
-        completed.push({ track, playlist });
-      }
+      const result = checkTrackCompletion(track, ctx);
+      if (result) completed.push(result);
     }
   }
 
   return completed;
+}
+
+/** Check if a single track qualifies as completed; returns info or null. */
+function checkTrackCompletion(
+  track: PlaylistTrackRow,
+  ctx: ProcessingContext
+): CompletedTrackInfo | null {
+  if (track.completedAt) return null;
+  if (track.pendingTrackId !== null) return null;
+
+  const playlist = ctx.getPlaylist(track.playlistId);
+  if (!playlist) return null;
+
+  const otherMembers = ctx.getOtherMembers(track.playlistId, track.addedByUserId);
+  if (otherMembers.length === 0) return null;
+
+  const allEngaged = otherMembers.every((m) =>
+    hasMemberEngaged(ctx, track.playlistId, track.spotifyTrackId, m.userId)
+  );
+
+  return allEngaged ? { track, playlist } : null;
 }
 
 /**
@@ -223,12 +239,9 @@ export function isTrackComplete(track: PlaylistTrackRow, ctx: ProcessingContext)
   const otherMembers = ctx.getOtherMembers(track.playlistId, track.addedByUserId);
   if (otherMembers.length === 0) return false;
 
-  return otherMembers.every((m) => {
-    const listen = ctx.findListen(track.playlistId, track.spotifyTrackId, m.userId);
-    if (listen && !listen.wasSkipped) return true;
-    const reaction = ctx.findReaction(track.playlistId, track.spotifyTrackId, m.userId);
-    return !!reaction;
-  });
+  return otherMembers.every((m) =>
+    hasMemberEngaged(ctx, track.playlistId, track.spotifyTrackId, m.userId)
+  );
 }
 
 // ─── Batched Delayed Track Removal Query ─────────────────────────────────────
