@@ -18,15 +18,15 @@ export default function ContactModal({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[var(--surface-elevated)] border-white/[0.08] backdrop-blur-2xl sm:max-w-md">
+      <DialogContent className="bg-surface-raised border-(--c-border) backdrop-blur-2xl sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold text-text-primary">Contact Us</DialogTitle>
+          <DialogTitle className="text-2xl font-bold text-text-primary">contact us</DialogTitle>
           <DialogDescription className="sr-only">
-            Get in touch with the Swapify team
+            Get in touch with the Spinbox team
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <p className="text-sm text-text-secondary">
+          <p className="text-base text-text-secondary">
             Have questions, feedback, or just want to say hi? Reach out and we&apos;ll get back to
             you.
           </p>
@@ -39,10 +39,10 @@ export default function ContactModal({
           </a>
           <div className="flex items-center gap-4 justify-center pt-2">
             <a
-              href="https://github.com/312-dev/swapify"
+              href="https://github.com/312-dev/spinbox"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
+              className="flex items-center gap-2 text-base text-text-secondary hover:text-text-primary transition-colors"
             >
               <GithubLogoIcon className="w-4 h-4" />
               GitHub
@@ -51,7 +51,7 @@ export default function ContactModal({
               href="https://312.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
+              className="flex items-center gap-2 text-base text-text-secondary hover:text-text-primary transition-colors"
             >
               <GlobeIcon className="w-4 h-4" />
               312.dev
