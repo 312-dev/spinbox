@@ -22,7 +22,7 @@ export function UserAvatar({ src, name, size = 24, className }: UserAvatarProps)
   ) : (
     <div
       className={cn(
-        'rounded-full bg-white/10 flex items-center justify-center text-xs font-medium text-white/70',
+        'rounded-full bg-overlay-hover flex items-center justify-center text-xs font-medium text-text-secondary',
         className
       )}
       style={{ width: size, height: size }}

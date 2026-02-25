@@ -1,78 +1,70 @@
 import type { Metadata, Viewport } from 'next';
-import { Gabarito, Geist_Mono, Montserrat, Plus_Jakarta_Sans } from 'next/font/google';
-import localFont from 'next/font/local';
+import { Bricolage_Grotesque, Space_Mono, Unbounded } from 'next/font/google';
 import './globals.css';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import InstallPrompt from '@/components/InstallPrompt';
 import LayoutShell from '@/components/LayoutShell';
+import ThemeProvider from '@/components/ThemeProvider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
-const gabarito = Gabarito({
-  variable: '--font-gabarito',
+const displayFont = Bricolage_Grotesque({
   subsets: ['latin'],
+  weight: ['400', '700', '800'],
+  variable: '--font-display',
 });
 
-const calSans = localFont({
-  src: '../../node_modules/cal-sans/fonts/webfonts/CalSans-SemiBold.woff2',
-  variable: '--font-cal-sans',
-  weight: '600',
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const logoFont = Unbounded({
   subsets: ['latin'],
+  weight: ['900'],
+  variable: '--font-logo',
 });
 
-const montserrat = Montserrat({
-  variable: '--font-montserrat',
+const monoFont = Space_Mono({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: ['400', '700'],
+  variable: '--font-mono',
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: '--font-jakarta',
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-});
-
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://spinbox.312.dev';
 const description =
-  'A shared playlist that clears as you listen — friends drop songs in, you react, and the queue empties itself.';
+  'Drop tracks, let your crew vote, and only the bangers make the cut. Spinbox is the collaborative playlist app where every song earns its spot.';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Swapify',
-    template: '%s | Swapify',
+    default: 'Spinbox',
+    template: '%s | Spinbox',
   },
   description,
   manifest: '/manifest.json',
   metadataBase: new URL(appUrl),
   openGraph: {
     type: 'website',
-    siteName: 'Swapify',
-    title: 'Swapify — Swap songs with friends',
+    siteName: 'Spinbox',
+    title: 'Spinbox — Swap songs with friends',
     description,
     url: appUrl,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Swapify — Swap songs with friends',
+    title: 'Spinbox — Swap songs with friends',
     description,
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Swapify',
+    title: 'Spinbox',
   },
   other: {
-    'msapplication-TileColor': '#081420',
+    'msapplication-TileColor': '#12171c',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#38BDF8',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#12171c' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -86,19 +78,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
       </head>
       <body
-        className={`${gabarito.variable} ${plusJakarta.variable} ${calSans.variable} ${geistMono.variable} ${montserrat.variable} antialiased bg-background text-foreground min-h-screen grain-overlay`}
+        className={`${displayFont.variable} ${logoFont.variable} ${monoFont.variable} antialiased bg-background text-foreground min-h-screen grain-overlay`}
+        style={{ fontFamily: 'var(--font-display), system-ui, sans-serif' }}
       >
-        <ServiceWorkerRegister />
-        <InstallPrompt />
-        <TooltipProvider>
-          <LayoutShell>{children}</LayoutShell>
-        </TooltipProvider>
-        <Toaster />
+        <ThemeProvider>
+          <ServiceWorkerRegister />
+          <InstallPrompt />
+          <TooltipProvider>
+            <LayoutShell>{children}</LayoutShell>
+          </TooltipProvider>
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

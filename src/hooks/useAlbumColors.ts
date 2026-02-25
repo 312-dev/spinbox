@@ -1,7 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { extractColors, rgbaCss, darken, type ExtractedColors } from '@/lib/color-extract';
+import {
+  extractColors,
+  rgbaCss,
+  darken,
+  saturate,
+  type ExtractedColors,
+} from '@/lib/color-extract';
 
 export interface AlbumColorStyle {
   /** Radial gradient for the header background */
@@ -39,15 +45,23 @@ export function useAlbumColors(imageUrl: string | null): AlbumColorStyle {
         return;
       }
 
-      // Rich, vibrant gradient — let the album art really show through
-      const darkPrimary = darken(colors.primary, 0.55);
-      const darkSecondary = darken(colors.secondary, 0.4);
+      // Amplify saturation so dull/muted tones become vivid blooms
+      const vivid1 = saturate(colors.primary, 2.4);
+      const vivid2 = saturate(colors.secondary, 2);
 
       const gradient = [
-        `radial-gradient(ellipse 80% 60% at 50% 0%, ${rgbaCss(darkPrimary, 1)} 0%, transparent 70%)`,
-        `radial-gradient(ellipse 60% 70% at 80% 20%, ${rgbaCss(darkSecondary, 0.7)} 0%, transparent 60%)`,
-        `radial-gradient(ellipse 50% 50% at 20% 30%, ${rgbaCss(colors.primary, 0.3)} 0%, transparent 50%)`,
-        `radial-gradient(ellipse 70% 40% at 50% 100%, ${rgbaCss(colors.secondary, 0.15)} 0%, transparent 50%)`,
+        // Dark-to-transparent fade on top — keeps the lower half readable
+        `linear-gradient(180deg, rgba(6,6,6,0) 0%, rgba(6,6,6,0.92) 72%)`,
+        // Main atmospheric bloom — saturated primary punches up from the top
+        `radial-gradient(ellipse 110% 58% at 50% -5%, ${rgbaCss(vivid1, 0.88)} 0%, transparent 65%)`,
+        // Right-corner secondary light source
+        `radial-gradient(ellipse 72% 72% at 108% 2%, ${rgbaCss(vivid2, 0.65)} 0%, transparent 55%)`,
+        // Left-corner opposing glow for depth
+        `radial-gradient(ellipse 62% 56% at -12% 18%, ${rgbaCss(darken(vivid1, 0.75), 0.52)} 0%, transparent 50%)`,
+        // Mid-screen depth haze keeps the colours alive past the fold
+        `radial-gradient(ellipse 88% 46% at 50% 44%, ${rgbaCss(vivid1, 0.16)} 0%, transparent 55%)`,
+        // Subtle bottom echo so it doesn't go fully black-on-black
+        `radial-gradient(ellipse 100% 28% at 50% 100%, ${rgbaCss(vivid2, 0.11)} 0%, transparent 40%)`,
       ].join(', ');
 
       setResult({

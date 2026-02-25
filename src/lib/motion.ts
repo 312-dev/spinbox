@@ -1,5 +1,5 @@
 /**
- * Shared motion presets for consistent animation language across Swapify.
+ * Shared motion presets for consistent animation language across Spinbox.
  *
  * Three spring categories:
  * - snappy: Micro-interactions (tap feedback, reaction bubbles)

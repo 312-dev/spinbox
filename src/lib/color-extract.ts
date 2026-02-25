@@ -15,7 +15,7 @@ export interface ExtractedColors {
 
 /** Euclidean distance between two RGB colors */
 function colorDistance(a: [number, number, number], b: [number, number, number]): number {
-  return Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 /** Perceived brightness (0–255) */
@@ -149,4 +149,49 @@ export function darken(
   factor: number
 ): [number, number, number] {
   return [Math.round(r * factor), Math.round(g * factor), Math.round(b * factor)];
+}
+
+/**
+ * Boost the saturation of an RGB color. Operates in HSL space.
+ * factor > 1 = more saturated (e.g. 2.0 = double the saturation).
+ * Achromatic colors (greys) are returned unchanged.
+ */
+export function saturate(
+  [r, g, b]: [number, number, number],
+  factor: number
+): [number, number, number] {
+  const rN = r / 255;
+  const gN = g / 255;
+  const bN = b / 255;
+  const max = Math.max(rN, gN, bN);
+  const min = Math.min(rN, gN, bN);
+  const l = (max + min) / 2;
+
+  if (max === min) return [r, g, b]; // achromatic — no hue to boost
+
+  const d = max - min;
+  const rawS = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const s = Math.min(1, rawS * factor);
+
+  let h: number;
+  if (max === rN) h = ((gN - bN) / d + (gN < bN ? 6 : 0)) / 6;
+  else if (max === gN) h = ((bN - rN) / d + 2) / 6;
+  else h = ((rN - gN) / d + 4) / 6;
+
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+
+  function hue2rgb(t: number): number {
+    const tt = ((t % 1) + 1) % 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  }
+
+  return [
+    Math.round(hue2rgb(h + 1 / 3) * 255),
+    Math.round(hue2rgb(h) * 255),
+    Math.round(hue2rgb(h - 1 / 3) * 255),
+  ];
 }

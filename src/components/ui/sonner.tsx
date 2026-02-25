@@ -1,25 +1,28 @@
 'use client';
 
+import { useTheme } from 'next-themes';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 const Toaster = (props: ToasterProps) => {
+  const { resolvedTheme } = useTheme();
+
   return (
     <Sonner
-      theme="dark"
+      theme={(resolvedTheme as 'light' | 'dark') ?? 'dark'}
       className="toaster group"
       position="top-center"
       offset={16}
       style={
         {
-          '--normal-bg': 'rgba(19, 32, 48, 0.9)',
+          '--normal-bg': 'var(--glass-bg)',
           '--normal-text': 'var(--text-primary)',
-          '--normal-border': 'rgba(255, 255, 255, 0.12)',
+          '--normal-border': 'var(--c-border)',
           '--border-radius': '16px',
-          '--success-bg': 'rgba(24, 24, 24, 0.85)',
-          '--success-text': 'var(--accent-green)',
-          '--success-border': 'rgba(74, 222, 128, 0.25)',
-          '--error-bg': 'rgba(24, 24, 24, 0.85)',
-          '--error-text': 'var(--danger)',
+          '--success-bg': 'var(--glass-bg)',
+          '--success-text': 'var(--c-approved)',
+          '--success-border': 'rgba(144, 200, 136, 0.25)',
+          '--error-bg': 'var(--glass-bg)',
+          '--error-text': 'var(--c-veto)',
           '--error-border': 'rgba(239, 68, 68, 0.25)',
           '--width': '420px',
         } as React.CSSProperties
@@ -31,7 +34,7 @@ const Toaster = (props: ToasterProps) => {
           padding: '14px 18px',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+          boxShadow: '0 8px 32px var(--shadow-heavy)',
         },
       }}
       {...props}

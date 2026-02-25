@@ -1,5 +1,5 @@
 {
-  "name": "swapify",
+  "name": "spinbox",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -27,7 +27,9 @@
     "security:codeql": "bash scripts/security-scan.sh codeql",
     "security:audit": "bash scripts/security-scan.sh audit",
     "security:secrets": "bash scripts/security-scan.sh secrets",
-    "prepare": "husky"
+    "prepare": "husky",
+    "icons": "node scripts/generate-icons.mjs",
+    "icons:rebrand": "node scripts/rebrand-icon.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
@@ -53,6 +55,7 @@
     "motion": "^12.34.2",
     "nanoid": "^5.1.6",
     "next": "16.1.6",
+    "next-themes": "^0.4.6",
     "pg": "^8.18.0",
     "pino": "^10.3.1",
     "radix-ui": "^1.4.3",
@@ -69,6 +72,7 @@
     "bn.js": ">=5.2.3"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/postcss": "^4",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25",

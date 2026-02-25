@@ -42,7 +42,7 @@ export default function GlassDrawer({
   return (
     <Drawer open={isOpen} onOpenChange={handleOpenChange} direction={direction}>
       <DrawerContent
-        className={`${isTop ? 'border-b rounded-b-3xl pt-[env(safe-area-inset-top)]' : 'border-t rounded-t-3xl'} border-white/[0.12] !bg-[var(--bg-elevated)] ${HEIGHT_CLASS[snapPoint]}`}
+        className={`${isTop ? 'border-b rounded-b-3xl pt-[env(safe-area-inset-top)]' : 'border-t rounded-t-3xl'} border-border !bg-[var(--bg-elevated)] ${HEIGHT_CLASS[snapPoint]}`}
       >
         <DrawerHeader className="p-0">
           {title ? (
