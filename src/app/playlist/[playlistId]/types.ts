@@ -99,3 +99,21 @@ export interface PlaylistMember {
   displayName: string;
   avatarUrl: string | null;
 }
+
+export interface PendingTrackReview {
+  id: string;
+  spotifyTrackId: string;
+  spotifyTrackUri: string;
+  trackName: string;
+  artistName: string;
+  albumName: string | null;
+  albumImageUrl: string | null;
+  durationMs: number | null;
+  submittedBy: { id: string; displayName: string; avatarUrl: string | null };
+  submittedAt: string;
+  votingDeadlineAt: string | null;
+  userVote: 'thumbs_up' | 'thumbs_down' | null;
+  voteTally: { thumbsUp: number; thumbsDown: number; total: number };
+  hasVoted: boolean;
+  isSubmitter: boolean;
+}

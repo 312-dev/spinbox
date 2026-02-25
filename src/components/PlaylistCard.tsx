@@ -104,7 +104,7 @@ function PlaylistTileInner({
                       className={cn(
                         av.size,
                         av.ring,
-                        'rounded-full object-cover ring-black/70 shadow-sm'
+                        'rounded-full object-cover ring-background shadow-sm'
                       )}
                     />
                   ) : (
@@ -114,7 +114,7 @@ function PlaylistTileInner({
                         av.size,
                         av.ring,
                         av.text,
-                        'rounded-full bg-black/70 flex items-center justify-center font-semibold text-white ring-black/60'
+                        'rounded-full bg-black/70 flex items-center justify-center font-semibold text-white ring-background'
                       )}
                     >
                       {member.displayName[0]}
@@ -127,7 +127,7 @@ function PlaylistTileInner({
                       av.size,
                       av.ring,
                       av.text,
-                      'rounded-full bg-black/70 flex items-center justify-center font-semibold text-white/70 ring-black/60'
+                      'rounded-full bg-black/70 flex items-center justify-center font-semibold text-text-secondary ring-background'
                     )}
                   >
                     +{playlist.memberCount - 3}
@@ -177,7 +177,7 @@ function PlaylistTileInner({
         {playlist.isMember !== false && playlist.unplayedCount > 0 && (
           <span
             className="absolute -top-1 -right-1 min-w-4 h-4 px-1 flex items-center justify-center rounded-full bg-accent-lime text-[10px] font-bold text-black leading-none"
-            style={{ boxShadow: '0 0 8px rgba(196, 244, 65, 0.4)' }}
+            style={{ boxShadow: '0 0 8px rgba(144, 200, 136, 0.4)' }}
           >
             {playlist.unplayedCount}
           </span>
@@ -190,9 +190,11 @@ function PlaylistTileInner({
           {playlist.name}
         </p>
         {creatorName && (
-          <p className="text-xs text-text-secondary truncate mt-0.5 leading-snug">{creatorName}</p>
+          <p className="text-xs font-mono text-text-secondary truncate mt-0.5 leading-snug">
+            {creatorName}
+          </p>
         )}
-        <p className="text-xs text-text-tertiary truncate mt-0.5 leading-snug">
+        <p className="text-xs font-mono text-text-tertiary truncate mt-0.5 leading-snug">
           {playlist.activeTrackCount} track{playlist.activeTrackCount === 1 ? '' : 's'}
         </p>
       </div>
@@ -203,7 +205,7 @@ function PlaylistTileInner({
 // ─── Carousel card (home page horizontal scroll — slightly smaller) ────────────
 function CarouselCard({ playlist }: { playlist: PlaylistData }) {
   const inner = (
-    <div className="w-44 shrink-0 snap-start rounded-2xl p-2 transition-colors duration-150 hover:bg-white/6 cursor-pointer">
+    <div className="w-44 shrink-0 snap-start surface-card p-2 transition-colors duration-150 hover:bg-surface-raised cursor-pointer">
       <PlaylistTileInner playlist={playlist} avatarSize="sm" />
     </div>
   );
@@ -217,7 +219,7 @@ function CarouselCard({ playlist }: { playlist: PlaylistData }) {
   );
 }
 
-// ─── Grid card (swaplists page 2-col grid) ────────────────────────────────────
+// ─── Grid card (spinboxes page 2-col grid) ────────────────────────────────────
 function GridCard({
   playlist,
   onJoin,
@@ -228,7 +230,7 @@ function GridCard({
   joiningId?: string | null;
 }) {
   const inner = (
-    <div className="rounded-2xl p-2 transition-colors duration-150 hover:bg-white/6 cursor-pointer">
+    <div className="surface-card p-2 transition-colors duration-150 hover:bg-surface-raised cursor-pointer">
       <PlaylistTileInner
         playlist={playlist}
         avatarSize="md"
@@ -247,7 +249,7 @@ function GridCard({
   );
 }
 
-// ─── List card (swaplists page list view) ────────────────────────────────────
+// ─── List card (spinboxes page list view) ────────────────────────────────────
 function CardContent({
   playlist,
   tint,
@@ -286,19 +288,19 @@ function CardContent({
                       alt={member.displayName}
                       width={20}
                       height={20}
-                      className="w-5 h-5 rounded-full object-cover ring-[1.5px] ring-black/60 shadow-sm"
+                      className="w-5 h-5 rounded-full object-cover ring-[1.5px] ring-background shadow-sm"
                     />
                   ) : (
                     <div
                       key={member.id}
-                      className="w-5 h-5 rounded-full bg-black/70 flex items-center justify-center text-[8px] font-semibold text-white ring-[1.5px] ring-black/60"
+                      className="w-5 h-5 rounded-full bg-black/70 flex items-center justify-center text-[8px] font-semibold text-white ring-[1.5px] ring-background"
                     >
                       {member.displayName[0]}
                     </div>
                   )
                 )}
                 {playlist.memberCount > 2 && (
-                  <div className="w-5 h-5 rounded-full bg-black/70 flex items-center justify-center text-[8px] font-semibold text-white/80 ring-[1.5px] ring-black/60">
+                  <div className="w-5 h-5 rounded-full bg-black/70 flex items-center justify-center text-[8px] font-semibold text-foreground ring-[1.5px] ring-background">
                     +{playlist.memberCount - 2}
                   </div>
                 )}
@@ -326,7 +328,7 @@ function CardContent({
             </p>
           )}
 
-          <p className="text-xs text-text-tertiary mt-0.5 truncate">
+          <p className="text-xs font-mono text-text-tertiary mt-0.5 truncate">
             {playlist.activeTrackCount} track{playlist.activeTrackCount === 1 ? '' : 's'}
             {playlist.isMember !== false && playlist.unplayedCount > 0 && (
               <span className="text-accent-lime font-medium">
@@ -366,7 +368,7 @@ export default function PlaylistCard({
   if (playlist.isMember === false) {
     return (
       <motion.div whileTap={{ scale: 0.98 }} transition={springs.snappy}>
-        <div className="glass rounded-2xl p-3.5 block overflow-hidden relative opacity-75">
+        <div className="surface-card p-3.5 block overflow-hidden relative opacity-75">
           <CardContent playlist={playlist} tint={tint} />
           <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
             <button
@@ -405,7 +407,7 @@ export default function PlaylistCard({
     <motion.div whileTap={{ scale: 0.98 }} transition={springs.snappy}>
       <Link
         href={`/playlist/${playlist.id}`}
-        className="glass rounded-2xl p-3.5 block active:bg-white/6 transition-colors overflow-hidden relative"
+        className="surface-card p-3.5 block active:bg-surface-raised transition-colors overflow-hidden relative"
       >
         <CardContent playlist={playlist} tint={tint} />
         <div className="absolute right-3.5 top-1/2 -translate-y-1/2">

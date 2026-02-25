@@ -85,7 +85,7 @@ function MemberAvatarStack({ members, ownerId }: { members: PlaylistMember[]; ow
               className="w-6 h-6 rounded-full"
             />
           ) : (
-            <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-xs text-text-secondary">
+            <div className="w-6 h-6 rounded-full bg-overlay-hover flex items-center justify-center text-xs text-text-secondary">
               {m.displayName[0]}
             </div>
           )}
@@ -170,8 +170,8 @@ export default function PlaylistHeader({
 
         {/* Right column: label, title, description, avatars */}
         <div className="flex-1 min-w-0 flex flex-col justify-end">
-          <p className="text-xs font-medium text-text-tertiary uppercase tracking-widest mb-1">
-            Swaplist
+          <p className="font-mono text-[10px] tracking-[0.10em] uppercase text-text-tertiary mb-1">
+            Playlist
           </p>
           <h1 className="text-2xl font-bold font-display text-text-primary leading-tight">
             {currentName}
@@ -189,7 +189,7 @@ export default function PlaylistHeader({
           {/* Member avatars + stats */}
           <div className="flex items-center gap-2 mt-2.5">
             <MemberAvatarStack members={members} ownerId={ownerId} />
-            <span className="text-xs text-text-tertiary">
+            <span className="font-mono text-xs text-text-tertiary">
               {members.length} member{members.length !== 1 ? 's' : ''} &middot; {tracks.length}{' '}
               track{tracks.length !== 1 ? 's' : ''}
             </span>
@@ -205,12 +205,12 @@ export default function PlaylistHeader({
           className="flex flex-col items-center gap-1.5 disabled:opacity-40 group"
           aria-label="Sync from Spotify"
         >
-          <div className="w-10 h-10 rounded-full bg-white/[0.07] ring-1 ring-white/8 flex items-center justify-center group-hover:bg-white/12 transition-colors">
+          <div className="w-10 h-10 rounded-full bg-[var(--c-surface)] ring-1 ring-[var(--c-border)] flex items-center justify-center group-hover:bg-overlay-hover transition-colors">
             <ArrowsClockwiseIcon
               className={`w-4 h-4 text-text-secondary ${syncing ? 'animate-spin' : ''}`}
             />
           </div>
-          <span className="text-[10px] font-medium text-text-tertiary tracking-wider uppercase">
+          <span className="font-mono text-[10px] tracking-[0.06em] uppercase text-text-tertiary">
             Sync
           </span>
         </button>
@@ -220,10 +220,10 @@ export default function PlaylistHeader({
             className="flex flex-col items-center gap-1.5 group"
             aria-label="Invite members"
           >
-            <div className="w-10 h-10 rounded-full bg-white/[0.07] ring-1 ring-white/8 flex items-center justify-center group-hover:bg-white/12 transition-colors">
+            <div className="w-10 h-10 rounded-full bg-[var(--c-surface)] ring-1 ring-[var(--c-border)] flex items-center justify-center group-hover:bg-overlay-hover transition-colors">
               <UserPlusIcon className="w-4 h-4 text-text-secondary" />
             </div>
-            <span className="text-[10px] font-medium text-text-tertiary tracking-wider uppercase">
+            <span className="font-mono text-[10px] tracking-[0.06em] uppercase text-text-tertiary">
               Invite
             </span>
           </button>

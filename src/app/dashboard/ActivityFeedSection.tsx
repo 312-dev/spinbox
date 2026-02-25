@@ -28,7 +28,7 @@ interface ActivityFeedSectionProps {
   activeCircleId: string | null;
   /** Contextual hints so empty-state CTAs adapt to the user's situation. */
   context: {
-    hasSwaplists: boolean;
+    hasSpinboxes: boolean;
     totalTracks: number;
     totalUnplayed: number;
     circleMemberCount: number;
@@ -158,7 +158,7 @@ export default function ActivityFeedSection({ activeCircleId, context }: Activit
                 <button
                   onClick={loadMoreActivity}
                   disabled={loadingMore}
-                  className="w-full py-2 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors rounded-xl glass hover:bg-white/6"
+                  className="w-full py-2 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors rounded-xl glass hover:bg-overlay-subtle"
                 >
                   {loadingMore ? 'Loading\u2026' : `Load ${loadCount} more`}
                 </button>
@@ -181,16 +181,16 @@ interface CtaRow {
   subtitle: string;
 }
 
-function getEmptyFeedHeadline(isSolo: boolean, hasSwaplists: boolean): string {
+function getEmptyFeedHeadline(isSolo: boolean, hasSpinboxes: boolean): string {
   if (isSolo) return 'Your circle is just you for now \u2014 here\u2019s how to liven things up:';
-  if (!hasSwaplists) return 'Get started by setting up your first Swaplist:';
+  if (!hasSpinboxes) return 'Get started by setting up your first playlist:';
   return 'Things are quiet right now. Here\u2019s what to do next:';
 }
 
 function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
-  const { hasSwaplists, totalTracks, totalUnplayed, circleMemberCount, firstPlaylistId } = context;
+  const { hasSpinboxes, totalTracks, totalUnplayed, circleMemberCount, firstPlaylistId } = context;
   const isSolo = circleMemberCount <= 1;
-  const playlistHref = firstPlaylistId ? `/playlist/${firstPlaylistId}` : '/swaplists';
+  const playlistHref = firstPlaylistId ? `/playlist/${firstPlaylistId}` : '/playlists';
   const ctas: CtaRow[] = [];
 
   if (isSolo) {
@@ -204,24 +204,24 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     });
   }
 
-  if (!hasSwaplists) {
+  if (!hasSpinboxes) {
     ctas.push({
       key: 'create',
-      href: '/swaplists?action=create',
+      href: '/playlists?action=create',
       icon: <PlusIcon className="w-4 h-4 text-brand" />,
       iconBg: 'bg-brand/15',
-      title: 'Create your first Swaplist',
+      title: 'Create your first playlist',
       subtitle: 'Start a shared playlist with your circle',
     });
   }
 
-  if (hasSwaplists && totalTracks === 0) {
+  if (hasSpinboxes && totalTracks === 0) {
     ctas.push({
       key: 'add-tracks',
       href: playlistHref,
       icon: <PlaylistIcon className="w-4 h-4 text-brand" />,
       iconBg: 'bg-brand/15',
-      title: 'Add tracks to a Swaplist',
+      title: 'Add tracks to a playlist',
       subtitle: 'Drop some songs for your crew',
     });
   }
@@ -237,7 +237,7 @@ function buildCtaList(context: ActivityFeedSectionProps['context']): CtaRow[] {
     });
   }
 
-  if (hasSwaplists && totalTracks > 0 && totalUnplayed === 0) {
+  if (hasSpinboxes && totalTracks > 0 && totalUnplayed === 0) {
     ctas.push({
       key: 'react',
       href: playlistHref,
@@ -269,14 +269,14 @@ function EmptyFeedCtas({ context }: { context: ActivityFeedSectionProps['context
   return (
     <div className="glass rounded-2xl p-5">
       <p className="text-sm text-text-secondary text-center mb-4">
-        {getEmptyFeedHeadline(isSolo, context.hasSwaplists)}
+        {getEmptyFeedHeadline(isSolo, context.hasSpinboxes)}
       </p>
       <div className="grid gap-2">
         {shown.map((cta) => (
           <Link
             key={cta.key}
             href={cta.href}
-            className="flex items-center gap-3 rounded-xl px-3.5 py-3 bg-white/4 hover:bg-white/8 transition-colors group"
+            className="flex items-center gap-3 rounded-xl px-3.5 py-3 bg-overlay-subtle hover:bg-overlay-hover transition-colors group"
           >
             <div
               className={`w-8 h-8 rounded-full ${cta.iconBg} flex items-center justify-center shrink-0`}

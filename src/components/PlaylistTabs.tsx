@@ -1,43 +1,43 @@
 'use client';
 
 import React from 'react';
-import { MusicNoteIcon, ThumbsUpIcon, ThumbsDownIcon } from '@phosphor-icons/react';
+import { ThumbsUpIcon, HourglassIcon } from '@phosphor-icons/react';
+import { OutcastsIcon } from '@/components/icons/OutcastsIcon';
 
-type Tab = 'inbox' | 'liked' | 'outcasts';
+type Tab = 'liked' | 'review' | 'outcasts';
 
 interface PlaylistTabsProps {
   activeTab: Tab;
   onTabChange: (tab: Tab) => void;
-  inboxCount: number;
+  reviewCount: number;
   likedCount: number;
   outcastCount: number;
   rightSlot?: React.ReactNode;
 }
 
-const tabs: { id: Tab; label: string; countKey?: 'inboxCount' | 'likedCount' | 'outcastCount' }[] =
+const tabs: { id: Tab; label: string; countKey: 'reviewCount' | 'likedCount' | 'outcastCount' }[] =
   [
-    { id: 'inbox', label: 'Swaplist', countKey: 'inboxCount' },
     { id: 'liked', label: 'Liked', countKey: 'likedCount' },
+    { id: 'review', label: 'In Review', countKey: 'reviewCount' },
     { id: 'outcasts', label: 'Outcasts', countKey: 'outcastCount' },
   ];
 
 export default function PlaylistTabs({
   activeTab,
   onTabChange,
-  inboxCount,
+  reviewCount,
   likedCount,
   outcastCount,
   rightSlot,
 }: Readonly<PlaylistTabsProps>) {
-  const counts = { inboxCount, likedCount, outcastCount };
+  const counts = { reviewCount, likedCount, outcastCount };
 
   return (
     <div className="flex items-center justify-between p-0 bg-transparent mx-5 mt-4">
       <div className="flex gap-2">
         {tabs.map((tab) => {
-          const count = tab.countKey ? counts[tab.countKey] : 0;
+          const count = counts[tab.countKey];
           const isActive = activeTab === tab.id;
-          const isInbox = tab.id === 'inbox';
 
           return (
             <button
@@ -45,18 +45,18 @@ export default function PlaylistTabs({
               onClick={() => onTabChange(tab.id)}
               className={`relative px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center justify-center gap-1.5 ${
                 isActive
-                  ? 'bg-accent-lime text-black font-semibold'
-                  : 'bg-white/[0.06] text-text-secondary border border-white/[0.06]'
+                  ? 'bg-brand text-white font-semibold'
+                  : 'bg-(--c-surface) text-text-secondary border border-(--c-border)'
               }`}
             >
-              {isInbox && <MusicNoteIcon className="w-3.5 h-3.5 shrink-0" />}
               {tab.id === 'liked' && <ThumbsUpIcon className="w-3.5 h-3.5 shrink-0" />}
-              {tab.id === 'outcasts' && <ThumbsDownIcon className="w-3.5 h-3.5 shrink-0" />}
+              {tab.id === 'review' && <HourglassIcon className="w-3.5 h-3.5 shrink-0" />}
+              {tab.id === 'outcasts' && <OutcastsIcon className="w-3.5 h-3.5" />}
               {tab.label}
               {count > 0 && (
                 <span
-                  className={`inline-flex items-center justify-center min-w-4.5 h-4.5 px-1 text-[11px] font-bold rounded-full leading-none ${
-                    isActive ? 'bg-black/30 text-accent-lime' : 'bg-white/10 text-text-secondary'
+                  className={`inline-flex items-center justify-center min-w-4.5 h-4.5 px-1 text-[11px] font-mono font-bold rounded-full leading-none ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-surface-raised text-text-secondary'
                   }`}
                 >
                   {count}

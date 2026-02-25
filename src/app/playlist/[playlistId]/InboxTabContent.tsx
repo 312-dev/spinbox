@@ -162,9 +162,9 @@ export default function InboxTabContent({
                 animate={{ opacity: 1 }}
                 className="flex items-center gap-3 py-1"
               >
-                <div className="flex-1 h-px bg-white/10" />
+                <div className="flex-1 h-px bg-overlay-hover" />
                 <span className="text-xs text-text-tertiary shrink-0">already heard</span>
-                <div className="flex-1 h-px bg-white/10" />
+                <div className="flex-1 h-px bg-overlay-hover" />
               </motion.div>
             )}
 

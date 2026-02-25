@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAlbumColors } from '@/hooks/useAlbumColors';
 import ShareSheet from '@/components/ShareSheet';
@@ -9,13 +9,11 @@ import PlaylistTabs from '@/components/PlaylistTabs';
 import LikedTracksView from '@/components/LikedTracksView';
 import OutcastTracksView from '@/components/OutcastTracksView';
 import ReauthOverlay from '@/components/ReauthOverlay';
-import PlaylistSortControl from '@/components/PlaylistSortControl';
-import type { PlaylistDetailClientProps } from './types';
+import type { PlaylistDetailClientProps, PendingTrackReview } from './types';
 import PlaylistHeader from './PlaylistHeader';
-import InboxTabContent from './InboxTabContent';
+import InReviewTabContent from './InReviewTabContent';
 import FollowGateBanner from './FollowGateBanner';
 import { useCurrentTrack } from './use-current-track';
-import { useSortedTracks } from './use-sorted-tracks';
 import { usePlaylistActions } from './use-playlist-actions';
 
 export default function PlaylistDetailClient({
@@ -35,7 +33,7 @@ export default function PlaylistDetailClient({
   circleMemberCount,
 }: PlaylistDetailClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'inbox' | 'liked' | 'outcasts'>('inbox');
+  const [activeTab, setActiveTab] = useState<'liked' | 'review' | 'outcasts'>('liked');
 
   // Player polling
   const { playingTrackId, setPlayingTrackId } = useCurrentTrack();
@@ -52,10 +50,7 @@ export default function PlaylistDetailClient({
     setLikedSyncMode,
     likedPlaylistName,
     setLikedPlaylistName,
-    initialLoading,
-    syncing,
     needsReauth,
-    isDragOver,
     isFollowing,
     followLoading,
     showShare,
@@ -69,9 +64,9 @@ export default function PlaylistDetailClient({
     currentImageUrl,
     setCurrentImageUrl,
     currentVibeName,
+    syncing,
     syncFromSpotify,
     handlePlayTrack,
-    handleReaction,
     handleFollow,
     handleDragOver,
     handleDragLeave,
@@ -91,15 +86,30 @@ export default function PlaylistDetailClient({
     setPlayingTrackId,
   });
 
-  // Track sorting and filtering
-  const {
-    unheardTracks,
-    unplayedSorted,
-    playedSorted,
-    clientSort,
-    handleSortChange,
-    loadingEnergy,
-  } = useSortedTracks(tracks, currentUserId, playlistId);
+  // Pending tracks for the "In Review" tab
+  const [pendingTracks, setPendingTracks] = useState<PendingTrackReview[]>([]);
+  const [pendingLoading, setPendingLoading] = useState(true);
+
+  useEffect(() => {
+    let stale = false;
+    async function fetchPending() {
+      try {
+        const res = await fetch(`/api/playlists/${playlistId}/pending`, { cache: 'no-store' });
+        if (res.ok && !stale) {
+          const data = await res.json();
+          setPendingTracks(data.pendingTracks ?? []);
+        }
+      } catch {
+        // silently ignore
+      } finally {
+        if (!stale) setPendingLoading(false);
+      }
+    }
+    fetchPending();
+    return () => {
+      stale = true;
+    };
+  }, [playlistId]);
 
   const albumColors = useAlbumColors(currentImageUrl);
 
@@ -141,22 +151,13 @@ export default function PlaylistDetailClient({
       />
 
       {/* Content panel -- tabs + track list */}
-      <div className="mt-4 rounded-t-3xl bg-white/4 pt-4 flex-1">
+      <div className="mt-4 rounded-t-3xl bg-[var(--c-surface)]/60 pt-4 flex-1">
         <PlaylistTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          inboxCount={unheardTracks.length}
+          reviewCount={pendingTracks.length}
           likedCount={likedTracks.length}
           outcastCount={outcastTracks.length}
-          rightSlot={
-            activeTab === 'inbox' && tracks.length > 1 ? (
-              <PlaylistSortControl
-                sortMode={clientSort}
-                onSortChange={handleSortChange}
-                loadingEnergy={loadingEnergy}
-              />
-            ) : undefined
-          }
         />
 
         <FollowGateBanner
@@ -165,20 +166,12 @@ export default function PlaylistDetailClient({
           onFollow={handleFollow}
         />
 
-        {activeTab === 'inbox' && (
-          <InboxTabContent
-            tracks={tracks}
-            unplayedSorted={unplayedSorted}
-            playedSorted={playedSorted}
-            initialLoading={initialLoading}
-            isDragOver={isDragOver}
-            isFollowing={isFollowing}
-            playlistId={playlistId}
+        {activeTab === 'review' && (
+          <InReviewTabContent
+            pendingTracks={pendingTracks}
+            loading={pendingLoading}
             currentUserId={currentUserId}
-            spotifyPlaylistId={spotifyPlaylistId}
-            playingTrackId={playingTrackId}
-            onReaction={handleReaction}
-            onPlayTrack={handlePlayTrack}
+            circleMemberCount={circleMemberCount}
           />
         )}
 

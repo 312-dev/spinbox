@@ -175,7 +175,7 @@ export default function HomeClient({
             {greeting?.Icon && <greeting.Icon className={`w-4 h-4 ${greeting.color}`} />}
             {greeting?.text},
           </p>
-          <h1 className="text-3xl font-bold text-text-primary mt-1">Welcome to Swapify</h1>
+          <h1 className="text-3xl font-bold text-text-primary mt-1">Welcome to Spinbox</h1>
         </header>
         <div className="py-16 px-6 text-center">
           <svg
@@ -238,7 +238,7 @@ export default function HomeClient({
       <ActivityFeedSection
         activeCircleId={activeCircleId}
         context={{
-          hasSwaplists: sortedPlaylists.length > 0,
+          hasSpinboxes: sortedPlaylists.length > 0,
           totalTracks: playlists.reduce((sum, p) => sum + p.activeTrackCount, 0),
           totalUnplayed: playlists.reduce((sum, p) => sum + p.unplayedCount, 0),
           circleMemberCount: activeCircle?.memberCount ?? 0,
@@ -266,7 +266,7 @@ export default function HomeClient({
         />
       </PlayerProvider>
 
-      {/* Swaplists carousel / empty CTA */}
+      {/* Playlists carousel / empty CTA */}
       <m.section
         className="relative z-1 pt-2 pb-8"
         initial={{ opacity: 0, y: 12 }}
@@ -277,13 +277,13 @@ export default function HomeClient({
           <>
             <div className="flex items-center justify-between px-5 mb-3">
               <div>
-                <h3 className="text-lg font-bold text-text-primary">Your Swaplists</h3>
+                <h3 className="text-lg font-bold text-text-primary">Your Playlists</h3>
                 <p className="text-xs text-text-tertiary mt-0.5">
                   Jump back in, the queue&apos;s waiting
                 </p>
               </div>
               <Link
-                href="/swaplists"
+                href="/playlists"
                 className="flex items-center gap-0.5 text-xs font-medium text-text-tertiary hover:text-text-secondary transition-colors"
               >
                 Show all
@@ -313,8 +313,8 @@ export default function HomeClient({
               </div>
               <h3 className="text-base font-semibold text-text-primary">
                 {(activeCircle?.memberCount ?? 0) <= 1
-                  ? 'Create a Swaplist and invite friends'
-                  : 'Start your first Swaplist'}
+                  ? 'Create a playlist and invite friends'
+                  : 'Start your first playlist'}
               </h3>
               <p className="text-sm text-text-secondary mt-1 mb-4">
                 {(activeCircle?.memberCount ?? 0) <= 1
@@ -322,12 +322,12 @@ export default function HomeClient({
                   : 'Your circle is ready \u2014 create a shared playlist or import one from Spotify.'}
               </p>
               <div className="flex items-center justify-center gap-2">
-                <Link href="/swaplists?action=create" className="btn-pill btn-pill-primary text-sm">
+                <Link href="/playlists?action=create" className="btn-pill btn-pill-primary text-sm">
                   <PlusIcon className="w-4 h-4" />
                   Create
                 </Link>
                 <Link
-                  href="/swaplists?action=import"
+                  href="/playlists?action=import"
                   className="btn-pill btn-pill-secondary text-sm"
                 >
                   <DownloadSimpleIcon className="w-4 h-4" />

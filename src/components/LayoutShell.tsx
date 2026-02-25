@@ -13,7 +13,8 @@ import CircleSwitcher from './CircleSwitcher';
 
 const AUTHENTICATED_PREFIXES = [
   '/dashboard',
-  '/swaplists',
+  '/spinbox',
+  '/playlists',
   '/activity',
   '/profile',
   '/playlist',
@@ -33,7 +34,7 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
         <UnreadActivityProvider>
           <UnplayedCountProvider>
             <CirclesProvider>
-              <div className={showBottomNav ? 'pb-20 sm:pb-0 sm:pt-16' : ''}>
+              <div className={`bg-(--c-bg) ${showBottomNav ? 'pb-20 sm:pb-0 sm:pt-16' : ''}`}>
                 {showCircleBar && (
                   <div className="flex justify-center pt-3 pb-1 max-w-4xl mx-auto w-full px-4">
                     <CircleSwitcher />

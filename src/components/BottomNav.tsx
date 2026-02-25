@@ -3,16 +3,18 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { HouseIcon, PlaylistIcon, SignOutIcon } from '@phosphor-icons/react';
+import { TrayIcon, PlaylistIcon, SignOutIcon } from '@phosphor-icons/react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useState, useRef, useEffect } from 'react';
 import { useUnreadActivity } from '@/components/UnreadActivityProvider';
 import { useUnplayedCount } from '@/components/UnplayedCountProvider';
+import ThemeToggle from '@/components/ThemeToggle';
 import { springs } from '@/lib/motion';
 
 const AUTHENTICATED_PREFIXES = [
   '/dashboard',
-  '/swaplists',
+  '/spinbox',
+  '/playlists',
   '/activity',
   '/profile',
   '/playlist',
@@ -57,17 +59,19 @@ function ProfileIcon({ className }: { className?: string }) {
 }
 
 const tabs = [
-  { label: 'Home', href: '/dashboard', icon: HouseIcon },
-  { label: 'Swaplists', href: '/swaplists', icon: PlaylistIcon },
-  { label: 'Activity', href: '/activity', icon: ActivityIcon },
-  { label: 'Profile', href: '/profile', icon: ProfileIcon },
+  { label: 'spinbox', href: '/spinbox', icon: TrayIcon },
+  { label: 'playlists', href: '/playlists', icon: PlaylistIcon },
+  { label: 'activity', href: '/activity', icon: ActivityIcon },
+  { label: 'profile', href: '/profile', icon: ProfileIcon },
 ] as const;
 
 function getActiveTab(pathname: string): string {
-  if (pathname === '/swaplists' || pathname.startsWith('/swaplists/')) return '/swaplists';
+  if (pathname === '/spinbox' || pathname.startsWith('/spinbox/')) return '/spinbox';
+  if (pathname === '/playlists' || pathname.startsWith('/playlists/')) return '/playlists';
   if (pathname === '/activity') return '/activity';
   if (pathname === '/profile' || pathname.startsWith('/profile/')) return '/profile';
-  return '/dashboard';
+  // Legacy: /dashboard redirects to /spinbox
+  return '/spinbox';
 }
 
 /* ── Looping animated wordmark for nav bar ── */
@@ -113,7 +117,7 @@ function AnimatedNavLogo() {
   }, [phase, prefersReducedMotion]);
 
   if (prefersReducedMotion) {
-    return <span className="font-display text-lg text-white">Swapify</span>;
+    return <span className="font-display text-lg text-foreground">Spinbox</span>;
   }
 
   // drop/hold = letters visible in place, fall/pause = letters tumbled off
@@ -130,7 +134,7 @@ function AnimatedNavLogo() {
               // Key only changes at cycle boundary (pause→drop) when letters
               // are already invisible, so the remount is seamless
               key={`${cycle}-${i}`}
-              className="font-display text-lg text-white inline-block"
+              className="font-display text-lg text-foreground inline-block"
               style={{ transformOrigin: 'bottom center' }}
               initial={{ y: -24, rotate: -12, opacity: 0 }}
               animate={
@@ -185,10 +189,10 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed left-0 w-screen z-50 bg-black/80 bottom-0 border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)] sm:top-0 sm:bottom-auto sm:border-t-0 sm:border-b sm:border-white/[0.08] sm:pb-0"
+      className="fixed left-0 w-screen z-50 bottom-0 border-t pb-[env(safe-area-inset-bottom)] sm:top-0 sm:bottom-auto sm:border-t-0 sm:border-b sm:pb-0"
       style={{
-        backdropFilter: 'blur(24px) saturate(1.4)',
-        WebkitBackdropFilter: 'blur(24px) saturate(1.4)',
+        backgroundColor: 'var(--c-ink)',
+        borderColor: 'var(--c-border)',
       }}
       data-tour="bottom-nav"
     >
@@ -200,7 +204,7 @@ export default function BottomNav() {
         <AnimatePresence>
           {hoverRect && (
             <motion.span
-              className="absolute top-1/2 -translate-y-1/2 h-10 rounded-lg bg-white/6 pointer-events-none hidden sm:block"
+              className="absolute top-1/2 -translate-y-1/2 h-10 rounded-lg bg-overlay-subtle pointer-events-none hidden sm:block"
               initial={{ opacity: 0, left: hoverRect.left, width: hoverRect.width }}
               animate={{ opacity: 1, left: hoverRect.left, width: hoverRect.width }}
               exit={{ opacity: 0 }}
@@ -210,16 +214,16 @@ export default function BottomNav() {
         </AnimatePresence>
 
         {/* Logo — desktop only */}
-        <Link href="/dashboard" className="hidden sm:flex items-center gap-2 mr-4 shrink-0">
-          <Image src="/icons/swapify-logo.svg" alt="" width={24} height={24} className="w-6 h-6" />
+        <Link href="/spinbox" className="hidden sm:flex items-center gap-2 mr-4 shrink-0">
+          <Image src="/icons/spinbox-logo.svg" alt="" width={24} height={24} className="w-6 h-6" />
           <AnimatedNavLogo />
         </Link>
         {/* Separator — desktop only */}
-        <div className="hidden sm:block w-px h-6 bg-white/10 mr-2 shrink-0" />
+        <div className="hidden sm:block w-px h-6 bg-overlay-hover mr-2 shrink-0" />
         {tabs.map(({ label, href, icon: Icon }) => {
           const isActive = activeTab === href;
           const showBadge = href === '/activity' && unreadCount > 0;
-          const showUnplayedBadge = href === '/swaplists' && unplayedCount > 0;
+          const showUnplayedBadge = href === '/spinbox' && unplayedCount > 0;
           return (
             <Link
               key={href}
@@ -227,7 +231,7 @@ export default function BottomNav() {
               onMouseEnter={handleMouseEnter}
               onMouseLeave={() => setHoverRect(null)}
               className={`flex items-center justify-center transition-colors duration-200 flex-col flex-1 h-full sm:flex-row sm:flex-initial sm:gap-2 sm:px-5 sm:rounded-lg sm:h-10 ${
-                isActive ? 'text-accent-lime' : 'text-text-muted'
+                isActive ? 'text-brand' : 'text-text-secondary'
               }`}
             >
               <motion.span
@@ -240,8 +244,8 @@ export default function BottomNav() {
                   <Icon />
                   {showBadge && (
                     <span
-                      className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-accent-lime text-[10px] font-bold text-black leading-none"
-                      style={{ boxShadow: '0 0 8px rgba(196, 244, 65, 0.4)' }}
+                      className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-accent-green text-[10px] font-bold text-black leading-none"
+                      style={{ boxShadow: '0 0 8px rgba(144, 200, 136, 0.4)' }}
                     >
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
@@ -255,21 +259,26 @@ export default function BottomNav() {
                     </span>
                   )}
                 </span>
-                <span className="text-[10px] font-medium mt-1 sm:mt-0 sm:text-sm">{label}</span>
+                <span className="text-[10px] font-mono font-medium mt-1 sm:mt-0 sm:text-sm">
+                  {label}
+                </span>
               </motion.span>
             </Link>
           );
         })}
-        {/* Logout — desktop only, pushed to right */}
-        <form action="/api/auth/logout" method="POST" className="hidden sm:block ml-auto shrink-0">
-          <button
-            type="submit"
-            className="flex items-center gap-2 px-3 h-10 rounded-lg text-text-secondary hover:text-text-primary hover:bg-white/[0.06] transition-colors text-sm"
-          >
-            <SignOutIcon className="w-4 h-4" />
-            <span>Log out</span>
-          </button>
-        </form>
+        {/* Theme toggle + Logout — desktop only, pushed to right */}
+        <div className="hidden sm:flex items-center gap-1 ml-auto shrink-0">
+          <ThemeToggle />
+          <form action="/api/auth/logout" method="POST">
+            <button
+              type="submit"
+              className="flex items-center gap-2 px-3 h-10 rounded-lg text-text-secondary hover:text-text-primary hover:bg-overlay-subtle transition-colors text-sm"
+            >
+              <SignOutIcon className="w-4 h-4" />
+              <span>log out</span>
+            </button>
+          </form>
+        </div>
       </div>
     </nav>
   );

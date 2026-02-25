@@ -78,7 +78,7 @@ export default function ReactionsSection({ reactionRecap }: ReactionsSectionProp
                     className="w-12 h-12 rounded-lg shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-lg bg-white/10 shrink-0" />
+                  <div className="w-12 h-12 rounded-lg bg-overlay-hover shrink-0" />
                 )}
                 <span className="absolute -bottom-1.5 -right-1.5 text-xl leading-none drop-shadow-lg">
                   {accent.emoji}
