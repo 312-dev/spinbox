@@ -63,3 +63,13 @@ spotify-requests.log
 /.codeql-db/
 .codeql-results.sarif
 
+# Experimental landing page iterations
+/src/app/landing-v*/
+
+# Design mockups & scratch assets
+/public/design-mockups/
+/public/font-mockup.html
+/public/images/avatars/
+/DESIGN-STANDARDS.md
+/docs/
+
