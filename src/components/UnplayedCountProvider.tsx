@@ -23,9 +23,12 @@ export default function UnplayedCountProvider({ children }: { children: React.Re
   const fetchCount = useCallback(() => {
     if (fetchingRef.current) return;
     fetchingRef.current = true;
-    fetch('/api/unplayed-tracks?limit=1')
+    fetch('/api/spinbox')
       .then((res) => res.json())
-      .then((data) => setUnplayedCount(data.total ?? 0))
+      .then((data) => {
+        const pending = (data.pendingTracks ?? []) as Array<{ hasVoted: boolean }>;
+        setUnplayedCount(pending.filter((t) => !t.hasVoted).length);
+      })
       .catch(() => {})
       .finally(() => {
         fetchingRef.current = false;

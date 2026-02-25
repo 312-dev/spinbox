@@ -72,7 +72,7 @@ function getEventBadge(type: ActivityEvent['type']) {
           <polyline points="20 6 9 17 4 12" />
         </svg>
       );
-    case 'swaplist_created':
+    case 'spinbox_created':
     case 'circle_created':
       return (
         <svg
@@ -131,7 +131,7 @@ export default function ActivityEventCard({
       >
         <Link
           href={href}
-          className="flex items-center gap-2.5 glass rounded-xl px-3 py-2.5 hover:bg-white/[0.06] active:scale-[0.99] transition-all"
+          className="flex items-center gap-2.5 surface-card px-3 py-2.5 hover:bg-surface-raised active:scale-[0.99] transition-all"
         >
           {/* Avatar with badge */}
           <div className="relative shrink-0">
@@ -141,11 +141,11 @@ export default function ActivityEventCard({
               size={32}
               className={
                 event.user.avatarUrl
-                  ? 'border border-white/[0.08]'
-                  : 'bg-linear-to-br from-brand/30 to-accent-green/30 text-xs font-semibold text-text-primary border border-white/[0.08]'
+                  ? 'border border-(--c-border)'
+                  : 'bg-linear-to-br from-brand/30 to-accent-green/30 text-xs font-semibold text-text-primary border border-(--c-border)'
               }
             />
-            <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-accent-lime flex items-center justify-center ring-1 ring-[--bg-surface]">
+            <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-accent-green flex items-center justify-center ring-1 ring-[--bg-surface]">
               <span className="scale-75">{getEventBadge(event.type)}</span>
             </div>
           </div>
@@ -167,14 +167,14 @@ export default function ActivityEventCard({
           {/* Timestamp + count badge + unread */}
           <div className="flex items-center gap-1.5 shrink-0">
             {isGroup && (
-              <span className="text-[10px] font-semibold text-text-muted bg-white/[0.06] rounded-full px-1.5 py-0.5">
+              <span className="text-[10px] font-mono font-semibold text-text-muted bg-(--c-surface) rounded-full px-1.5 py-0.5">
                 {allEvents.length}
               </span>
             )}
-            <span className="text-[11px] text-text-muted">
+            <span className="text-[11px] font-mono text-text-muted">
               {formatTimeAgo(new Date(event.timestamp))}
             </span>
-            {isNew && <span className="w-1.5 h-1.5 rounded-full bg-accent-lime shrink-0" />}
+            {isNew && <span className="w-1.5 h-1.5 rounded-full bg-accent-green shrink-0" />}
           </div>
         </Link>
       </motion.div>
@@ -193,7 +193,7 @@ export default function ActivityEventCard({
     >
       <Link
         href={href}
-        className="block glass rounded-2xl p-4 hover:bg-white/[0.06] active:scale-[0.99] transition-all"
+        className="block surface-card p-4 hover:bg-surface-raised active:scale-[0.99] transition-all"
       >
         {/* Top row: avatar + name + timestamp */}
         <div className="flex items-start gap-3">
@@ -204,11 +204,11 @@ export default function ActivityEventCard({
               size={40}
               className={
                 event.user.avatarUrl
-                  ? 'border-2 border-white/[0.08]'
-                  : 'bg-linear-to-br from-brand/30 to-accent-green/30 text-sm font-semibold text-text-primary border-2 border-white/[0.08]'
+                  ? 'border-2 border-(--c-border)'
+                  : 'bg-linear-to-br from-brand/30 to-accent-green/30 text-sm font-semibold text-text-primary border-2 border-(--c-border)'
               }
             />
-            <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-accent-lime flex items-center justify-center ring-2 ring-[--bg-surface]">
+            <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-accent-green flex items-center justify-center ring-2 ring-[--bg-surface]">
               {getEventBadge(event.type)}
             </div>
           </div>
@@ -223,10 +223,10 @@ export default function ActivityEventCard({
                 </span>
               )}
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs text-text-muted">
+                <span className="text-xs font-mono text-text-muted">
                   {formatTimeAgo(new Date(event.timestamp))}
                 </span>
-                {isNew && <span className="w-2 h-2 rounded-full bg-accent-lime shrink-0" />}
+                {isNew && <span className="w-2 h-2 rounded-full bg-accent-green shrink-0" />}
               </div>
             </div>
             {event.type !== 'track_completed' && (
@@ -241,7 +241,7 @@ export default function ActivityEventCard({
             {visibleEvents.map((e) => (
               <div
                 key={e.id}
-                className="flex items-center gap-2.5 p-2 rounded-lg bg-white/3 border border-white/4"
+                className="flex items-center gap-2.5 p-2 rounded-lg bg-(--c-surface) border border-(--c-border)"
               >
                 {e.data.albumImageUrl ? (
                   <AlbumArt
@@ -250,7 +250,7 @@ export default function ActivityEventCard({
                     className="w-8 h-8 rounded-md shrink-0"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-md bg-white/6 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-md bg-surface-raised flex items-center justify-center shrink-0">
                     <svg
                       className="w-4 h-4 text-text-muted"
                       viewBox="0 0 24 24"
@@ -264,7 +264,9 @@ export default function ActivityEventCard({
                   <p className="text-xs font-medium text-text-primary truncate leading-tight">
                     {e.data.trackName}
                   </p>
-                  <p className="text-[11px] text-text-tertiary truncate">{e.data.artistName}</p>
+                  <p className="text-[11px] font-mono text-text-tertiary truncate">
+                    {e.data.artistName}
+                  </p>
                 </div>
               </div>
             ))}
@@ -272,7 +274,7 @@ export default function ActivityEventCard({
           </div>
         )}
         {isTrackEvent && !isGroup && event.data.trackName && (
-          <div className="mt-3 ml-13 flex items-center gap-3 p-2.5 rounded-xl bg-white/3 border border-white/4">
+          <div className="mt-3 ml-13 flex items-center gap-3 p-2.5 rounded-xl bg-(--c-surface) border border-(--c-border)">
             {event.data.albumImageUrl ? (
               <AlbumArt
                 src={event.data.albumImageUrl}
@@ -280,7 +282,7 @@ export default function ActivityEventCard({
                 className="w-11 h-11 rounded-lg shrink-0"
               />
             ) : (
-              <div className="w-11 h-11 rounded-lg bg-white/6 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-lg bg-surface-raised flex items-center justify-center shrink-0">
                 <svg className="w-5 h-5 text-text-muted" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6ZM10 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
                 </svg>
@@ -290,7 +292,9 @@ export default function ActivityEventCard({
               <p className="text-sm font-semibold text-text-primary truncate leading-tight">
                 {event.data.trackName}
               </p>
-              <p className="text-xs text-text-tertiary truncate mt-0.5">{getEventSubtext(event)}</p>
+              <p className="text-xs font-mono text-text-tertiary truncate mt-0.5">
+                {getEventSubtext(event)}
+              </p>
             </div>
             <svg
               className="w-4 h-4 text-text-muted shrink-0"

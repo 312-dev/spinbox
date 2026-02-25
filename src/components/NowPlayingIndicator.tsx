@@ -107,21 +107,21 @@ export default function NowPlayingIndicator({ listeners }: NowPlayingIndicatorPr
                 {l.avatarUrl ? (
                   <Image src={l.avatarUrl} alt={l.displayName} fill className="object-cover" />
                 ) : (
-                  <div className="w-full h-full bg-white/10 flex items-center justify-center text-[7px] font-bold text-text-secondary">
+                  <div className="w-full h-full bg-overlay-hover flex items-center justify-center text-[7px] font-bold text-text-secondary">
                     {l.displayName.charAt(0).toUpperCase()}
                   </div>
                 )}
               </div>
             ))}
             {listeners.length > 2 && (
-              <div className="w-4 h-4 rounded-full border border-[var(--background)] bg-white/10 flex items-center justify-center text-[7px] font-bold text-text-secondary shrink-0">
+              <div className="w-4 h-4 rounded-full border border-[var(--background)] bg-overlay-hover flex items-center justify-center text-[7px] font-bold text-text-secondary shrink-0">
                 +{listeners.length - 2}
               </div>
             )}
           </div>
 
           {/* Live progress bar */}
-          <div className="w-8 h-1 rounded-full bg-white/10 overflow-hidden">
+          <div className="w-8 h-1 rounded-full bg-overlay-hover overflow-hidden">
             <div
               className="h-full bg-brand rounded-full transition-none"
               style={{ width: `${Math.min(fraction * 100, 100)}%` }}

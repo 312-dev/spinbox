@@ -13,8 +13,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
   if (!code) {
     return {
-      title: 'Join a Swaplist',
-      description: 'Enter an invite code to join a shared Swapify playlist.',
+      title: 'Join a Playlist',
+      description: 'Enter an invite code to join a shared playlist.',
     };
   }
 
@@ -26,8 +26,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
     if (playlist) {
       const memberCount = playlist.members.length;
-      const title = `Join ${playlist.name} on Swapify`;
-      const description = `${playlist.owner.displayName} invited you to a Swaplist with ${memberCount} member${memberCount !== 1 ? 's' : ''}. Tap to join and start swapping songs.`;
+      const title = `Join ${playlist.name} on Spinbox`;
+      const description = `${playlist.owner.displayName} invited you to a playlist with ${memberCount} member${memberCount !== 1 ? 's' : ''}. Tap to join and start swapping songs.`;
 
       return {
         title,
@@ -49,8 +49,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   }
 
   return {
-    title: 'Join a Swaplist',
-    description: 'Enter an invite code to join a shared Swapify playlist.',
+    title: 'Join a Playlist',
+    description: 'Enter an invite code to join a shared playlist.',
   };
 }
 

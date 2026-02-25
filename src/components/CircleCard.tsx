@@ -61,7 +61,7 @@ export default function CircleCard({
         {/* Circle icon / image */}
         <div
           className={`relative w-10 h-10 rounded-full flex items-center justify-center shrink-0 overflow-hidden ${
-            isActive ? 'bg-brand/15 text-brand' : 'bg-white/5 text-text-tertiary'
+            isActive ? 'bg-brand/15 text-brand' : 'bg-overlay-subtle text-text-tertiary'
           }`}
         >
           {circle.imageUrl ? (
@@ -122,7 +122,7 @@ export default function CircleCard({
           onClose();
           router.push(`/circle/${circle.id}/settings`);
         }}
-        className="shrink-0 p-2 -mr-1 rounded-lg hover:bg-white/10 transition-colors"
+        className="shrink-0 p-2 -mr-1 rounded-lg hover:bg-overlay-subtle transition-colors"
         aria-label={isHost ? 'Edit circle' : 'Circle settings'}
       >
         <GearSixIcon className="w-4 h-4 text-text-tertiary" />
@@ -192,7 +192,7 @@ function MemberAvatarStack({ members }: Readonly<{ members: CircleMember[] }>) {
             .slice(5)
             .map((m) => m.displayName)
             .join(', ')}
-          className="w-5 h-5 rounded-full ring-1 ring-card shrink-0 bg-white/10 flex items-center justify-center text-[9px] font-medium text-text-tertiary"
+          className="w-5 h-5 rounded-full ring-1 ring-card shrink-0 bg-overlay-hover flex items-center justify-center text-[9px] font-medium text-text-tertiary"
         >
           +{members.length - 5}
         </div>

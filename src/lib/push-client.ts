@@ -33,7 +33,7 @@ export async function subscribeToPush(): Promise<boolean> {
 
     return res.ok;
   } catch (err) {
-    console.error('[Swapify] Push subscription failed:', err);
+    console.error('[Spinbox] Push subscription failed:', err);
     return false;
   }
 }

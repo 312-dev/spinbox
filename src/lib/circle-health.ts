@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { sendEmail } from '@/lib/email';
 import { clearCircleRateLimit } from '@/lib/spotify-budget';
 
-const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
+const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || 'https://spinbox.312.dev';
 
 // ─── Circle-Level Health ────────────────────────────────────────────────────
 
@@ -41,7 +41,7 @@ export async function markCircleInvalid(circleId: string): Promise<void> {
     .set({ tokenStatus: 'needs_reauth' })
     .where(eq(circleMembers.circleId, circleId));
 
-  logger.warn({ circleId, circleName: circle.name }, '[Swapify] Circle marked as invalid');
+  logger.warn({ circleId, circleName: circle.name }, '[Spinbox] Circle marked as invalid');
 
   // Notify host (account-critical, bypasses prefs)
   const host = await db.query.users.findFirst({
@@ -59,7 +59,7 @@ export async function markCircleInvalid(circleId: string): Promise<void> {
     ).catch((err) => {
       logger.error(
         { error: err, circleId, userId: host.id },
-        '[Swapify] Failed to email host about invalid app'
+        '[Spinbox] Failed to email host about invalid app'
       );
     });
   }
@@ -103,16 +103,16 @@ export async function markCircleInvalid(circleId: string): Promise<void> {
         await sendEmail(
           user.email,
           'Your circle has been paused',
-          `"${circle.name}" has been paused because the host's Spotify app is no longer responding. You won't be able to use Swapify until the host reconnects or you join another circle.`,
+          `"${circle.name}" has been paused because the host's Spotify app is no longer responding. You won't be able to use Spinbox until the host reconnects or you join another circle.`,
           `${appUrl()}/dashboard`,
           user.id,
-          'Open Swapify'
+          'Open Spinbox'
         );
       }
     } catch (err) {
       logger.error(
         { error: err, circleId, userId: member.userId },
-        '[Swapify] Failed to notify member about invalid circle'
+        '[Spinbox] Failed to notify member about invalid circle'
       );
     }
   }
@@ -132,7 +132,7 @@ export async function beginCircleMigration(circleId: string, newClientId: string
     .set({ spotifyClientId: newClientId, appStatus: 'migrating' })
     .where(eq(circles.id, circleId));
 
-  logger.info({ circleId, newClientId }, '[Swapify] Circle migration started — rate limit cleared');
+  logger.info({ circleId, newClientId }, '[Spinbox] Circle migration started — rate limit cleared');
 }
 
 /**
@@ -158,7 +158,7 @@ export async function completeCircleMigration(circleId: string): Promise<void> {
     .set({ tokenStatus: 'needs_reauth', refreshToken: '' })
     .where(and(eq(circleMembers.circleId, circleId), ne(circleMembers.userId, circle.hostUserId)));
 
-  logger.info({ circleId, circleName: circle.name }, '[Swapify] Circle migration completed');
+  logger.info({ circleId, circleName: circle.name }, '[Spinbox] Circle migration completed');
 
   // Notify non-host members to re-auth
   const members = await db.query.circleMembers.findMany({
@@ -194,11 +194,11 @@ export async function completeCircleMigration(circleId: string): Promise<void> {
           'circleHealth'
         );
       } else {
-        // Account-critical: they need to re-auth to use Swapify at all
+        // Account-critical: they need to re-auth to use Spinbox at all
         await sendEmail(
           user.email,
           `${circle.name} is back online`,
-          `The host of "${circle.name}" has reconnected the Spotify app. Please log in to Swapify and reconnect your account to resume tracking your listening.`,
+          `The host of "${circle.name}" has reconnected the Spotify app. Please log in to Spinbox and reconnect your account to resume tracking your listening.`,
           `${appUrl()}/dashboard`,
           user.id,
           'Reconnect'
@@ -207,7 +207,7 @@ export async function completeCircleMigration(circleId: string): Promise<void> {
     } catch (err) {
       logger.error(
         { error: err, circleId, userId: member.userId },
-        '[Swapify] Failed to notify member about migration completion'
+        '[Spinbox] Failed to notify member about migration completion'
       );
     }
   }
@@ -225,7 +225,7 @@ export async function markMemberNeedsReauth(userId: string, circleId: string): P
     .set({ tokenStatus: 'needs_reauth', refreshToken: '' })
     .where(and(eq(circleMembers.userId, userId), eq(circleMembers.circleId, circleId)));
 
-  logger.info({ userId, circleId }, '[Swapify] Member marked as needs_reauth');
+  logger.info({ userId, circleId }, '[Spinbox] Member marked as needs_reauth');
 }
 
 /**

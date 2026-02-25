@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
     const { preparePgliteDataDir, cleanPgliteLock, markCleanShutdown } =
       await import('./db/pglite-lock');
 
-    const dataPath = process.env.DATABASE_PATH ?? './data/swapify-pg';
+    const dataPath = process.env.DATABASE_PATH ?? './data/spinbox-pg';
     preparePgliteDataDir(dataPath);
     cleanPgliteLock(dataPath);
 
@@ -54,7 +54,7 @@ async function main(): Promise<void> {
   const { loadRateLimits } = await import('./lib/spotify-budget');
   const { spotifyConfig } = await import('./lib/spotify-config');
 
-  logger.info('[Worker] Starting Swapify polling worker');
+  logger.info('[Worker] Starting Spinbox polling worker');
 
   // Load persisted rate limit state
   loadRateLimits();

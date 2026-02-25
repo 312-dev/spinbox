@@ -118,11 +118,11 @@ function AlbumArtCell({
       ) : (
         <div
           className={cn(
-            'w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center',
+            'w-10 h-10 rounded-lg bg-overlay-hover flex items-center justify-center',
             grayscaleClasses
           )}
         >
-          <MusicNoteIcon className="w-4 h-4 text-white/30" />
+          <MusicNoteIcon className="w-4 h-4 text-text-muted" />
         </div>
       )}
 
@@ -346,7 +346,7 @@ export function TrackListRowContainer({
       role={role ?? (onClick ? 'button' : undefined)}
       tabIndex={tabIndex ?? (onClick ? 0 : undefined)}
       className={cn(
-        'grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-white/4 transition-colors cursor-pointer group',
+        'grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-overlay-subtle transition-colors cursor-pointer group',
         className
       )}
       style={{

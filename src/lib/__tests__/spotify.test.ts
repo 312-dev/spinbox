@@ -228,7 +228,7 @@ describe('createPlaylist', () => {
         capturedBody = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
           id: 'playlist-1',
-          name: 'My Swaplist',
+          name: 'My Spinbox',
           collaborative: true,
           public: false,
           snapshot_id: 'snap-1',
@@ -238,11 +238,11 @@ describe('createPlaylist', () => {
       })
     );
 
-    const result = await createPlaylist('user-1', 'circle-1', 'My Swaplist', 'A cool playlist');
+    const result = await createPlaylist('user-1', 'circle-1', 'My Spinbox', 'A cool playlist');
     expect(result.id).toBe('playlist-1');
-    expect(result.name).toBe('My Swaplist');
+    expect(result.name).toBe('My Spinbox');
     expect(capturedBody).toMatchObject({
-      name: 'My Swaplist',
+      name: 'My Spinbox',
       description: 'A cool playlist',
       public: false,
       collaborative: true,

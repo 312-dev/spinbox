@@ -16,7 +16,7 @@ export default function NotificationPrompt({ notifyPush }: { notifyPush?: boolea
     }
     setPermission(Notification.permission);
 
-    if (localStorage.getItem('swapify_notif_dismissed')) {
+    if (localStorage.getItem('spinbox_notif_dismissed')) {
       setDismissed(true);
     }
   }, []);
@@ -41,7 +41,7 @@ export default function NotificationPrompt({ notifyPush }: { notifyPush?: boolea
 
   function dismiss() {
     setDismissed(true);
-    localStorage.setItem('swapify_notif_dismissed', '1');
+    localStorage.setItem('spinbox_notif_dismissed', '1');
   }
 
   // Don't show if already granted, denied, unsupported, dismissed, or push already enabled in profile
@@ -50,17 +50,17 @@ export default function NotificationPrompt({ notifyPush }: { notifyPush?: boolea
   return (
     <div className="glass rounded-2xl p-5 flex items-center justify-between gap-3">
       <div className="flex-1">
-        <p className="text-base font-medium text-text-primary">Enable notifications?</p>
+        <p className="text-base font-medium text-text-primary">enable notifications?</p>
         <p className="text-sm text-text-secondary">
-          Get notified when tracks are added or everyone has listened.
+          get notified when tracks are added or everyone has listened.
         </p>
       </div>
       <div className="flex gap-2 shrink-0">
         <button onClick={dismiss} className="btn-pill-secondary">
-          Not now
+          not now
         </button>
         <button onClick={requestPermission} className="btn-pill-primary">
-          Enable
+          enable
         </button>
       </div>
     </div>

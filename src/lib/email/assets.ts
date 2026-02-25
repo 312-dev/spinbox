@@ -6,7 +6,7 @@ const BASE_PATH = '/email-assets';
  */
 function assetUrl(filename: string, relative = false): string {
   if (relative) return `${BASE_PATH}/${filename}`;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://spinbox.312.dev';
   return `${baseUrl}${BASE_PATH}/${filename}`;
 }
 

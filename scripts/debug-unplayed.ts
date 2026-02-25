@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 
-const db = new PGlite('./data/swapify-pg');
+const db = new PGlite('./data/spinbox-pg');
 
 async function main() {
   // Playlists + circle_id

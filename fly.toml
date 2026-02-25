@@ -5,7 +5,7 @@ primary_region = "ord"
 
 [env]
   NODE_ENV = "production"
-  NEXT_PUBLIC_APP_URL = "https://swapify.312.dev"
+  NEXT_PUBLIC_APP_URL = "https://spinbox.312.dev"
   # DATABASE_URL set via `fly secrets set DATABASE_URL=...`
   # ANTHROPIC_API_KEY set via `fly secrets set ANTHROPIC_API_KEY=...`
 

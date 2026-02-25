@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 beforeEach(() => {
   vi.stubEnv('IRON_SESSION_PASSWORD', 'test-password-that-is-at-least-32-characters-long');
   vi.stubEnv('POLL_SECRET', 'test-poll-secret-16chars');
-  vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://test.swapify.app');
+  vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://test.spinbox.app');
 });
 
 describe('validateEnv', () => {
@@ -15,7 +15,7 @@ describe('validateEnv', () => {
     expect(result).toBeDefined();
     expect(result.IRON_SESSION_PASSWORD).toBe('test-password-that-is-at-least-32-characters-long');
     expect(result.POLL_SECRET).toBe('test-poll-secret-16chars');
-    expect(result.NEXT_PUBLIC_APP_URL).toBe('https://test.swapify.app');
+    expect(result.NEXT_PUBLIC_APP_URL).toBe('https://test.spinbox.app');
   });
 
   it('throws when IRON_SESSION_PASSWORD is too short', async () => {
@@ -66,7 +66,7 @@ describe('env proxy', () => {
     // Accessing a property through the proxy should trigger validateEnv()
     // and return the validated value
     expect(env.IRON_SESSION_PASSWORD).toBe('test-password-that-is-at-least-32-characters-long');
-    expect(env.NEXT_PUBLIC_APP_URL).toBe('https://test.swapify.app');
+    expect(env.NEXT_PUBLIC_APP_URL).toBe('https://test.spinbox.app');
   });
 
   it('throws on property access when env is invalid', async () => {

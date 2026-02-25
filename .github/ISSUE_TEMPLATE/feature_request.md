@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest a new feature for Swapify
+about: Suggest a new feature for Spinbox
 title: ''
 labels: enhancement
 assignees: ''

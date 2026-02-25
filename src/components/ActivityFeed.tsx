@@ -65,7 +65,7 @@ function EventBubble({
             />
           ) : (
             <div
-              className={`w-12 h-12 rounded-full bg-white/10 ring-2 ${ringColor} flex items-center justify-center text-base font-semibold text-text-secondary`}
+              className={`w-12 h-12 rounded-full bg-overlay-hover ring-2 ${ringColor} flex items-center justify-center text-base font-semibold text-text-secondary`}
             >
               {event.user.displayName[0]}
             </div>
@@ -109,7 +109,7 @@ function DetailCard({ event, onClose }: Readonly<{ event: ActivityEvent; onClose
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-scrim backdrop-blur-sm" />
 
       <m.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -120,11 +120,11 @@ function DetailCard({ event, onClose }: Readonly<{ event: ActivityEvent; onClose
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className={`relative rounded-2xl border border-white/8 ${bgAccent} bg-surface backdrop-blur-2xl shadow-2xl`}
+          className={`relative rounded-2xl border border-border ${bgAccent} bg-surface backdrop-blur-2xl shadow-2xl`}
         >
           <button
             onClick={onClose}
-            className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+            className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-overlay-hover flex items-center justify-center hover:bg-overlay-strong transition-colors"
           >
             <XIcon className="w-3.5 h-3.5 text-text-secondary" />
           </button>
@@ -140,7 +140,7 @@ function DetailCard({ event, onClose }: Readonly<{ event: ActivityEvent; onClose
                   className="w-10 h-10 rounded-full object-cover shrink-0"
                 />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-sm font-semibold text-text-secondary shrink-0">
+                <div className="w-10 h-10 rounded-full bg-overlay-hover flex items-center justify-center text-sm font-semibold text-text-secondary shrink-0">
                   {event.user.displayName[0]}
                 </div>
               )}
@@ -190,9 +190,9 @@ function DetailCard({ event, onClose }: Readonly<{ event: ActivityEvent; onClose
                 onClose();
                 router.push(href);
               }}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/8 hover:bg-white/12 transition-colors py-2.5 text-sm font-medium text-text-primary"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-overlay-hover hover:bg-overlay-strong transition-colors py-2.5 text-sm font-medium text-text-primary"
             >
-              {event.data.playlistId ? 'Go to swaplist' : 'Go to dashboard'}
+              {event.data.playlistId ? 'Go to playlist' : 'Go to dashboard'}
               <ArrowSquareOutIcon className="w-3.5 h-3.5 text-text-tertiary" />
             </button>
           </div>
@@ -258,7 +258,7 @@ export default function ActivityFeed() {
               onClick={() => setShowAll(true)}
               className="flex flex-col items-center gap-1 w-[68px]"
             >
-              <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-full bg-overlay-subtle flex items-center justify-center">
                 <CaretRightIcon className="w-5 h-5 text-text-tertiary" />
               </div>
               <p className="text-[11px] font-medium text-text-tertiary text-center leading-tight">

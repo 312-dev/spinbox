@@ -34,7 +34,7 @@ import { searchTracks } from '@/lib/spotify';
 const mockUser = { id: 'user-1', displayName: 'Test User' };
 
 function createRequest(url: string, options?: RequestInit) {
-  return new NextRequest(new URL(url, 'https://test.swapify.app'), options as any);
+  return new NextRequest(new URL(url, 'https://test.spinbox.app'), options as any);
 }
 
 describe('GET /api/spotify/search', () => {

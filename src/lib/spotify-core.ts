@@ -169,7 +169,7 @@ async function _doRefresh(userId: string, circleId: string): Promise<string> {
   } catch (dbError) {
     logger.error(
       { error: dbError, userId, circleId },
-      '[Swapify] CRITICAL: Failed to save rotated refresh token — retrying once'
+      '[Spinbox] CRITICAL: Failed to save rotated refresh token — retrying once'
     );
     try {
       await db
@@ -179,7 +179,7 @@ async function _doRefresh(userId: string, circleId: string): Promise<string> {
     } catch (retryError) {
       logger.error(
         { error: retryError, userId, circleId },
-        '[Swapify] CRITICAL: Retry also failed — rotated refresh token lost. User will need to re-auth when access token expires.'
+        '[Spinbox] CRITICAL: Retry also failed — rotated refresh token lost. User will need to re-auth when access token expires.'
       );
     }
   }

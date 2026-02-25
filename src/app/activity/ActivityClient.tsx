@@ -9,7 +9,7 @@ import { groupByDate, groupActivityEvents } from '@/lib/activity-utils';
 import type { ActivityEvent } from '@/lib/activity-utils';
 import ActivityEventCard from '@/components/ActivityEventCard';
 
-const LAST_VISIT_KEY = 'swapify_last_activity_visit';
+const LAST_VISIT_KEY = 'spinbox_last_activity_visit';
 
 function ActivityRecap({
   count,
@@ -28,13 +28,13 @@ function ActivityRecap({
       exit={{ opacity: 0, y: -8, scale: 0.97 }}
       transition={springs.gentle}
     >
-      <div className="relative px-4 py-3.5 bg-accent-lime/[0.08] border border-accent-lime/[0.12] rounded-2xl">
+      <div className="relative px-4 py-3.5 bg-accent-green/[0.08] border border-accent-green/[0.12] rounded-2xl">
         {/* Subtle lime glow */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-accent-lime/[0.04] to-transparent pointer-events-none" />
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-accent-green/[0.04] to-transparent pointer-events-none" />
         <div className="relative flex items-center gap-3">
           {/* Animated count badge */}
-          <div className="w-10 h-10 rounded-full bg-accent-lime/15 flex items-center justify-center shrink-0">
-            <span className="text-lg font-bold text-accent-lime">{count}</span>
+          <div className="w-10 h-10 rounded-full bg-accent-green/15 flex items-center justify-center shrink-0">
+            <span className="text-lg font-bold text-accent-green">{count}</span>
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-text-primary">
@@ -49,7 +49,7 @@ function ActivityRecap({
           </div>
           {/* Chevron */}
           <svg
-            className="w-4 h-4 text-accent-lime/50 shrink-0"
+            className="w-4 h-4 text-accent-green/50 shrink-0"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -141,14 +141,14 @@ export default function ActivityClient() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...springs.gentle, delay: 0.05 }}
       >
-        <h1 className="text-3xl font-bold text-text-primary">Activity</h1>
-        <p className="text-sm text-text-secondary mt-1">Recent updates across your Swaplists</p>
+        <h1 className="text-3xl font-bold text-text-primary">activity</h1>
+        <p className="text-sm text-text-secondary mt-1">Recent updates across your playlists</p>
       </motion.div>
 
       {loading ? (
         <div className="px-4 space-y-3 loading-delayed">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="glass rounded-2xl p-4">
+            <div key={i} className="surface-card rounded-2xl p-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-full skeleton shrink-0" />
                 <div className="flex-1 space-y-2.5">
@@ -157,7 +157,7 @@ export default function ActivityClient() {
                     <div className="h-3 skeleton w-12" />
                   </div>
                   <div className="h-3 skeleton w-48" />
-                  <div className="flex items-center gap-3 mt-2 p-2.5 rounded-xl bg-white/[0.02]">
+                  <div className="flex items-center gap-3 mt-2 p-2.5 rounded-xl bg-(--c-surface)">
                     <div className="w-11 h-11 rounded-lg skeleton shrink-0" />
                     <div className="flex-1 space-y-1.5">
                       <div className="h-3 skeleton w-28" />
@@ -181,9 +181,9 @@ export default function ActivityClient() {
             size={64}
             className="text-text-tertiary w-fit mx-auto mb-4"
           />
-          <h2 className="text-xl font-semibold text-text-primary">No activity yet</h2>
+          <h2 className="text-xl font-semibold text-text-primary">no activity yet</h2>
           <p className="text-sm text-text-secondary mt-2">
-            Activity from your Swaplists will show up here.
+            Activity from your playlists will show up here.
           </p>
         </motion.div>
       ) : (
@@ -200,13 +200,13 @@ export default function ActivityClient() {
               <div key={group.label} className="mb-8">
                 {/* Section header */}
                 <div className="flex items-center gap-2.5 px-1 mb-3">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                  <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-text-secondary">
                     {group.label}
                   </span>
-                  <span className="text-[11px] font-medium text-text-muted">
+                  <span className="text-[11px] font-mono font-medium text-text-muted">
                     {group.events.length}
                   </span>
-                  <div className="flex-1 h-px bg-white/[0.04]" />
+                  <div className="flex-1 h-px bg-(--c-border)" />
                 </div>
 
                 {/* Event cards */}

@@ -14,32 +14,32 @@ import {
 // ─── formatPlaylistName ─────────────────────────────────────────────────────
 
 describe('formatPlaylistName', () => {
-  it('returns "Swapify" for an empty member list', () => {
-    expect(formatPlaylistName([])).toBe('Swapify');
+  it('returns "Playlist" for an empty member list', () => {
+    expect(formatPlaylistName([])).toBe('Playlist');
   });
 
   it('returns initials for 1 member', () => {
-    expect(formatPlaylistName(['Alice'])).toBe('A Swapify');
+    expect(formatPlaylistName(['Alice'])).toBe('A Playlist');
   });
 
   it('returns joined initials for 2 members', () => {
-    expect(formatPlaylistName(['Alice', 'Bob'])).toBe('A+B Swapify');
+    expect(formatPlaylistName(['Alice', 'Bob'])).toBe('A+B Playlist');
   });
 
   it('returns joined initials for 3 members', () => {
-    expect(formatPlaylistName(['Alice', 'Bob', 'Charlie'])).toBe('A+B+C Swapify');
+    expect(formatPlaylistName(['Alice', 'Bob', 'Charlie'])).toBe('A+B+C Playlist');
   });
 
   it('uses groupName when provided', () => {
-    expect(formatPlaylistName(['Alice', 'Bob'], 'Squad')).toBe('Squad Swapify');
+    expect(formatPlaylistName(['Alice', 'Bob'], 'Squad')).toBe('Squad Playlist');
   });
 
   it('truncates groupName at 15 characters', () => {
     const longName = 'ThisIsAVeryLongGroupName';
     const result = formatPlaylistName(['Alice'], longName);
-    expect(result).toBe(`${longName.slice(0, 15)} Swapify`);
-    // The prefix before " Swapify" should be at most 15 chars
-    expect(result.replace(' Swapify', '').length).toBeLessThanOrEqual(15);
+    expect(result).toBe(`${longName.slice(0, 15)} Playlist`);
+    // The prefix before " Playlist" should be at most 15 chars
+    expect(result.replace(' Playlist', '').length).toBeLessThanOrEqual(15);
   });
 });
 

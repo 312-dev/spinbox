@@ -40,7 +40,7 @@ export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => 
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-scrim backdrop-blur-sm" />
 
       <m.div
         initial={{ opacity: 0, y: 60 }}
@@ -50,13 +50,13 @@ export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => 
         className="relative w-full max-w-md max-h-[80vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative rounded-t-2xl sm:rounded-2xl border border-white/8 bg-surface backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div className="relative rounded-t-2xl sm:rounded-2xl border border-border bg-surface backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-white/5">
+          <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-border">
             <h2 className="text-lg font-bold text-text-primary">Activity</h2>
             <button
               onClick={onClose}
-              className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+              className="w-7 h-7 rounded-full bg-overlay-hover flex items-center justify-center hover:bg-overlay-strong transition-colors"
             >
               <XIcon className="w-3.5 h-3.5 text-text-secondary" />
             </button>
@@ -97,7 +97,7 @@ export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => 
                             onClose();
                             router.push(href);
                           }}
-                          className={`w-full flex items-center gap-3 px-2 py-3 rounded-xl hover:bg-white/5 transition-colors text-left ${
+                          className={`w-full flex items-center gap-3 px-2 py-3 rounded-xl hover:bg-overlay-subtle transition-colors text-left ${
                             isRemoved ? 'opacity-50' : ''
                           }`}
                         >
@@ -111,7 +111,7 @@ export default function AllActivityModal({ onClose }: Readonly<{ onClose: () => 
                               className="w-9 h-9 rounded-full object-cover shrink-0"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-sm font-medium text-text-secondary shrink-0">
+                            <div className="w-9 h-9 rounded-full bg-overlay-hover flex items-center justify-center text-sm font-medium text-text-secondary shrink-0">
                               {event.user.displayName[0]}
                             </div>
                           )}

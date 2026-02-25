@@ -15,13 +15,13 @@ import {
 import GlassDrawer from '@/components/ui/glass-drawer';
 
 const FEATURES = [
-  { label: 'Add', tip: 'Add tracks to the Swaplist' },
+  { label: 'Add', tip: 'Add tracks to the playlist' },
   { label: 'React', tip: 'React to tracks with emoji' },
   { label: 'Save', tip: 'Save favorites to a personal liked playlist' },
-  { label: 'Auto-listen', tip: "Swapify detects when you've heard a song" },
+  { label: 'Auto-listen', tip: "Spinbox detects when you've heard a song" },
   { label: 'Auto-remove', tip: 'Tracks clear out once everyone has listened' },
   { label: 'Invite', tip: 'Invite new members to the circle' },
-  { label: 'Settings', tip: 'Manage circle and Swaplist settings' },
+  { label: 'Settings', tip: 'Manage circle and playlist settings' },
 ] as const;
 
 const ROLES = [
@@ -59,14 +59,14 @@ export default function SpotifyChangesBanner() {
         className="inline-flex items-center gap-1.5 text-sm text-text-tertiary hover:text-text-secondary transition-colors cursor-pointer group"
       >
         <InfoIcon className="w-3.5 h-3.5 text-brand/60 group-hover:text-brand transition-colors" />
-        <span>How it works</span>
+        <span>how it works</span>
         <CaretRightIcon className="w-3 h-3 text-brand/60 group-hover:text-brand group-hover:translate-x-0.5 transition-all" />
       </button>
 
       <GlassDrawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="How Swapify Works"
+        title="how Spinbox works"
         snapPoint="full"
       >
         <div className="space-y-6">
@@ -74,23 +74,23 @@ export default function SpotifyChangesBanner() {
           <section>
             <h3 className="text-xl font-semibold text-text-primary mb-2 flex items-center gap-2.5">
               <UsersIcon className="w-5 h-5 text-brand" />
-              Circles
+              circles
             </h3>
             <p className="text-base text-text-secondary leading-relaxed">
-              A circle is your friend group on Swapify. One person creates a circle, then invites
-              others to join. Everyone in a circle shares Swaplists together and can be in multiple
+              A circle is your friend group on Spinbox. One person creates a circle, then invites
+              others to join. Everyone in a circle shares playlists together and can be in multiple
               circles for different groups of friends.
             </p>
           </section>
 
-          {/* Swaplists */}
+          {/* Playlists */}
           <section>
             <h3 className="text-xl font-semibold text-text-primary mb-2 flex items-center gap-2.5">
               <PlaylistIcon className="w-5 h-5 text-accent-green" />
-              Swaplists
+              playlists
             </h3>
             <p className="text-base text-text-secondary leading-relaxed">
-              A Swaplist is your group&apos;s musical mailbox. Everyone drops songs in, listens
+              A playlist is your group&apos;s musical mailbox. Everyone drops songs in, listens
               through each other&apos;s picks, and reacts. Once everyone&apos;s heard a track, it
               clears out automatically &mdash; or after 7 days, whichever comes first.
             </p>
@@ -143,7 +143,7 @@ export default function SpotifyChangesBanner() {
             </div>
             <p className="text-sm text-text-secondary mt-3">
               Collaborators are Spotify users who add to the playlist directly, without joining the
-              circle on Swapify.
+              circle on Spinbox.
             </p>
           </section>
         </div>

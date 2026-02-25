@@ -53,7 +53,7 @@ export default function MembersList({
                     className="object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-white/10 flex items-center justify-center text-sm font-medium text-text-secondary">
+                  <div className="w-full h-full bg-overlay-hover flex items-center justify-center text-sm font-medium text-text-secondary">
                     {member.displayName[0]}
                   </div>
                 )}
@@ -77,7 +77,7 @@ export default function MembersList({
                 <button
                   type="button"
                   onClick={() => onRemoveMember(member)}
-                  className="shrink-0 p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+                  className="shrink-0 p-1.5 rounded-lg hover:bg-overlay-subtle transition-colors"
                   aria-label={`Remove ${member.displayName}`}
                 >
                   <TrashIcon className="w-3.5 h-3.5 text-text-tertiary" />

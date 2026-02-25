@@ -27,7 +27,7 @@ export default function ProfileHero({ user, stats }: ProfileHeroProps) {
         transition={{ ...springs.gentle, delay: 0.05 }}
       >
         <div
-          className="absolute -inset-[3px] rounded-full bg-gradient-to-br from-accent-lime via-brand/50 to-accent-lime opacity-80"
+          className="absolute -inset-[3px] rounded-full bg-gradient-to-br from-brand via-quaternary to-brand opacity-80"
           style={{
             backgroundSize: '200% 200%',
             animation: 'aurora-drift 12s ease-in-out infinite',
@@ -68,21 +68,25 @@ export default function ProfileHero({ user, stats }: ProfileHeroProps) {
         <div className="flex flex-col items-center gap-0.5">
           <div className="flex items-center gap-1.5 text-brand">
             <VinylRecordIcon className="w-3.5 h-3.5" />
-            <span className="text-xl font-heading font-bold tabular-nums">{stats.jamCount}</span>
+            <span className="text-xl font-display font-extrabold tabular-nums">
+              {stats.jamCount}
+            </span>
           </div>
-          <span className="text-[10px] font-medium uppercase tracking-widest text-text-tertiary">
-            Swaplists
+          <span className="font-mono text-[10px] tracking-[0.10em] uppercase text-text-tertiary">
+            Playlists
           </span>
         </div>
 
-        <div className="w-px h-8 bg-gradient-to-b from-transparent via-white/10 to-transparent" />
+        <div className="w-px h-8 bg-gradient-to-b from-transparent via-[var(--c-border)] to-transparent" />
 
         <div className="flex flex-col items-center gap-0.5">
           <div className="flex items-center gap-1.5 text-accent-green">
             <MusicNoteIcon className="w-3.5 h-3.5" />
-            <span className="text-xl font-heading font-bold tabular-nums">{stats.trackCount}</span>
+            <span className="text-xl font-display font-extrabold tabular-nums">
+              {stats.trackCount}
+            </span>
           </div>
-          <span className="text-[10px] font-medium uppercase tracking-widest text-text-tertiary">
+          <span className="font-mono text-[10px] tracking-[0.10em] uppercase text-text-tertiary">
             Tracks Added
           </span>
         </div>

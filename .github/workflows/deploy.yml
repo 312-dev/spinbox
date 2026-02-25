@@ -41,19 +41,19 @@ jobs:
         env:
           IRON_SESSION_PASSWORD: test-password-that-is-at-least-32-characters-long
           POLL_SECRET: test-poll-secret-16chars
-          NEXT_PUBLIC_APP_URL: https://test.swapify.app
+          NEXT_PUBLIC_APP_URL: https://test.spinbox.app
 
       - name: Integration tests
         run: npm run test:integration
         env:
           IRON_SESSION_PASSWORD: test-password-that-is-at-least-32-characters-long
           POLL_SECRET: test-poll-secret-16chars
-          NEXT_PUBLIC_APP_URL: https://test.swapify.app
+          NEXT_PUBLIC_APP_URL: https://test.spinbox.app
 
       - name: Build
         run: npm run build
         env:
-          NEXT_PUBLIC_APP_URL: https://swapify.312.dev
+          NEXT_PUBLIC_APP_URL: https://spinbox.312.dev
 
   migrate:
     name: Run Database Migrations

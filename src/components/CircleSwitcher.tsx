@@ -84,7 +84,7 @@ export default function CircleSwitcher() {
 
       {/* Divider */}
       <div className="flex items-center gap-3 my-1">
-        <div className="flex-1 h-px bg-white/10" />
+        <div className="flex-1 h-px bg-overlay-hover" />
       </div>
 
       {/* Join a Circle */}
@@ -103,7 +103,7 @@ export default function CircleSwitcher() {
       >
         <div
           className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-            userHostsCircle ? 'bg-white/5' : 'bg-brand/10'
+            userHostsCircle ? 'bg-overlay-subtle' : 'bg-brand/10'
           }`}
         >
           <PlusIcon
@@ -158,7 +158,7 @@ export default function CircleSwitcher() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
+            className="fixed inset-0 z-40 bg-scrim backdrop-blur-[2px]"
             onClick={() => setIsOpen(false)}
           />
         )}
@@ -173,7 +173,7 @@ export default function CircleSwitcher() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -24 }}
             transition={springs.snappy}
-            className="fixed top-0 left-0 right-0 z-50 rounded-b-3xl border-b border-white/9 shadow-2xl overflow-hidden"
+            className="fixed top-0 left-0 right-0 z-50 rounded-b-3xl border-b border-border shadow-2xl overflow-hidden"
             style={{
               paddingTop: 'env(safe-area-inset-top)',
               background: 'var(--bg-elevated)',
@@ -183,7 +183,7 @@ export default function CircleSwitcher() {
             <div className="flex justify-center pt-3 pb-2 px-4">
               <button
                 onClick={() => setIsOpen(false)}
-                className="mx-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/7 active:scale-[0.97] transition-transform"
+                className="mx-auto flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-overlay-subtle active:scale-[0.97] transition-transform"
                 aria-label="Close circles"
               >
                 {activeCircle?.imageUrl ? (
@@ -205,14 +205,14 @@ export default function CircleSwitcher() {
             </div>
 
             {/* Separator */}
-            <div className="h-px bg-white/6 mx-4" />
+            <div className="h-px bg-overlay-subtle mx-4" />
 
             {/* Circle list */}
             <div className="px-4 pt-3 pb-4 overflow-y-auto max-h-[62dvh]">{circleList}</div>
 
             {/* Drag handle */}
             <div className="flex justify-center pb-3 pt-1">
-              <div className="w-10 h-1 rounded-full bg-white/15" />
+              <div className="w-10 h-1 rounded-full bg-overlay-strong" />
             </div>
           </m.div>
         )}

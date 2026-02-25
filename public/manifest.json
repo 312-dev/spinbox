@@ -1,13 +1,13 @@
 {
-  "name": "Swapify",
-  "short_name": "Swapify",
+  "name": "Spinbox",
+  "short_name": "Spinbox",
   "description": "A shared playlist that clears as you listen",
   "id": "/welcome",
   "start_url": "/welcome",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0a0a0a",
-  "theme_color": "#081420",
+  "background_color": "#386890",
+  "theme_color": "#386890",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -176,7 +176,7 @@ export function UnplayedTrackRow({
             track.reactions.slice(0, 2).map(({ reaction, count }) => (
               <span
                 key={reaction}
-                className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-white/6 text-text-secondary"
+                className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-overlay-subtle text-text-secondary"
               >
                 {REACTION_EMOJI[reaction] ?? reaction}
                 {count > 1 && <span className="text-text-tertiary ml-0.5">{count}</span>}
@@ -185,7 +185,7 @@ export function UnplayedTrackRow({
           ) : (
             <a
               href={`/playlist/${track.playlistId}`}
-              className="text-xs px-2 py-0.5 rounded-full bg-white/6 text-text-tertiary truncate max-w-20 hover:bg-white/12 hover:text-text-secondary transition-colors"
+              className="text-xs px-2 py-0.5 rounded-full bg-overlay-subtle text-text-tertiary truncate max-w-20 hover:bg-overlay-hover hover:text-text-secondary transition-colors"
               onClick={(e) => e.stopPropagation()}
             >
               {track.playlistName}

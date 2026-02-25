@@ -85,8 +85,8 @@ async function populateLikedPlaylist(
   return null;
 }
 
-/** Check that a Spotify playlist ID is NOT already a managed Swaplist (loop prevention). */
-async function isSwaplist(spotifyPlaylistId: string): Promise<boolean> {
+/** Check that a Spotify playlist ID is NOT already a managed Playlist (loop prevention). */
+async function isSpinbox(spotifyPlaylistId: string): Promise<boolean> {
   const match = await db.query.playlists.findFirst({
     where: eq(playlists.spotifyPlaylistId, spotifyPlaylistId),
   });
@@ -144,10 +144,10 @@ async function handleFunnelMode(
     );
   }
 
-  // Loop prevention: destination must not be any Swaplist
-  if (await isSwaplist(funnelPlaylistId)) {
+  // Loop prevention: destination must not be any Playlist
+  if (await isSpinbox(funnelPlaylistId)) {
     return NextResponse.json(
-      { error: 'Cannot funnel to a Swaplist — this would create a sync loop' },
+      { error: 'Cannot funnel to a managed playlist — this would create a sync loop' },
       { status: 400 }
     );
   }
@@ -207,7 +207,7 @@ async function handleCreatedMode(
       userId,
       playlist.circleId,
       `${playlist.name} Likes`,
-      `Tracks I liked from ${playlist.name} on Swapify`,
+      `Tracks I liked from ${playlist.name} on Spinbox`,
       { collaborative: false }
     );
   } catch (err) {

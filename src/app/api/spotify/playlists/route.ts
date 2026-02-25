@@ -25,11 +25,11 @@ export async function GET() {
   try {
     const spotifyPlaylists = await getUserPlaylists(user.id, circleId);
 
-    // Get ALL managed Swaplist Spotify IDs (across all circles) to mark them
-    const existingSwaplists = await db.query.playlists.findMany({
+    // Get ALL managed Spinbox Spotify IDs (across all circles) to mark them
+    const existingSpinboxes = await db.query.playlists.findMany({
       columns: { spotifyPlaylistId: true },
     });
-    const importedIds = new Set(existingSwaplists.map((p) => p.spotifyPlaylistId));
+    const importedIds = new Set(existingSpinboxes.map((p) => p.spotifyPlaylistId));
 
     return NextResponse.json({
       playlists: spotifyPlaylists.map((p) => ({

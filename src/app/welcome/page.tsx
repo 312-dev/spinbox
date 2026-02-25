@@ -4,7 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import WelcomeClient from './WelcomeClient';
 
 export const metadata: Metadata = {
-  title: 'Swapify — Get Started',
+  title: 'Spinbox — Get Started',
   description: 'Swap songs with friends. Start a shared playlist or sign back in.',
 };
 

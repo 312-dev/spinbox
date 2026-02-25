@@ -12,7 +12,7 @@ export async function register() {
       const { preparePgliteDataDir, cleanPgliteLock, markCleanShutdown } =
         await import('./db/pglite-lock');
 
-      const dataPath = process.env.DATABASE_PATH ?? './data/swapify-pg';
+      const dataPath = process.env.DATABASE_PATH ?? './data/spinbox-pg';
       preparePgliteDataDir(dataPath);
       cleanPgliteLock(dataPath);
 

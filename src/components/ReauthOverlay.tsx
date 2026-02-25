@@ -28,19 +28,19 @@ export default function ReauthOverlay({ spotifyClientId, circleId, reason }: Rea
 
   const isAppIssue = reason === 'app_invalid' || reason === 'migrating';
 
-  const title = isAppIssue ? 'Circle Paused' : 'Spotify Disconnected';
+  const title = isAppIssue ? 'circle paused' : 'Spotify disconnected';
   const description =
     reason === 'app_invalid'
       ? "This circle's Spotify app has been disconnected. The circle host needs to reconnect it in Circle Settings."
       : reason === 'migrating'
         ? 'This circle is being reconnected. Please wait for the host to complete the process.'
-        : 'Your Spotify session has expired or been revoked. Reconnect to continue using Swapify.';
+        : 'Your Spotify session has expired or been revoked. Reconnect to continue using Spinbox.';
 
   const showReconnectButton = reason !== 'app_invalid' && reason !== 'migrating';
 
   return (
     <AlertDialog open>
-      <AlertDialogContent className="bg-[#1a1a1a]! border-white/10" size="sm">
+      <AlertDialogContent className="bg-[#181f26]! border-border" size="sm">
         <AlertDialogHeader>
           <AlertDialogMedia className={isAppIssue ? 'bg-amber-500/20' : 'bg-red-500/20'}>
             <svg
@@ -67,7 +67,7 @@ export default function ReauthOverlay({ spotifyClientId, circleId, reason }: Rea
                 globalThis.location.href = reauthUrl;
               }}
             >
-              Reconnect Spotify
+              reconnect Spotify
             </AlertDialogAction>
           ) : (
             <AlertDialogAction
@@ -75,7 +75,7 @@ export default function ReauthOverlay({ spotifyClientId, circleId, reason }: Rea
                 globalThis.location.href = '/dashboard';
               }}
             >
-              Go to Dashboard
+              go to dashboard
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

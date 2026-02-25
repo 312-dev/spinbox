@@ -28,7 +28,7 @@ export interface ActiveCircle {
   }>;
 }
 
-export interface SwaplistsClientProps {
+export interface SpinboxesClientProps {
   myPlaylists: (PlaylistData & { isMember: true })[];
   otherPlaylists: (PlaylistData & { isMember: false })[];
   spotifyId: string;

@@ -24,7 +24,7 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     target: null,
-    title: 'Welcome to Swapify!',
+    title: 'Welcome to Spinbox!',
     description: "Let's take a quick tour so you know your way around. It'll only take a moment.",
     icon: <SparkleIcon className="w-6 h-6 text-brand" />,
   },
@@ -37,18 +37,18 @@ const TOUR_STEPS: TourStep[] = [
     position: 'below',
   },
   {
-    target: 'create-swaplist',
-    title: 'Create a Swaplist',
+    target: 'create-spinbox',
+    title: 'Create a Playlist',
     description:
-      'Tap here to start a new Swaplist. Friends drop songs in, everyone listens, and the queue clears itself.',
+      'Tap here to start a new playlist. Friends drop songs in, everyone listens, and the queue clears itself.',
     icon: <PlusCircleIcon className="w-6 h-6 text-brand" />,
     position: 'below',
   },
   {
     target: 'bottom-nav',
-    title: 'Navigate Swapify',
+    title: 'Navigate Spinbox',
     description:
-      'Your Swaplists live on the home tab. Check Activity to see what friends are playing, and Profile for your settings.',
+      'Your playlists live on the home tab. Check Activity to see what friends are playing, and Profile for your settings.',
     icon: <SquaresFourIcon className="w-6 h-6 text-brand" />,
     position: 'above',
   },
@@ -56,7 +56,7 @@ const TOUR_STEPS: TourStep[] = [
     target: null,
     title: "You're all set!",
     description:
-      'Create your first Swaplist, invite friends, and start filling the mailbox. Happy swapping!',
+      'Create your first playlist, invite friends, and start filling the mailbox. Happy swapping!',
     icon: <SparkleIcon className="w-6 h-6 text-accent-green" />,
   },
 ];
@@ -237,7 +237,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
             width: targetRect.width,
             height: targetRect.height,
             borderRadius: SPOTLIGHT_RADIUS,
-            boxShadow: '0 0 0 2px rgba(56, 189, 248, 0.5), 0 0 20px 4px rgba(56, 189, 248, 0.15)',
+            boxShadow: '0 0 0 2px rgba(56, 104, 144, 0.5), 0 0 20px 4px rgba(56, 104, 144, 0.15)',
           }}
           initial={hasMounted ? false : { opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -257,7 +257,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
             animate="center"
             exit="exit"
             transition={springs.smooth}
-            className="glass rounded-2xl p-5 border border-white/8 max-w-sm mx-auto"
+            className="glass rounded-2xl p-5 border border-border max-w-sm mx-auto"
             style={{
               background: 'linear-gradient(135deg, rgba(30, 30, 30, 0.95), rgba(20, 20, 20, 0.98))',
               backdropFilter: 'blur(24px)',
@@ -267,7 +267,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
             {step < TOUR_STEPS.length - 1 && (
               <button
                 onClick={markComplete}
-                className="absolute top-3 right-3 p-1.5 rounded-full hover:bg-white/10 transition-colors"
+                className="absolute top-3 right-3 p-1.5 rounded-full hover:bg-overlay-subtle transition-colors"
                 aria-label="Skip tour"
               >
                 <XIcon className="w-4 h-4 text-text-tertiary" />
@@ -276,7 +276,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
 
             {/* Icon + content */}
             <div className="flex flex-col items-center text-center">
-              <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3">
+              <div className="w-12 h-12 rounded-full bg-overlay-subtle flex items-center justify-center mb-3">
                 {currentStep.icon}
               </div>
               <h3 className="text-lg font-bold text-text-primary mb-1.5">{currentStep.title}</h3>
@@ -291,7 +291,7 @@ export default function SpotlightTour({ onComplete }: { onComplete: () => void }
                 <div
                   key={i}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === step ? 'w-5 bg-brand' : 'w-1.5 bg-white/20'
+                    i === step ? 'w-5 bg-brand' : 'w-1.5 bg-overlay-strong'
                   }`}
                 />
               ))}

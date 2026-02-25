@@ -61,7 +61,7 @@ export default function CircleEditForm({
                 unoptimized
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 border border-dashed border-white/20 rounded-xl gap-1">
+              <div className="w-full h-full flex flex-col items-center justify-center bg-overlay-subtle border border-dashed border-overlay-strong rounded-xl gap-1">
                 <ImageSquareIcon className="w-5 h-5 text-text-tertiary" />
                 <span className="text-[10px] text-text-tertiary">Add photo</span>
               </div>
@@ -121,7 +121,7 @@ export default function CircleEditForm({
         {circle.imageUrl ? (
           <Image src={circle.imageUrl} alt="" fill className="object-cover" unoptimized />
         ) : (
-          <div className="w-full h-full bg-white/5 flex items-center justify-center">
+          <div className="w-full h-full bg-overlay-subtle flex items-center justify-center">
             <UsersIcon className="w-6 h-6 text-text-tertiary" />
           </div>
         )}

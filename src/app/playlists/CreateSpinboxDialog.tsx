@@ -15,21 +15,21 @@ import {
 } from '@/components/ui/dialog';
 import AddMemberWizard from '@/components/AddMemberWizard';
 import Spinner from './Spinner';
-import type { ActiveCircle } from './swaplists-types';
+import type { ActiveCircle } from './spinboxes-types';
 
-interface CreateSwaplistDialogProps {
+interface CreateSpinboxDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   activeCircle: ActiveCircle | null;
   onNeedsReauth: () => void;
 }
 
-export default function CreateSwaplistDialog({
+export default function CreateSpinboxDialog({
   open,
   onOpenChange,
   activeCircle,
   onNeedsReauth,
-}: CreateSwaplistDialogProps) {
+}: CreateSpinboxDialogProps) {
   const router = useRouter();
   const [createName, setCreateName] = useState('');
   const [createDesc, setCreateDesc] = useState('');
@@ -68,7 +68,7 @@ export default function CreateSwaplistDialog({
           onOpenChange(false);
           return;
         }
-        throw new Error(data.error || 'Failed to create Swaplist');
+        throw new Error(data.error || 'Failed to create playlist');
       }
       router.push(`/playlist/${data.id}?share=1`);
     } catch (err) {
@@ -99,10 +99,10 @@ export default function CreateSwaplistDialog({
           }
         }}
       >
-        <DialogContent className="bg-[var(--surface-elevated)] border-white/[0.08] backdrop-blur-2xl sm:max-w-md">
+        <DialogContent className="bg-[var(--surface-elevated)] border-border backdrop-blur-2xl sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold text-text-primary">
-              Create a Swaplist
+              create a playlist
             </DialogTitle>
             <DialogDescription className="sr-only">
               Create a new collaborative playlist
@@ -128,7 +128,7 @@ export default function CreateSwaplistDialog({
                           className="object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full bg-white/10 flex items-center justify-center text-xs font-medium text-text-secondary">
+                        <div className="w-full h-full bg-overlay-hover flex items-center justify-center text-xs font-medium text-text-secondary">
                           {member.displayName[0]}
                         </div>
                       )}
@@ -140,7 +140,7 @@ export default function CreateSwaplistDialog({
                         type="button"
                         onClick={() => setShowAddMember(true)}
                         title="Add a member"
-                        className="w-7 h-7 rounded-full ring-2 ring-surface shrink-0 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                        className="w-7 h-7 rounded-full ring-2 ring-surface shrink-0 bg-overlay-hover hover:bg-overlay-strong flex items-center justify-center transition-colors"
                       >
                         <PlusIcon className="w-3.5 h-3.5 text-text-tertiary" />
                       </button>
@@ -165,7 +165,7 @@ export default function CreateSwaplistDialog({
                     unoptimized
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 border border-dashed border-white/20 rounded-xl gap-1">
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-overlay-subtle border border-dashed border-overlay-strong rounded-xl gap-1">
                     <ImageSquareIcon className="w-5 h-5 text-text-tertiary" />
                     <span className="text-xs text-text-tertiary">Add photo</span>
                   </div>
@@ -173,7 +173,7 @@ export default function CreateSwaplistDialog({
                 {createImagePreview && (
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
                     <PencilSimpleIcon className="w-4 h-4 text-white" />
-                    <span className="text-xs font-medium text-white">Change</span>
+                    <span className="text-xs font-medium text-white">change</span>
                   </div>
                 )}
                 <input
@@ -196,7 +196,7 @@ export default function CreateSwaplistDialog({
                   type="text"
                   value={createName}
                   onChange={(e) => setCreateName(e.target.value)}
-                  placeholder="My Swaplist"
+                  placeholder="My Playlist"
                   className="input-glass w-full"
                   autoComplete="off"
                   enterKeyHint="next"
@@ -216,7 +216,7 @@ export default function CreateSwaplistDialog({
                 id="create-desc"
                 value={createDesc}
                 onChange={(e) => setCreateDesc(e.target.value)}
-                placeholder="What's this swaplist about?"
+                placeholder="What's this playlist about?"
                 rows={2}
                 className="input-glass w-full resize-none"
               />
@@ -232,7 +232,7 @@ export default function CreateSwaplistDialog({
                   <Spinner /> Creating...
                 </>
               ) : (
-                'Create Swaplist'
+                'create playlist'
               )}
             </button>
           </form>

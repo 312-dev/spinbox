@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     await sendEmail(
       email,
       'Confirm your email',
-      'Click the link below to confirm your email address for Swapify.',
+      'Click the link below to confirm your email address for Spinbox.',
       verifyUrl,
       undefined,
       'Verify Email'

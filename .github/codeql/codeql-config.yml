@@ -1,4 +1,4 @@
-name: "Swapify CodeQL config"
+name: "Spinbox CodeQL config"
 
 paths-ignore:
   - "scripts/**"

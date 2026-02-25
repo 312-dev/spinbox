@@ -8,9 +8,9 @@ import {
   trackReactions,
 } from '@/db/schema';
 import { eq, desc, and, sql } from 'drizzle-orm';
-import SwaplistsClient from './SwaplistsClient';
+import SpinboxesClient from './SpinboxesClient';
 
-export default async function SwaplistsPage() {
+export default async function SpinboxesPage() {
   const user = await requireVerifiedEmail();
   const session = await getSession();
 
@@ -136,7 +136,7 @@ export default async function SwaplistsPage() {
 
   return (
     <Suspense>
-      <SwaplistsClient
+      <SpinboxesClient
         myPlaylists={myPlaylists}
         otherPlaylists={otherPlaylists}
         spotifyId={user.spotifyId}

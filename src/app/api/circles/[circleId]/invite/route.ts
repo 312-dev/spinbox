@@ -55,7 +55,7 @@ export async function POST(
   await sendEmail(
     email,
     `You're invited to join "${circle.name}"`,
-    `${user.displayName} invited you to join their circle "<strong>${circle.name}</strong>" on Swapify. Jump in, drop some songs, and start listening together.`,
+    `${user.displayName} invited you to join their circle "<strong>${circle.name}</strong>" on Spinbox. Jump in, drop some songs, and start listening together.`,
     inviteUrl
   );
 

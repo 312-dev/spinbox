@@ -47,8 +47,8 @@ export default function ShareSheet({
   async function handleNativeShare() {
     try {
       await navigator.share({
-        title: `Join "${circleName}" on Swapify`,
-        text: `Join my circle on Swapify! Use code: ${circleInviteCode}`,
+        title: `Join "${circleName}" on Spinbox`,
+        text: `Join my circle on Spinbox! Use code: ${circleInviteCode}`,
         url: inviteUrl,
       });
     } catch {
@@ -103,7 +103,7 @@ export default function ShareSheet({
   const canNativeShare = typeof navigator !== 'undefined' && !!navigator.share;
 
   return (
-    <GlassDrawer isOpen={isOpen} onClose={handleClose} title="Invite to Circle" snapPoint="half">
+    <GlassDrawer isOpen={isOpen} onClose={handleClose} title="invite to circle" snapPoint="half">
       <div className="space-y-5">
         {/* Invite code — front and center */}
         <div>
@@ -112,7 +112,7 @@ export default function ShareSheet({
           </label>
           <button
             onClick={handleCopyCode}
-            className="w-full glass rounded-xl p-4 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
+            className="w-full surface-card p-4 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
           >
             <span className="text-2xl font-mono font-bold tracking-widest text-text-primary select-all">
               {circleInviteCode}
@@ -129,7 +129,7 @@ export default function ShareSheet({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               ) : (
-                'Tap to copy'
+                'tap to copy'
               )}
             </span>
           </button>
@@ -157,15 +157,15 @@ export default function ShareSheet({
                 d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
               />
             </svg>
-            Share via...
+            share via...
           </button>
         )}
 
         {/* Divider */}
         <div className="flex items-center gap-3">
-          <div className="flex-1 h-px bg-white/10" />
+          <div className="flex-1 h-px bg-border" />
           <span className="text-sm text-text-tertiary">or share via link / email</span>
-          <div className="flex-1 h-px bg-white/10" />
+          <div className="flex-1 h-px bg-border" />
         </div>
 
         {/* Link section */}
@@ -189,7 +189,7 @@ export default function ShareSheet({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               ) : (
-                'Copy'
+                'copy'
               )}
             </button>
           </div>
@@ -219,7 +219,7 @@ export default function ShareSheet({
               disabled={sending || !email.trim()}
               className="btn-pill-primary btn-pill-sm shrink-0 disabled:opacity-50"
             >
-              {sending ? 'Sending...' : 'Send'}
+              {sending ? 'sending...' : 'send'}
             </button>
           </div>
           <p className="text-xs text-text-tertiary mt-1.5">

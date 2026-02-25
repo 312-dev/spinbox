@@ -125,7 +125,7 @@ const ASYNC_PARAMS = { params: Promise.resolve({ playlistId: 'playlist-1' }) };
 
 function makePostRequest(body?: Record<string, unknown>) {
   return new NextRequest(
-    new URL('https://test.swapify.app/api/playlists/playlist-1/liked-playlist'),
+    new URL('https://test.spinbox.app/api/playlists/playlist-1/liked-playlist'),
     {
       method: 'POST',
       ...(body
@@ -140,7 +140,7 @@ function makePostRequest(body?: Record<string, unknown>) {
 
 function makeDeleteRequest() {
   return new NextRequest(
-    new URL('https://test.swapify.app/api/playlists/playlist-1/liked-playlist'),
+    new URL('https://test.spinbox.app/api/playlists/playlist-1/liked-playlist'),
     { method: 'DELETE' }
   );
 }
@@ -248,7 +248,7 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
       'user-1',
       'circle-1',
       'Test Playlist Likes',
-      'Tracks I liked from Test Playlist on Swapify',
+      'Tracks I liked from Test Playlist on Spinbox',
       { collaborative: false }
     );
   });
@@ -458,7 +458,7 @@ describe('POST /api/playlists/[playlistId]/liked-playlist', () => {
       'user-1',
       'circle-1',
       'Test Playlist Likes',
-      'Tracks I liked from Test Playlist on Swapify',
+      'Tracks I liked from Test Playlist on Spinbox',
       { collaborative: false }
     );
     // db.update should have been called (once to clear old ID, once to set new ID)
@@ -487,7 +487,7 @@ describe('POST /api/playlists/[playlistId]/liked-playlist (funnel mode)', () => 
     expect(data.error).toContain('funnelPlaylistId is required');
   });
 
-  it('returns 400 when destination is a Swaplist (loop prevention)', async () => {
+  it('returns 400 when destination is a Spinbox (loop prevention)', async () => {
     const { requireAuth } = await import('@/lib/auth');
     vi.mocked(requireAuth).mockResolvedValue(MOCK_USER as any);
 
@@ -496,24 +496,24 @@ describe('POST /api/playlists/[playlistId]/liked-playlist (funnel mode)', () => 
       ...MOCK_MEMBERSHIP,
     } as any);
     // First findFirst: playlist lookup for current playlist
-    // Second findFirst: isSwaplist check — returns a match (it IS a Swaplist)
+    // Second findFirst: isSpinbox check — returns a match (it IS a Spinbox)
     vi.mocked(db.query.playlists.findFirst)
       .mockResolvedValueOnce(MOCK_PLAYLIST as any) // current playlist
-      .mockResolvedValueOnce({ id: 'other-swaplist', spotifyPlaylistId: 'target-sp-id' } as any); // isSwaplist check
+      .mockResolvedValueOnce({ id: 'other-spinbox', spotifyPlaylistId: 'target-sp-id' } as any); // isSpinbox check
 
     const { POST } = await import('../route');
     const response = await POST(
       makePostRequest({
         mode: 'funnel',
         funnelPlaylistId: 'target-sp-id',
-        funnelPlaylistName: 'My Other Swaplist',
+        funnelPlaylistName: 'My Other Spinbox',
       }),
       ASYNC_PARAMS
     );
 
     expect(response!.status).toBe(400);
     const data = await response!.json();
-    expect(data.error).toContain('Swaplist');
+    expect(data.error).toContain('managed playlist');
   });
 
   it('sets up funnel to a valid destination playlist', async () => {
@@ -524,10 +524,10 @@ describe('POST /api/playlists/[playlistId]/liked-playlist (funnel mode)', () => 
     vi.mocked(db.query.playlistMembers.findFirst).mockResolvedValue({
       ...MOCK_MEMBERSHIP,
     } as any);
-    // First findFirst: current playlist; Second: isSwaplist check (not a Swaplist)
+    // First findFirst: current playlist; Second: isSpinbox check (not a Spinbox)
     vi.mocked(db.query.playlists.findFirst)
       .mockResolvedValueOnce(MOCK_PLAYLIST as any)
-      .mockResolvedValueOnce(undefined); // not a Swaplist
+      .mockResolvedValueOnce(undefined); // not a Spinbox
 
     vi.mocked(db.query.trackReactions.findMany).mockResolvedValue([]);
 
@@ -569,7 +569,7 @@ describe('POST /api/playlists/[playlistId]/liked-playlist (funnel mode)', () => 
     } as any);
     vi.mocked(db.query.playlists.findFirst)
       .mockResolvedValueOnce(MOCK_PLAYLIST as any)
-      .mockResolvedValueOnce(undefined); // not a Swaplist
+      .mockResolvedValueOnce(undefined); // not a Spinbox
 
     vi.mocked(db.query.trackReactions.findMany).mockResolvedValue([
       {

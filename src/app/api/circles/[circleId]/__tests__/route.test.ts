@@ -85,7 +85,7 @@ function makeCircle(overrides: Record<string, unknown> = {}) {
 }
 
 function makeRequest(method: string, body?: Record<string, unknown>) {
-  const url = 'https://test.swapify.app/api/circles/circle-1';
+  const url = 'https://test.spinbox.app/api/circles/circle-1';
   const init: { method: string; headers?: Record<string, string>; body?: string } = { method };
   if (body) {
     init.headers = { 'Content-Type': 'application/json' };

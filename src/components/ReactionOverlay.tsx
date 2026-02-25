@@ -101,7 +101,7 @@ export default function ReactionOverlay({
             exit={{ opacity: 0, scale: 0.6, y: 8 }}
             transition={springs.snappy}
           >
-            <div className="flex flex-col items-center gap-1 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/[0.12] shadow-2xl overflow-hidden">
+            <div className="flex flex-col items-center gap-1 rounded-2xl bg-overlay-hover backdrop-blur-xl border border-border shadow-2xl overflow-hidden">
               <div className="flex items-center gap-1 px-3 pt-2 pb-1">
                 {REACTIONS.map((r) => (
                   <button
@@ -110,9 +110,9 @@ export default function ReactionOverlay({
                       onSelect(currentReaction === r.value ? '' : r.value);
                       onClose();
                     }}
-                    className={`text-2xl p-1.5 rounded-xl transition-all hover:bg-white/10 active:scale-90 ${
+                    className={`text-2xl p-1.5 rounded-xl transition-all hover:bg-overlay-subtle active:scale-90 ${
                       currentReaction === r.value
-                        ? 'bg-white/15 ring-1 ring-white/20 scale-110'
+                        ? 'bg-overlay-strong ring-1 ring-white/20 scale-110'
                         : ''
                     }`}
                   >
@@ -121,8 +121,8 @@ export default function ReactionOverlay({
                 ))}
                 <button
                   onClick={() => setShowPicker((v) => !v)}
-                  className={`text-lg p-1.5 rounded-xl transition-all hover:bg-white/10 active:scale-90 text-white/50 ${
-                    showPicker ? 'bg-white/10' : ''
+                  className={`text-lg p-1.5 rounded-xl transition-all hover:bg-overlay-subtle active:scale-90 text-text-secondary ${
+                    showPicker ? 'bg-overlay-hover' : ''
                   }`}
                 >
                   +
@@ -139,7 +139,7 @@ export default function ReactionOverlay({
                   >
                     <Suspense
                       fallback={
-                        <div className="flex items-center justify-center w-[300px] h-[350px] text-white/40 text-sm">
+                        <div className="flex items-center justify-center w-[300px] h-[350px] text-text-secondary text-sm">
                           Loading...
                         </div>
                       }

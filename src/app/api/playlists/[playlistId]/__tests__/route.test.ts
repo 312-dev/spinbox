@@ -127,7 +127,7 @@ const OTHER_USER = {
 
 const TEST_PLAYLIST = {
   id: 'playlist-1',
-  name: 'Test Swaplist',
+  name: 'Test Spinbox',
   description: 'A cool playlist',
   spotifyPlaylistId: 'sp-playlist-1',
   ownerId: 'user-1',
@@ -158,7 +158,7 @@ function makeParams(playlistId = 'playlist-1') {
 }
 
 function makePatchRequest(body: Record<string, unknown>) {
-  return new NextRequest('https://test.swapify.app/api/playlists/playlist-1', {
+  return new NextRequest('https://test.spinbox.app/api/playlists/playlist-1', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -207,7 +207,7 @@ describe('GET /api/playlists/[playlistId]', () => {
   it('returns 403 when user is not a member', async () => {
     mockFindFirstMembers.mockResolvedValue(null);
 
-    const request = new NextRequest('https://test.swapify.app/api/playlists/playlist-1');
+    const request = new NextRequest('https://test.spinbox.app/api/playlists/playlist-1');
     const response = await GET(request, makeParams());
 
     expect(response.status).toBe(403);
@@ -223,7 +223,7 @@ describe('GET /api/playlists/[playlistId]', () => {
     });
     mockFindFirstPlaylists.mockResolvedValue(null);
 
-    const request = new NextRequest('https://test.swapify.app/api/playlists/playlist-1');
+    const request = new NextRequest('https://test.spinbox.app/api/playlists/playlist-1');
     const response = await GET(request, makeParams());
 
     expect(response.status).toBe(404);
@@ -239,13 +239,13 @@ describe('GET /api/playlists/[playlistId]', () => {
     });
     mockFindFirstPlaylists.mockResolvedValue({ ...TEST_PLAYLIST });
 
-    const request = new NextRequest('https://test.swapify.app/api/playlists/playlist-1');
+    const request = new NextRequest('https://test.spinbox.app/api/playlists/playlist-1');
     const response = await GET(request, makeParams());
 
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.isOwner).toBe(true);
-    expect(data.name).toBe('Test Swaplist');
+    expect(data.name).toBe('Test Spinbox');
     expect(data.members).toHaveLength(2);
     expect(data.members[0]).toEqual({
       id: 'user-1',
@@ -271,13 +271,13 @@ describe('GET /api/playlists/[playlistId]', () => {
     });
     mockFindFirstPlaylists.mockResolvedValue({ ...TEST_PLAYLIST });
 
-    const request = new NextRequest('https://test.swapify.app/api/playlists/playlist-1');
+    const request = new NextRequest('https://test.spinbox.app/api/playlists/playlist-1');
     const response = await GET(request, makeParams());
 
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.isOwner).toBe(false);
-    expect(data.name).toBe('Test Swaplist');
+    expect(data.name).toBe('Test Spinbox');
   });
 });
 
@@ -433,7 +433,7 @@ describe('PATCH /api/playlists/[playlistId]', () => {
   it('successfully updates name and calls Spotify', async () => {
     const updatedPlaylist = {
       ...TEST_PLAYLIST,
-      name: 'Updated Swaplist',
+      name: 'Updated Spinbox',
     };
     // First call returns original playlist (ownership check)
     // Second call returns updated playlist (final fetch)
@@ -443,21 +443,21 @@ describe('PATCH /api/playlists/[playlistId]', () => {
 
     vi.mocked(updatePlaylistDetails).mockResolvedValue(undefined);
 
-    const request = makePatchRequest({ name: 'Updated Swaplist' });
+    const request = makePatchRequest({ name: 'Updated Spinbox' });
     const response = (await PATCH(request, makeParams()))!;
 
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.name).toBe('Updated Swaplist');
+    expect(data.name).toBe('Updated Spinbox');
 
     // Verify Spotify was called with correct args
     expect(updatePlaylistDetails).toHaveBeenCalledWith('user-1', 'circle-1', 'sp-playlist-1', {
-      name: 'Updated Swaplist',
+      name: 'Updated Spinbox',
     });
 
     // Verify DB update was called
     expect(mockUpdateFn).toHaveBeenCalled();
-    expect(mockSetFn).toHaveBeenCalledWith(expect.objectContaining({ name: 'Updated Swaplist' }));
+    expect(mockSetFn).toHaveBeenCalledWith(expect.objectContaining({ name: 'Updated Spinbox' }));
   });
 
   it('handles null maxTracksPerUser (resets to null)', async () => {
@@ -528,7 +528,7 @@ describe('DELETE /api/playlists/[playlistId]', () => {
   it('returns 404 when not found', async () => {
     mockFindFirstPlaylists.mockResolvedValue(null);
 
-    const request = new NextRequest('https://test.swapify.app/api/playlists/playlist-1', {
+    const request = new NextRequest('https://test.spinbox.app/api/playlists/playlist-1', {
       method: 'DELETE',
     });
     const response = (await DELETE(request, makeParams()))!;
@@ -542,7 +542,7 @@ describe('DELETE /api/playlists/[playlistId]', () => {
     vi.mocked(requireAuth).mockResolvedValue(OTHER_USER as any);
     mockFindFirstPlaylists.mockResolvedValue({ ...TEST_PLAYLIST });
 
-    const request = new NextRequest('https://test.swapify.app/api/playlists/playlist-1', {
+    const request = new NextRequest('https://test.spinbox.app/api/playlists/playlist-1', {
       method: 'DELETE',
     });
     const response = (await DELETE(request, makeParams()))!;
@@ -555,7 +555,7 @@ describe('DELETE /api/playlists/[playlistId]', () => {
   it('successfully deletes playlist', async () => {
     mockFindFirstPlaylists.mockResolvedValue({ ...TEST_PLAYLIST });
 
-    const request = new NextRequest('https://test.swapify.app/api/playlists/playlist-1', {
+    const request = new NextRequest('https://test.spinbox.app/api/playlists/playlist-1', {
       method: 'DELETE',
     });
     const response = (await DELETE(request, makeParams()))!;

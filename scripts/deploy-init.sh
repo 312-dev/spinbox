@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Swapify — One-time production setup
+# Spinbox — One-time production setup
 #
 # This script:
 #   1. Checks prerequisites (fly, neonctl CLIs)
@@ -62,8 +62,8 @@ if [[ -z "$SPOTIFY_CLIENT_ID" ]]; then
   fatal "Missing required --spotify-client-id. Get it from https://developer.spotify.com/dashboard"
 fi
 
-APP_NAME="swapify"
-APP_URL="https://swapify.312.dev"
+APP_NAME="spinbox"
+APP_URL="https://spinbox.312.dev"
 REGION="ord"
 
 # ─── Dry run wrapper ────────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ run() {
 # ─── 1. Check Prerequisites ─────────────────────────────────────────────────
 echo ""
 echo "═══════════════════════════════════════════"
-echo "  Swapify Production Setup"
+echo "  Spinbox Production Setup"
 echo "═══════════════════════════════════════════"
 echo ""
 
@@ -163,7 +163,7 @@ FLY_SECRETS=(
   "TOKEN_ENCRYPTION_KEY=$TOKEN_ENCRYPTION_KEY"
   "NEXT_PUBLIC_VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY"
   "VAPID_PRIVATE_KEY=$VAPID_PRIVATE_KEY"
-  "VAPID_SUBJECT=mailto:deploy@swapify.312.dev"
+  "VAPID_SUBJECT=mailto:deploy@spinbox.312.dev"
 )
 
 if [[ -n "$DATABASE_URL" ]]; then
@@ -259,10 +259,10 @@ echo "     - Add redirect URI: ${APP_URL}/api/auth/callback"
 echo "     - Add beta tester emails under User Management"
 echo ""
 echo "  2. DNS: Add CNAME record"
-echo "     swapify.312.dev → ${APP_NAME}.fly.dev"
+echo "     spinbox.312.dev → ${APP_NAME}.fly.dev"
 echo ""
 echo "  3. Fly TLS cert (after DNS is set):"
-echo "     flyctl certs add swapify.312.dev --app $APP_NAME"
+echo "     flyctl certs add spinbox.312.dev --app $APP_NAME"
 echo ""
 echo "  4. Future deploys happen automatically on push to main."
 echo ""

@@ -7,28 +7,28 @@ import { PlusIcon, DownloadSimpleIcon, ArrowsDownUpIcon } from '@phosphor-icons/
 import { m } from 'motion/react';
 import { springs } from '@/lib/motion';
 import ReauthOverlay from '@/components/ReauthOverlay';
-import type { SwaplistsClientProps, SortField, SortDir } from './swaplists-types';
-import SwaplistGrid from './SwaplistGrid';
+import type { SpinboxesClientProps, SortField, SortDir } from './spinboxes-types';
+import SpinboxGrid from './SpinboxGrid';
 import DiscoverSection from './DiscoverSection';
-import SwaplistsEmptyState from './SwaplistsEmptyState';
-import CreateSwaplistDialog from './CreateSwaplistDialog';
+import SpinboxesEmptyState from './SpinboxesEmptyState';
+import CreateSpinboxDialog from './CreateSpinboxDialog';
 import ImportDrawer from './ImportDrawer';
-import SwaplistsHelpBanner from './SwaplistsHelpBanner';
+import SpinboxesHelpBanner from './SpinboxesHelpBanner';
 
-export default function SwaplistsClient({
+export default function SpinboxesClient({
   myPlaylists,
   otherPlaylists,
   spotifyId,
   activeCircle,
   helpBannerDismissed,
-}: SwaplistsClientProps) {
+}: SpinboxesClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   // View mode -- grid or list, persisted in localStorage
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   useEffect(() => {
-    const saved = localStorage.getItem('swapify_view_mode');
+    const saved = localStorage.getItem('swaplist_view_mode');
     if (saved === 'list' || saved === 'grid') setViewMode(saved);
   }, []);
 
@@ -45,7 +45,7 @@ export default function SwaplistsClient({
     const action = searchParams.get('action');
     if (action === 'create') setShowCreate(true);
     else if (action === 'import') setShowImport(true);
-    if (action) router.replace('/swaplists', { scroll: false });
+    if (action) router.replace('/playlists', { scroll: false });
   }, [searchParams, router]);
 
   // Reauth state
@@ -70,7 +70,7 @@ export default function SwaplistsClient({
         }
         throw new Error(data.error || 'Failed to join');
       }
-      toast.success('Joined Swaplist!');
+      toast.success('Joined playlist!');
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to join');
@@ -108,27 +108,27 @@ export default function SwaplistsClient({
         transition={{ ...springs.gentle, delay: 0.05 }}
       >
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-text-primary">Swaplists</h1>
+          <h1 className="text-3xl font-bold text-text-primary">playlists</h1>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowImport(true)}
-              className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/15 transition-colors"
+              className="w-9 h-9 rounded-full bg-(--c-surface) border border-(--c-border) flex items-center justify-center hover:bg-(--c-surface-raised) transition-colors"
               aria-label="Import from Spotify"
             >
               <DownloadSimpleIcon className="w-4.5 h-4.5 text-text-secondary" />
             </button>
             <button
               onClick={() => setShowCreate(true)}
-              className="w-9 h-9 rounded-full bg-accent-lime flex items-center justify-center"
-              aria-label="Create a Swaplist"
+              className="w-9 h-9 rounded-full bg-brand flex items-center justify-center"
+              aria-label="Create a playlist"
             >
-              <PlusIcon className="w-4.5 h-4.5 text-black" strokeWidth={2.5} />
+              <PlusIcon className="w-4.5 h-4.5 text-white" strokeWidth={2.5} />
             </button>
           </div>
         </div>
       </m.div>
 
-      <SwaplistsHelpBanner dismissed={helpBannerDismissed} />
+      <SpinboxesHelpBanner dismissed={helpBannerDismissed} />
 
       {/* Sort + View controls */}
       <SortViewControls
@@ -139,19 +139,19 @@ export default function SwaplistsClient({
         onSortDirToggle={() => setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'))}
         onViewModeChange={(mode) => {
           setViewMode(mode);
-          localStorage.setItem('swapify_view_mode', mode);
+          localStorage.setItem('swaplist_view_mode', mode);
         }}
       />
 
       {/* Main content */}
       {!hasPlaylists ? (
-        <SwaplistsEmptyState
+        <SpinboxesEmptyState
           onCreateClick={() => setShowCreate(true)}
           onImportClick={() => setShowImport(true)}
         />
       ) : (
         <div className="space-y-8 pb-8">
-          <SwaplistGrid playlists={sortedPlaylists} viewMode={viewMode} />
+          <SpinboxGrid playlists={sortedPlaylists} viewMode={viewMode} />
           <DiscoverSection
             playlists={otherPlaylists}
             viewMode={viewMode}
@@ -161,8 +161,8 @@ export default function SwaplistsClient({
         </div>
       )}
 
-      {/* Create Swaplist Dialog */}
-      <CreateSwaplistDialog
+      {/* Create Playlist Dialog */}
+      <CreateSpinboxDialog
         open={showCreate}
         onOpenChange={setShowCreate}
         activeCircle={activeCircle}
@@ -210,21 +210,21 @@ function SortViewControls({
           onClick={() => onSortFieldChange('modified')}
           className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
             sortField === 'modified'
-              ? 'bg-white/15 text-text-primary'
-              : 'bg-white/5 text-text-tertiary hover:text-text-secondary'
+              ? 'bg-(--c-surface-raised) text-foreground'
+              : 'bg-(--c-surface) text-text-tertiary hover:text-text-secondary'
           }`}
         >
-          Last Active
+          last active
         </button>
         <button
           onClick={() => onSortFieldChange('created')}
           className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
             sortField === 'created'
-              ? 'bg-white/15 text-text-primary'
-              : 'bg-white/5 text-text-tertiary hover:text-text-secondary'
+              ? 'bg-(--c-surface-raised) text-foreground'
+              : 'bg-(--c-surface) text-text-tertiary hover:text-text-secondary'
           }`}
         >
-          Date Created
+          date created
         </button>
         <button
           onClick={onSortDirToggle}
@@ -238,10 +238,10 @@ function SortViewControls({
       </div>
 
       {/* View mode toggle */}
-      <div className="flex items-center rounded-lg bg-white/8 p-0.5">
+      <div className="flex items-center rounded-lg bg-(--c-surface) p-0.5">
         <button
           onClick={() => onViewModeChange('list')}
-          className={`relative p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white/15 text-text-primary' : 'text-text-tertiary hover:text-text-secondary'}`}
+          className={`relative p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-(--c-surface-raised) text-foreground' : 'text-text-tertiary hover:text-text-secondary'}`}
           aria-label="List view"
         >
           <svg
@@ -260,7 +260,7 @@ function SortViewControls({
         </button>
         <button
           onClick={() => onViewModeChange('grid')}
-          className={`relative p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white/15 text-text-primary' : 'text-text-tertiary hover:text-text-secondary'}`}
+          className={`relative p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-(--c-surface-raised) text-foreground' : 'text-text-tertiary hover:text-text-secondary'}`}
           aria-label="Grid view"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">

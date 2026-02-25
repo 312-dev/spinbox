@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { springs, STAGGER_DELAY } from '@/lib/motion';
 import { PlusIcon, MinusIcon } from '@phosphor-icons/react';
+import { OutcastsIcon } from '@/components/icons/OutcastsIcon';
 import { TrackListRow, TRACK_ROW_GRID_COLUMNS } from '@/components/ui/track-list-row';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
@@ -103,7 +104,7 @@ export default function OutcastTracksView({
   if (outcastTracks.length === 0) {
     return (
       <div className="text-center py-12 px-5 text-text-tertiary">
-        <div className="text-4xl mb-3">👻</div>
+        <OutcastsIcon className="w-8 h-8 mx-auto mb-3 opacity-30" />
         <p className="text-base">No outcasts yet.</p>
         <p className="text-sm mt-1">Tracks you skip or dislike will appear here.</p>
       </div>
@@ -127,7 +128,7 @@ export default function OutcastTracksView({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ ...springs.gentle, delay: Math.min(index, 10) * STAGGER_DELAY }}
-                className="grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-white/4 transition-colors cursor-pointer group"
+                className="grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-overlay-subtle transition-colors cursor-pointer group"
                 style={{
                   gridTemplateColumns: TRACK_ROW_GRID_COLUMNS,
                 }}
@@ -149,8 +150,8 @@ export default function OutcastTracksView({
                   rightContent={
                     <>
                       {track.reaction === 'thumbs_down' && (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-white/6 text-text-secondary">
-                          👎
+                        <span className="p-1 rounded-full bg-overlay-subtle text-text-secondary flex items-center justify-center">
+                          <OutcastsIcon className="w-3 h-3" />
                         </span>
                       )}
                       <TooltipProvider>
@@ -167,7 +168,7 @@ export default function OutcastTracksView({
                                   ? 'opacity-50'
                                   : isSaved
                                     ? 'bg-brand/20 text-brand hover:bg-brand/30'
-                                    : 'bg-white/5 text-text-tertiary hover:bg-white/10 hover:text-text-secondary'
+                                    : 'bg-overlay-subtle text-text-tertiary hover:bg-overlay-subtle hover:text-text-secondary'
                               }`}
                             >
                               {isSaved ? (

@@ -241,7 +241,7 @@ export default function LikedTracksView({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ ...springs.gentle, delay: Math.min(index, 10) * STAGGER_DELAY }}
-                className="relative grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-white/4 transition-colors cursor-pointer group"
+                className="relative grid items-center gap-3 py-2 px-3 rounded-xl hover:bg-overlay-subtle transition-colors cursor-pointer group"
                 style={{
                   gridTemplateColumns: TRACK_ROW_GRID_COLUMNS,
                 }}
@@ -265,7 +265,7 @@ export default function LikedTracksView({
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild onClick={(e) => e.stopPropagation()}>
-                            <span className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-white/6 text-text-secondary">
+                            <span className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-overlay-subtle text-text-secondary">
                               {totalPlays}x
                             </span>
                           </TooltipTrigger>
@@ -302,7 +302,7 @@ function SyncModeSelector({
     <div className="space-y-2 mb-6">
       <button
         onClick={onSaveToSpotify}
-        className="w-full glass rounded-xl p-4 flex items-center gap-3 text-left hover:bg-white/8 transition-colors"
+        className="w-full glass rounded-xl p-4 flex items-center gap-3 text-left hover:bg-overlay-subtle transition-colors"
       >
         <div className="w-10 h-10 rounded-lg bg-[#1DB954]/15 flex items-center justify-center shrink-0">
           <PlusIcon className="w-5 h-5 text-[#1DB954]" />
@@ -315,7 +315,7 @@ function SyncModeSelector({
 
       <button
         onClick={onFunnel}
-        className="w-full glass rounded-xl p-4 flex items-center gap-3 text-left hover:bg-white/8 transition-colors"
+        className="w-full glass rounded-xl p-4 flex items-center gap-3 text-left hover:bg-overlay-subtle transition-colors"
       >
         <div className="w-10 h-10 rounded-lg bg-brand/15 flex items-center justify-center shrink-0">
           <ArrowsLeftRightIcon className="w-5 h-5 text-brand" />
@@ -368,14 +368,14 @@ function SyncStatusBanner({
         </div>
         <button
           onClick={onOpenInSpotify}
-          className="shrink-0 p-2 rounded-lg hover:bg-white/8 transition-colors"
+          className="shrink-0 p-2 rounded-lg hover:bg-overlay-subtle transition-colors"
           title="Open in Spotify"
         >
           <ArrowSquareOutIcon className="w-4 h-4 text-text-secondary" />
         </button>
       </div>
 
-      <div className="flex items-center gap-2 pt-1 border-t border-white/6">
+      <div className="flex items-center gap-2 pt-1 border-t border-border">
         {mode === 'funnel' && (
           <button
             onClick={onChange}
@@ -385,7 +385,7 @@ function SyncStatusBanner({
             Change destination
           </button>
         )}
-        {mode === 'funnel' && <span className="text-xs text-white/10">|</span>}
+        {mode === 'funnel' && <span className="text-xs text-text-muted">|</span>}
         <button
           onClick={onDisconnect}
           disabled={disconnecting}
@@ -442,7 +442,7 @@ function FunnelPlaylistPicker({
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Filter out Swaplists (marked as alreadyImported) and apply search
+  // Filter out Spinboxes (marked as alreadyImported) and apply search
   const available = playlists
     .filter((p) => !p.alreadyImported)
     .filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()));
@@ -488,9 +488,9 @@ function FunnelPlaylistPicker({
               <button
                 key={playlist.id}
                 onClick={() => onSelect(playlist)}
-                className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors text-left"
+                className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-overlay-subtle transition-colors text-left"
               >
-                <div className="w-12 h-12 rounded-lg bg-white/5 overflow-hidden shrink-0 relative">
+                <div className="w-12 h-12 rounded-lg bg-overlay-subtle overflow-hidden shrink-0 relative">
                   {playlist.imageUrl ? (
                     <Image src={playlist.imageUrl} alt="" fill className="object-cover" />
                   ) : (
@@ -527,10 +527,10 @@ function PickerSkeleton() {
     <div className="space-y-2">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 p-3 animate-pulse">
-          <div className="w-12 h-12 rounded-lg bg-white/5" />
+          <div className="w-12 h-12 rounded-lg bg-overlay-subtle" />
           <div className="flex-1 space-y-2">
-            <div className="h-4 bg-white/5 rounded w-3/4" />
-            <div className="h-3 bg-white/5 rounded w-1/3" />
+            <div className="h-4 bg-overlay-subtle rounded w-3/4" />
+            <div className="h-3 bg-overlay-subtle rounded w-1/3" />
           </div>
         </div>
       ))}

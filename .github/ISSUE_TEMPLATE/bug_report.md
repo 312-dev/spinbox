@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug to help us improve Swapify
+about: Report a bug to help us improve Spinbox
 title: ''
 labels: bug
 assignees: ''

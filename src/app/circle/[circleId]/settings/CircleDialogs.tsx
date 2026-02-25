@@ -53,11 +53,11 @@ export default function CircleDialogs({
         open={!!removingMember}
         onOpenChange={(open) => !open && onRemovingMemberChange(null)}
       >
-        <AlertDialogContent className="!bg-[#1a1a1a] border-white/10">
+        <AlertDialogContent className="!bg-[#1a1a1a] border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {removingMember?.displayName}?</AlertDialogTitle>
             <AlertDialogDescription>
-              They&apos;ll lose access to all Swaplists in this circle. Remember to also remove
+              They&apos;ll lose access to all playlists in this circle. Remember to also remove
               their email from your Spotify Developer Dashboard.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -76,11 +76,11 @@ export default function CircleDialogs({
 
       {/* Leave Circle AlertDialog */}
       <AlertDialog open={showLeaveDialog} onOpenChange={onShowLeaveDialogChange}>
-        <AlertDialogContent className="!bg-[#1a1a1a] border-white/10">
+        <AlertDialogContent className="!bg-[#1a1a1a] border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>Leave {circleName}?</AlertDialogTitle>
             <AlertDialogDescription>
-              You&apos;ll lose access to all Swaplists in this circle. You can rejoin later with an
+              You&apos;ll lose access to all playlists in this circle. You can rejoin later with an
               invite code.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -95,11 +95,11 @@ export default function CircleDialogs({
 
       {/* Delete Circle AlertDialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={onShowDeleteDialogChange}>
-        <AlertDialogContent className="!bg-[#1a1a1a] border-white/10">
+        <AlertDialogContent className="!bg-[#1a1a1a] border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {circleName}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the circle and remove all members. Swaplists created in
+              This will permanently delete the circle and remove all members. Playlists created in
               this circle will also be removed. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -1,25 +1,25 @@
 <p align="center">
-  <img src="public/icons/icon-192.png" alt="Swapify" width="128">
+  <img src="public/icons/icon-192.png" alt="Spinbox" width="128">
 </p>
 
-<h1 align="center">Swapify</h1>
+<h1 align="center">Spinbox</h1>
 
 <p align="center">
-  <a href="https://github.com/312-dev/swapify/actions/workflows/ci.yml"><img src="https://github.com/312-dev/swapify/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/312-dev/swapify/actions/workflows/security.yml"><img src="https://github.com/312-dev/swapify/actions/workflows/security.yml/badge.svg" alt="Security"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/312-dev/swapify"><img src="https://api.scorecard.dev/projects/github.com/312-dev/swapify/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/312-dev/spinbox/actions/workflows/ci.yml"><img src="https://github.com/312-dev/spinbox/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/312-dev/spinbox/actions/workflows/security.yml"><img src="https://github.com/312-dev/spinbox/actions/workflows/security.yml/badge.svg" alt="Security"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/312-dev/spinbox"><img src="https://api.scorecard.dev/projects/github.com/312-dev/spinbox/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
 <p align="center">
   Collaborative Spotify playlists with swipe reactions.<br>
-  Create shared playlists (<strong>Swaplists</strong>), add tracks, and react to each other's picks.
+  Create shared playlists (<strong>Spinboxes</strong>), add tracks, and react to each other's picks.
 </p>
 
 ---
 
 ## Features
 
-- **Swaplists** — create or import collaborative playlists linked to your Spotify account
+- **Spinboxes** — create or import collaborative playlists linked to your Spotify account
 - **Swipe reactions** — swipe right to vibe, swipe left to skip; reactions drive playlist curation
 - **Vibe sort** — auto-reorder tracks by collective reaction score and audio features
 - **Real-time sync** — tracks stay in sync with the underlying Spotify playlist

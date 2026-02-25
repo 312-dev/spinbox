@@ -34,13 +34,16 @@ import EmailSection from './EmailSection';
 /** Map notification types to distinctive icons */
 const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   newTrack: MusicNoteIcon,
-  newSwaplist: PlaylistIcon,
+  newSpinbox: PlaylistIcon,
   memberJoined: UserPlusIcon,
   reactions: HeartIcon,
   trackRemoved: VinylRecordIcon,
   circleJoined: UsersIcon,
   playlistFollowed: StarIcon,
   circleHealth: ActivityIcon,
+  trackApproved: HeartIcon,
+  trackRejected: ArrowCounterClockwiseIcon,
+  voteNeeded: BellIcon,
 };
 
 interface NotificationSettingsProps {
@@ -148,7 +151,7 @@ export default function NotificationSettings({
 
   return (
     <m.div
-      className="glass rounded-2xl overflow-hidden"
+      className="surface-card overflow-hidden"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ ...springs.gentle, delay: STAGGER_DELAY * 8 }}
@@ -158,7 +161,7 @@ export default function NotificationSettings({
         <div>
           <ToggleRow
             icon={<BellIcon className="w-[18px] h-[18px] text-brand" />}
-            label="Push notifications"
+            label="push notifications"
             description="Browser & mobile push alerts"
             enabled={pushMaster}
             onChange={handlePushMasterToggle}
@@ -176,13 +179,13 @@ export default function NotificationSettings({
           )}
         </div>
 
-        <div className="h-px bg-white/[0.04]" />
+        <div className="h-px bg-[var(--c-border)]" />
 
         <div>
           <ToggleRow
             icon={<EnvelopeIcon className="w-[18px] h-[18px] text-brand" />}
-            label="Email notifications"
-            description="Email updates about your Swaplists"
+            label="email notifications"
+            description="Email updates about your playlists"
             enabled={emailMaster}
             onChange={handleEmailMasterToggle}
           />
@@ -198,7 +201,7 @@ export default function NotificationSettings({
         {/* Per-type toggles */}
         <div className="pt-1">
           <div className="flex items-center gap-3 my-3">
-            <div className="h-px flex-1 bg-white/[0.06]" />
+            <div className="h-px flex-1 bg-[var(--c-surface)]" />
             <span className="text-[11px] font-medium uppercase tracking-widest text-text-tertiary">
               By type
             </span>
@@ -207,9 +210,9 @@ export default function NotificationSettings({
               className="flex items-center gap-1 text-[11px] text-text-tertiary hover:text-text-secondary transition-colors"
             >
               <ArrowCounterClockwiseIcon className="w-2.5 h-2.5" />
-              Reset
+              reset
             </button>
-            <div className="h-px flex-1 bg-white/[0.06]" />
+            <div className="h-px flex-1 bg-[var(--c-surface)]" />
           </div>
 
           {/* Column headers */}
@@ -228,13 +231,13 @@ export default function NotificationSettings({
               return (
                 <m.div
                   key={type}
-                  className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 -mx-3 hover:bg-white/[0.02] transition-colors"
+                  className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 -mx-3 hover:bg-overlay-subtle transition-colors"
                   initial={{ opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ ...springs.gentle, delay: STAGGER_DELAY * 10 + i * 0.04 }}
                 >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--c-surface)] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4 text-text-secondary" />
                     </div>
                     <div className="min-w-0">

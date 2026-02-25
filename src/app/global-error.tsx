@@ -19,7 +19,7 @@ export default function GlobalError({
           padding: '1.5rem',
           textAlign: 'center',
           fontFamily: 'system-ui, -apple-system, sans-serif',
-          background: 'radial-gradient(ellipse at 50% 0%, #0c2a3d 0%, #081420 40%, #0a0a0a 100%)',
+          background: 'radial-gradient(ellipse at 50% 0%, #1e2830 0%, #12171c 40%, #0a0a0a 100%)',
           color: '#ffffff',
         }}
       >
@@ -44,10 +44,10 @@ export default function GlobalError({
         <button
           onClick={reset}
           style={{
-            background: '#38BDF8',
+            background: '#386890',
             color: '#ffffff',
             border: 'none',
-            borderRadius: '9999px',
+            borderRadius: '10px',
             padding: '0.75rem 2rem',
             fontSize: '1rem',
             fontWeight: 500,

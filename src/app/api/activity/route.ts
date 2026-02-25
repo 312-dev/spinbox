@@ -135,7 +135,7 @@ function mapTrackRemovedEvents(rows: any[]): ActivityEvent[] {
       type: isSystemRemoval ? ('track_completed' as const) : ('track_removed' as const),
       timestamp: t.removedAt!.toISOString(),
       user: isSystemRemoval
-        ? { displayName: 'Swapify', avatarUrl: null }
+        ? { displayName: 'Spinbox', avatarUrl: null }
         : { displayName: t.addedBy.displayName, avatarUrl: t.addedBy.avatarUrl },
       data: {
         trackName: t.trackName,
@@ -149,10 +149,10 @@ function mapTrackRemovedEvents(rows: any[]): ActivityEvent[] {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapSwaplistCreatedEvents(rows: any[]): ActivityEvent[] {
+function mapSpinboxCreatedEvents(rows: any[]): ActivityEvent[] {
   return rows.map((p) => ({
     id: `sc-${p.id}`,
-    type: 'swaplist_created' as const,
+    type: 'spinbox_created' as const,
     timestamp: p.createdAt.toISOString(),
     user: { displayName: p.owner.displayName, avatarUrl: p.owner.avatarUrl },
     data: {
@@ -252,7 +252,7 @@ async function fetchEventRows(
         })
       : Promise.resolve([]),
 
-    // 5. Swaplist created (in user's circles, by others)
+    // 5. Playlist created (in user's circles, by others)
     circleIds.length > 0
       ? db.query.playlists.findMany({
           where: and(
@@ -321,7 +321,7 @@ export async function GET(request: NextRequest) {
     reactionRows,
     memberJoinedRows,
     trackRemovedRows,
-    swaplistCreatedRows,
+    spinboxCreatedRows,
     circleJoinedRows,
     circleCreatedRows,
   ] = await fetchEventRows(user.id, playlistIds, circleIds, sevenDaysAgo);
@@ -335,7 +335,7 @@ export async function GET(request: NextRequest) {
     ...mapReactionEvents(reactionRows, trackLookup),
     ...mapMemberJoinedEvents(memberJoinedRows),
     ...mapTrackRemovedEvents(trackRemovedRows),
-    ...mapSwaplistCreatedEvents(swaplistCreatedRows),
+    ...mapSpinboxCreatedEvents(spinboxCreatedRows),
     ...mapCircleJoinedEvents(circleJoinedRows),
     ...mapCircleCreatedEvents(circleCreatedRows),
   ];

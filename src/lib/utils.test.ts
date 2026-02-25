@@ -69,38 +69,38 @@ describe('generateInviteCode', () => {
 });
 
 describe('formatPlaylistName', () => {
-  it('returns "Swapify" for empty members', () => {
-    expect(formatPlaylistName([])).toBe('Swapify');
+  it('returns "Playlist" for empty members', () => {
+    expect(formatPlaylistName([])).toBe('Playlist');
   });
 
   it('formats single member with initial', () => {
-    expect(formatPlaylistName(['Alice'])).toBe('A Swapify');
+    expect(formatPlaylistName(['Alice'])).toBe('A Playlist');
   });
 
   it('formats two members with initials joined by +', () => {
-    expect(formatPlaylistName(['Alice', 'Bob'])).toBe('A+B Swapify');
+    expect(formatPlaylistName(['Alice', 'Bob'])).toBe('A+B Playlist');
   });
 
   it('formats three members with initials joined by +', () => {
-    expect(formatPlaylistName(['Alice', 'Bob', 'Charlie'])).toBe('A+B+C Swapify');
+    expect(formatPlaylistName(['Alice', 'Bob', 'Charlie'])).toBe('A+B+C Playlist');
   });
 
   it('uppercases initials from lowercase names', () => {
-    expect(formatPlaylistName(['alice', 'bob'])).toBe('A+B Swapify');
+    expect(formatPlaylistName(['alice', 'bob'])).toBe('A+B Playlist');
   });
 
   it('uses group name when provided', () => {
-    expect(formatPlaylistName(['Alice', 'Bob', 'Charlie', 'Dave'], 'Squad')).toBe('Squad Swapify');
+    expect(formatPlaylistName(['Alice', 'Bob', 'Charlie', 'Dave'], 'Squad')).toBe('Squad Playlist');
   });
 
   it('truncates group name to 15 characters', () => {
     const longName = 'ThisIsAReallyLongGroupName';
     const result = formatPlaylistName(['A', 'B', 'C', 'D'], longName);
-    expect(result).toBe('ThisIsAReallyLo Swapify');
+    expect(result).toBe('ThisIsAReallyLo Playlist');
   });
 
   it('uses group name even for small member count if provided', () => {
-    expect(formatPlaylistName(['Alice'], 'MyJam')).toBe('MyJam Swapify');
+    expect(formatPlaylistName(['Alice'], 'MyJam')).toBe('MyJam Playlist');
   });
 });
 

@@ -90,7 +90,7 @@ function ProfileContent({ user, stats }: ProfileClientProps) {
 
         {/* Listening */}
         <m.div
-          className="glass rounded-2xl overflow-hidden"
+          className="surface-card overflow-hidden"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...springs.gentle, delay: STAGGER_DELAY * 16 }}
@@ -99,7 +99,7 @@ function ProfileContent({ user, stats }: ProfileClientProps) {
           <div className="px-4 pb-4">
             <ToggleRow
               icon={<LightningIcon className="w-[18px] h-[18px] text-accent-green" />}
-              label="Auto-reactions"
+              label="auto-reactions"
               description="Skip = thumbs down, save to library = thumbs up"
               enabled={user.autoNegativeReactions}
               onChange={(v) => updatePreference('autoNegativeReactions', v)}
@@ -121,7 +121,7 @@ function ProfileContent({ user, stats }: ProfileClientProps) {
             className="btn-pill w-full flex items-center justify-center gap-2 text-danger/80 border border-danger/20 hover:border-danger/40 hover:text-danger hover:bg-danger/[0.06] transition-all"
           >
             <SignOutIcon className="w-4 h-4" />
-            Log out
+            log out
           </button>
         </m.form>
 
@@ -132,7 +132,7 @@ function ProfileContent({ user, stats }: ProfileClientProps) {
           animate={{ opacity: 0.6 }}
           transition={{ ...springs.gentle, delay: STAGGER_DELAY * 22 }}
         >
-          Swapify &middot; Built with Spotify Web API
+          Spinbox &middot; Built with Spotify Web API
         </m.p>
       </div>
     </div>

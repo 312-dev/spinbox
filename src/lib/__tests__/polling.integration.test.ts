@@ -129,7 +129,7 @@ async function seedBasicScenario() {
 
   await testDb.insert(playlists).values({
     id: 'playlist-1',
-    name: 'Test Swaplist',
+    name: 'Test Spinbox',
     spotifyPlaylistId: 'sp-playlist-1',
     ownerId: 'user-1',
     circleId: 'circle-1',
@@ -205,7 +205,7 @@ async function seedThreeUserScenario(removalDelay: string = 'immediate') {
 
   await testDb.insert(playlists).values({
     id: 'playlist-1',
-    name: 'Test Swaplist',
+    name: 'Test Spinbox',
     spotifyPlaylistId: 'sp-playlist-1',
     ownerId: 'user-1',
     circleId: 'circle-1',

@@ -3,7 +3,7 @@
 import { m } from 'motion/react';
 import { springs } from '@/lib/motion';
 import type { PlaylistData } from '@/components/PlaylistCard';
-import SwaplistGrid from './SwaplistGrid';
+import SpinboxGrid from './SpinboxGrid';
 
 interface DiscoverSectionProps {
   playlists: (PlaylistData & { isMember: false })[];
@@ -29,7 +29,7 @@ export default function DiscoverSection({
       <div className="flex items-center justify-between px-5 mb-3">
         <h2 className="text-lg font-semibold text-text-primary">Discover</h2>
       </div>
-      <SwaplistGrid
+      <SpinboxGrid
         playlists={playlists}
         viewMode={viewMode}
         onJoin={onJoin}

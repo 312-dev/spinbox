@@ -96,7 +96,7 @@ function ReactionPillsOrProgress({
         {entries.slice(0, 2).map(([reaction, count]) => (
           <span
             key={reaction}
-            className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-white/6 text-text-secondary"
+            className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-overlay-subtle text-text-secondary"
           >
             {REACTION_EMOJI[reaction] ?? reaction}
             {count > 1 && <span className="text-text-tertiary ml-0.5">{count}</span>}
@@ -117,7 +117,7 @@ function ReactionPillsOrProgress({
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
-            className="text-white/10"
+            className="text-border"
           />
           <circle
             cx="12"

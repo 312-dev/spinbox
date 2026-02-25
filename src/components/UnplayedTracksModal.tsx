@@ -175,7 +175,7 @@ export default function UnplayedTracksModal({ isOpen, onClose }: UnplayedTracksM
           <h2 className="text-xl font-bold text-text-primary">Unplayed Tracks</h2>
           {total > 0 && (
             <p className="text-xs text-text-tertiary mt-0.5">
-              {total} tracks across your swaplists
+              {total} tracks across your playlists
             </p>
           )}
         </div>
@@ -200,7 +200,7 @@ export default function UnplayedTracksModal({ isOpen, onClose }: UnplayedTracksM
         <div className="text-center py-12">
           <p className="text-base font-semibold text-text-primary">All caught up!</p>
           <p className="text-sm text-text-tertiary mt-1">
-            No unplayed tracks across your swaplists.
+            No unplayed tracks across your playlists.
           </p>
         </div>
       )}

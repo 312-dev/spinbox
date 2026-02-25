@@ -28,7 +28,7 @@ async function main() {
     await migrate(db, { migrationsFolder: './drizzle' });
     await pool.end();
   } else {
-    const dataPath = process.env.DATABASE_PATH ?? './data/swapify-pg';
+    const dataPath = process.env.DATABASE_PATH ?? './data/spinbox-pg';
     try {
       await migratePglite(dataPath);
     } catch {

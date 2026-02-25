@@ -88,7 +88,7 @@ export default function PlaylistSortControl({
       {isActive && (
         <button
           onClick={() => onSortChange('default')}
-          className="ml-1 p-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-white/10 transition-colors"
+          className="ml-1 p-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-overlay-subtle transition-colors"
           aria-label="Reset sort"
         >
           <XIcon className="w-3.5 h-3.5" />
@@ -114,7 +114,7 @@ export default function PlaylistSortControl({
                 className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
                   sortMode === option.value
                     ? 'text-brand bg-brand/10'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
+                    : 'text-text-secondary hover:text-text-primary hover:bg-overlay-subtle'
                 }`}
               >
                 {option.icon && <span className="opacity-60">{option.icon}</span>}

@@ -42,7 +42,7 @@ export async function generateAndSaveVibeName(
       syncVibeToSpotify(playlistId).catch(() => {});
     }
   } catch (error) {
-    logger.error({ error, playlistId }, '[Swapify] Vibe name generation failed');
+    logger.error({ error, playlistId }, '[Spinbox] Vibe name generation failed');
   }
 }
 
@@ -163,7 +163,7 @@ export async function syncVibeToSpotify(playlistId: string): Promise<void> {
     if (elapsed < minInterval) {
       logger.debug(
         { playlistId, elapsedMs: elapsed, minIntervalMs: minInterval },
-        '[Swapify] Skipping vibe description sync — too soon since last update'
+        '[Spinbox] Skipping vibe description sync — too soon since last update'
       );
       return;
     }
@@ -183,9 +183,9 @@ export async function syncVibeToSpotify(playlistId: string): Promise<void> {
 
     logger.info(
       { playlistId, vibeName: playlist.vibeName },
-      '[Swapify] Synced vibe to Spotify description'
+      '[Spinbox] Synced vibe to Spotify description'
     );
   } catch (error) {
-    logger.error({ error, playlistId }, '[Swapify] Failed to sync vibe to Spotify description');
+    logger.error({ error, playlistId }, '[Spinbox] Failed to sync vibe to Spotify description');
   }
 }

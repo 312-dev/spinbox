@@ -96,7 +96,7 @@ export default function UnplayedTracksWidget({ onShowAll }: UnplayedTracksWidget
         <div className="text-center py-6">
           <p className="text-sm text-text-secondary">All caught up!</p>
           <p className="text-xs text-text-tertiary mt-1">
-            No unplayed tracks across your swaplists.
+            No unplayed tracks across your playlists.
           </p>
         </div>
       ) : (

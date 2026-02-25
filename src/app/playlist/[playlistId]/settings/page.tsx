@@ -120,17 +120,17 @@ export default function PlaylistSettingsPage() {
               />
             </svg>
           </button>
-          <h1 className="text-3xl font-bold text-text-primary">Settings</h1>
+          <h1 className="text-3xl font-bold text-text-primary">settings</h1>
         </div>
 
         <form onSubmit={handleSave}>
           {/* Track limit */}
-          <div className="glass rounded-xl p-5">
+          <div className="surface-card p-5">
             <label
               htmlFor="maxTracksPerUser"
               className="block text-base font-medium text-text-secondary mb-2"
             >
-              Max tracks per member
+              max tracks per member
             </label>
             <input
               id="maxTracksPerUser"
@@ -150,10 +150,10 @@ export default function PlaylistSettingsPage() {
           </div>
 
           {/* Track ordering */}
-          <div className="glass rounded-xl p-5 mt-4">
-            <h2 className="text-base font-medium text-text-secondary mb-1">Track ordering</h2>
+          <div className="surface-card p-5 mt-4">
+            <h2 className="text-base font-medium text-text-secondary mb-1">track ordering</h2>
             <p className="text-sm text-text-tertiary mb-3">
-              Choose how tracks are ordered in this Swaplist.
+              Choose how tracks are ordered in this playlist.
             </p>
             <div className="space-y-2" role="radiogroup" aria-label="Sort mode">
               {SORT_MODES.map((value) => (
@@ -166,15 +166,15 @@ export default function PlaylistSettingsPage() {
                   className={`w-full text-left rounded-lg px-3.5 py-3 transition-all ${
                     sortMode === value
                       ? 'bg-brand/15 ring-1 ring-brand/40'
-                      : 'bg-white/5 hover:bg-white/8'
+                      : 'bg-overlay-subtle hover:bg-overlay-hover'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
                     <span
                       className={`flex-shrink-0 w-4 h-4 rounded-full border-2 transition-all ${
                         sortMode === value
-                          ? 'border-brand bg-brand shadow-[0_0_6px_rgba(56,189,248,0.4)]'
-                          : 'border-white/25'
+                          ? 'border-brand bg-brand shadow-[0_0_6px_rgba(56,104,144,0.4)]'
+                          : 'border-text-muted'
                       }`}
                     >
                       {sortMode === value && (
@@ -198,8 +198,8 @@ export default function PlaylistSettingsPage() {
           </div>
 
           {/* Auto-refresh timer */}
-          <div className="glass rounded-xl p-5 mt-4">
-            <h2 className="text-base font-medium text-text-secondary mb-1">Auto-refresh timer</h2>
+          <div className="surface-card p-5 mt-4">
+            <h2 className="text-base font-medium text-text-secondary mb-1">auto-refresh timer</h2>
             <p className="text-sm text-text-tertiary mb-3">
               Remove tracks after a set number of days, no matter what. This keeps the playlist
               fresh even if not everyone is using the web app. Set to 0 to turn this off.
@@ -208,7 +208,7 @@ export default function PlaylistSettingsPage() {
               htmlFor="maxTrackAgeDays"
               className="block text-base font-medium text-text-secondary mb-2"
             >
-              Days before auto-removal
+              days before auto-removal
             </label>
             <input
               id="maxTrackAgeDays"
@@ -236,8 +236,8 @@ export default function PlaylistSettingsPage() {
           </div>
 
           {/* Heard by everyone */}
-          <div className="glass rounded-xl p-5 mt-4">
-            <h2 className="text-base font-medium text-text-secondary mb-1">Heard by everyone</h2>
+          <div className="surface-card p-5 mt-4">
+            <h2 className="text-base font-medium text-text-secondary mb-1">heard by everyone</h2>
             <p className="text-sm text-text-tertiary mb-3">
               When every connected web app member has listened to or reacted to a track, how long
               should it stay before being removed?
@@ -246,7 +246,7 @@ export default function PlaylistSettingsPage() {
               htmlFor="removalDelay"
               className="block text-base font-medium text-text-secondary mb-2"
             >
-              Keep for
+              keep for
             </label>
             <select
               id="removalDelay"
@@ -254,7 +254,7 @@ export default function PlaylistSettingsPage() {
               onChange={(e) => setRemovalDelay(e.target.value)}
               className="input-glass w-full"
             >
-              <option value="immediate">Remove immediately</option>
+              <option value="immediate">remove immediately</option>
               <option value="1h">1 hour</option>
               <option value="12h">12 hours</option>
               <option value="24h">24 hours</option>
@@ -272,10 +272,10 @@ export default function PlaylistSettingsPage() {
           </div>
 
           {/* Auto-reactions */}
-          <div className="glass rounded-xl p-5 mt-4">
+          <div className="surface-card p-5 mt-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex-1">
-                <h2 className="text-base font-medium text-text-secondary">Auto-reactions</h2>
+                <h2 className="text-base font-medium text-text-secondary">auto-reactions</h2>
                 <p className="text-sm text-text-tertiary mt-1">
                   Allow automatic thumbs up/down based on listening behavior (skip = thumbs down,
                   save to library = thumbs up). Only triggers for members who also have
@@ -290,7 +290,7 @@ export default function PlaylistSettingsPage() {
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
                   autoReactionsEnabled
                     ? 'bg-accent-lime shadow-[0_0_8px_rgba(196,244,65,0.3)]'
-                    : 'bg-white/10'
+                    : 'bg-overlay-hover'
                 }`}
               >
                 <span
@@ -302,7 +302,7 @@ export default function PlaylistSettingsPage() {
             </div>
             {!autoReactionsEnabled && (
               <p className="text-sm text-text-tertiary mt-2">
-                Auto-reactions are off for this Swaplist. Members will need to react manually.
+                Auto-reactions are off for this playlist. Members will need to react manually.
               </p>
             )}
           </div>
@@ -312,7 +312,7 @@ export default function PlaylistSettingsPage() {
             disabled={isSaving}
             className="btn-pill btn-pill-primary w-full mt-4 disabled:opacity-50"
           >
-            {isSaving ? 'Saving...' : 'Save changes'}
+            {isSaving ? 'saving...' : 'save changes'}
           </button>
         </form>
 
@@ -321,7 +321,7 @@ export default function PlaylistSettingsPage() {
             onClick={() => setShowDeleteDialog(true)}
             className="text-sm text-danger/70 hover:text-danger transition-colors py-2"
           >
-            Delete this Swaplist
+            delete this playlist
           </button>
         </div>
       </div>
@@ -329,9 +329,9 @@ export default function PlaylistSettingsPage() {
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent className="bg-[--bg-surface]! border-red-400/20">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this Swaplist?</AlertDialogTitle>
+            <AlertDialogTitle>delete this playlist?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the Swaplist and remove all tracks. This action cannot be
+              This will permanently delete the playlist and remove all tracks. This action cannot be
               undone.
             </AlertDialogDescription>
           </AlertDialogHeader>

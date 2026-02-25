@@ -59,7 +59,7 @@ export default function InviteCodeSection({
         <button
           type="button"
           onClick={handleCopyInviteCode}
-          className="shrink-0 p-2 rounded-lg hover:bg-white/10 transition-colors"
+          className="shrink-0 p-2 rounded-lg hover:bg-overlay-subtle transition-colors"
           aria-label="Copy invite code"
         >
           {inviteCopied ? (
@@ -69,7 +69,7 @@ export default function InviteCodeSection({
           )}
         </button>
       </div>
-      <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/5">
+      <div className="flex items-center gap-2 mt-2 pt-2 border-t border-border">
         <p className="text-xs text-text-tertiary truncate flex-1 select-all">
           {process.env.NEXT_PUBLIC_APP_URL}/circle/join?code=
           {inviteCode}
@@ -77,7 +77,7 @@ export default function InviteCodeSection({
         <button
           type="button"
           onClick={handleCopyShareLink}
-          className="shrink-0 p-2 rounded-lg hover:bg-white/10 transition-colors"
+          className="shrink-0 p-2 rounded-lg hover:bg-overlay-subtle transition-colors"
           aria-label="Copy share link"
         >
           {linkCopied ? (

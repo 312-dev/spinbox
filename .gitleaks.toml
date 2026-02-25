@@ -1,4 +1,4 @@
-title = "Gitleaks config for Swapify"
+title = "Gitleaks config for Spinbox"
 
 [allowlist]
   description = "Known test/placeholder secrets used in CI workflows"

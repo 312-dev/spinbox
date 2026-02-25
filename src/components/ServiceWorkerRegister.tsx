@@ -8,10 +8,10 @@ export default function ServiceWorkerRegister() {
       navigator.serviceWorker
         .register('/sw.js')
         .then((reg) => {
-          console.log('[Swapify] Service worker registered:', reg.scope);
+          console.log('[Spinbox] Service worker registered:', reg.scope);
         })
         .catch((err) => {
-          console.error('[Swapify] Service worker registration failed:', err);
+          console.error('[Spinbox] Service worker registration failed:', err);
         });
     }
   }, []);

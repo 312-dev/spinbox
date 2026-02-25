@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { MagnifyingGlassIcon, CaretRightIcon, CaretLeftIcon } from '@phosphor-icons/react';
 import GlassDrawer from '@/components/ui/glass-drawer';
 import Spinner from './Spinner';
-import type { SpotifyPlaylistBrowseItem } from './swaplists-types';
+import type { SpotifyPlaylistBrowseItem } from './spinboxes-types';
 
 interface ImportDrawerProps {
   open: boolean;
@@ -128,7 +128,7 @@ export default function ImportDrawer({
   }
 
   return (
-    <GlassDrawer isOpen={open} onClose={handleClose} title="Import from Spotify" snapPoint="full">
+    <GlassDrawer isOpen={open} onClose={handleClose} title="import from Spotify" snapPoint="full">
       {importStep === 'browse' && (
         <BrowseStep
           playlistFilter={playlistFilter}
@@ -196,7 +196,7 @@ function BrowseStep({
       ) : playlists.length === 0 ? (
         <div className="py-12 text-center">
           <p className="text-text-tertiary">
-            {playlistFilter ? 'No playlists match your search' : 'No playlists found'}
+            {playlistFilter ? 'no playlists match your search' : 'no playlists found'}
           </p>
         </div>
       ) : (
@@ -215,10 +215,10 @@ function BrowseLoadingSkeleton() {
     <div className="space-y-2">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 p-3 animate-pulse">
-          <div className="w-12 h-12 rounded-lg bg-white/5" />
+          <div className="w-12 h-12 rounded-lg bg-overlay-subtle" />
           <div className="flex-1 space-y-2">
-            <div className="h-4 bg-white/5 rounded w-3/4" />
-            <div className="h-3 bg-white/5 rounded w-1/3" />
+            <div className="h-4 bg-overlay-subtle rounded w-3/4" />
+            <div className="h-3 bg-overlay-subtle rounded w-1/3" />
           </div>
         </div>
       ))}
@@ -237,9 +237,9 @@ function BrowsePlaylistRow({
     <button
       onClick={() => onSelect(playlist)}
       disabled={playlist.alreadyImported}
-      className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors text-left disabled:opacity-40 disabled:cursor-not-allowed"
+      className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-overlay-subtle transition-colors text-left disabled:opacity-40 disabled:cursor-not-allowed"
     >
-      <div className="w-12 h-12 rounded-lg bg-white/5 overflow-hidden shrink-0 relative">
+      <div className="w-12 h-12 rounded-lg bg-overlay-subtle overflow-hidden shrink-0 relative">
         {playlist.imageUrl ? (
           <Image src={playlist.imageUrl} alt="" fill className="object-cover" />
         ) : (
@@ -255,7 +255,7 @@ function BrowsePlaylistRow({
         <p className="text-xs text-text-tertiary">
           {playlist.trackCount} {playlist.trackCount === 1 ? 'track' : 'tracks'}
           {playlist.alreadyImported && (
-            <span className="ml-2 text-brand/70 text-xs font-medium">Already a Swaplist</span>
+            <span className="ml-2 text-brand/70 text-xs font-medium">already a playlist</span>
           )}
         </p>
       </div>
@@ -290,10 +290,10 @@ function ConfirmStep({
         className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors"
       >
         <CaretLeftIcon className="w-4 h-4" />
-        Back
+        back
       </button>
       <div className="flex items-center gap-4">
-        <div className="w-16 h-16 rounded-xl bg-white/5 overflow-hidden shrink-0 relative">
+        <div className="w-16 h-16 rounded-xl bg-overlay-subtle overflow-hidden shrink-0 relative">
           {playlist.imageUrl ? (
             <Image src={playlist.imageUrl} alt="" fill className="object-cover" />
           ) : (
@@ -324,7 +324,7 @@ function ConfirmStep({
             disabled={isImporting}
             className="btn-pill btn-pill-primary w-full disabled:opacity-50"
           >
-            Use this playlist
+            use this playlist
           </button>
         )}
         <button
@@ -334,7 +334,7 @@ function ConfirmStep({
             isOwner ? 'btn-pill-secondary' : 'btn-pill-primary'
           }`}
         >
-          Duplicate as new playlist
+          duplicate as new playlist
         </button>
         {!isOwner && (
           <p className="text-xs text-text-tertiary text-center">
@@ -349,9 +349,9 @@ function ConfirmStep({
 /* ---- Loading step ---- */
 
 function LoadingStep({ isImporting, isOwner }: { isImporting: boolean; isOwner: boolean }) {
-  let message = 'Preparing...';
+  let message = 'preparing...';
   if (isImporting) {
-    message = isOwner ? 'Setting up your Swaplist...' : 'Duplicating playlist...';
+    message = isOwner ? 'setting up your playlist...' : 'duplicating playlist...';
   }
 
   return (

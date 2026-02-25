@@ -77,7 +77,7 @@ export default function AddMemberWizard({
     const link = `${window.location.origin}/circle/join?code=${inviteCode}`;
     try {
       await navigator.share({
-        title: 'Join my circle on Swapify',
+        title: 'Join my circle on Spinbox',
         text: `Use code: ${inviteCode}`,
         url: link,
       });
@@ -110,14 +110,14 @@ export default function AddMemberWizard({
   }
 
   return (
-    <GlassDrawer isOpen={isOpen} onClose={handleClose} title="Add a Member">
+    <GlassDrawer isOpen={isOpen} onClose={handleClose} title="add a member">
       {/* Step dots */}
       <div className="flex items-center justify-center gap-2 mb-5">
         {[0, 1].map((i) => (
           <div
             key={i}
             className={`h-2 rounded-full transition-all duration-300 ${
-              i === step ? 'w-6 bg-brand' : 'w-2 bg-white/20'
+              i === step ? 'w-6 bg-brand' : 'w-2 bg-overlay-strong'
             }`}
           />
         ))}
@@ -137,7 +137,7 @@ export default function AddMemberWizard({
             >
               <div className="flex flex-col gap-4">
                 <h3 className="text-lg font-bold text-text-primary">
-                  Step 1: Add their Spotify email
+                  step 1: add their Spotify email
                 </h3>
 
                 <ol className="list-decimal list-outside ml-5 flex flex-col gap-3 text-sm text-text-secondary">
@@ -202,7 +202,7 @@ export default function AddMemberWizard({
                     className="btn-pill btn-pill-secondary flex items-center gap-1.5"
                   >
                     <CaretLeftIcon className="w-4 h-4" />
-                    Back
+                    back
                   </button>
                   <button
                     type="button"
@@ -212,7 +212,7 @@ export default function AddMemberWizard({
                     }}
                     className="btn-pill btn-pill-primary flex-1 flex items-center justify-center gap-2"
                   >
-                    Next
+                    next
                     <CaretRightIcon className="w-4 h-4" />
                   </button>
                 </div>
@@ -232,18 +232,18 @@ export default function AddMemberWizard({
             >
               <div className="flex flex-col gap-4">
                 <h3 className="text-lg font-bold text-text-primary">
-                  Step 2: Share your invite code
+                  step 2: share your invite code
                 </h3>
 
                 <p className="text-sm text-text-secondary">
-                  Send this code to your friend so they can join your circle in Swapify.
+                  Send this code to your friend so they can join your circle in Spinbox.
                 </p>
 
                 {/* Invite code display — tap to copy */}
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="glass rounded-xl px-5 py-4 w-full flex items-center justify-between gap-3 group active:scale-[0.98] transition-transform"
+                  className="surface-card px-5 py-4 w-full flex items-center justify-between gap-3 group active:scale-[0.98] transition-transform"
                 >
                   <code className="text-2xl font-mono font-bold text-text-primary tracking-[0.2em] select-all">
                     {inviteCode}
@@ -262,7 +262,7 @@ export default function AddMemberWizard({
                   <button
                     type="button"
                     onClick={handleCopyShareLink}
-                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-overlay-subtle transition-colors"
                   >
                     {linkCopied ? (
                       <>
@@ -272,7 +272,7 @@ export default function AddMemberWizard({
                     ) : (
                       <>
                         <LinkIcon className="w-3.5 h-3.5" />
-                        Copy Link
+                        copy link
                       </>
                     )}
                   </button>
@@ -280,10 +280,10 @@ export default function AddMemberWizard({
                     <button
                       type="button"
                       onClick={handleNativeShare}
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
+                      className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-overlay-subtle transition-colors"
                     >
                       <ShareNetworkIcon className="w-3.5 h-3.5" />
-                      Share
+                      share
                     </button>
                   )}
                 </div>
@@ -310,7 +310,7 @@ export default function AddMemberWizard({
                       className="btn-pill btn-pill-primary flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <EnvelopeIcon className="w-4 h-4" />
-                      {isSending ? 'Sending...' : 'Send'}
+                      {isSending ? 'sending...' : 'send'}
                     </button>
                   </div>
                   <p className="text-xs text-text-tertiary">
@@ -329,14 +329,14 @@ export default function AddMemberWizard({
                     className="btn-pill btn-pill-secondary flex items-center gap-1.5"
                   >
                     <CaretLeftIcon className="w-4 h-4" />
-                    Back
+                    back
                   </button>
                   <button
                     type="button"
                     onClick={handleClose}
                     className="btn-pill btn-pill-primary flex-1"
                   >
-                    Done
+                    done
                   </button>
                 </div>
               </div>

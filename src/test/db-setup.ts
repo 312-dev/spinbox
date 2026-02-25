@@ -31,7 +31,7 @@ export async function teardownTestDb(): Promise<void> {
 export async function truncateAllTables(db: TestDb): Promise<void> {
   // Truncate in reverse dependency order
   await db.execute(
-    sql`TRUNCATE TABLE worker_state, push_subscriptions, email_invites, track_reactions, track_listens, playlist_tracks, playlist_members, playlists, circle_members, circles, users CASCADE`
+    sql`TRUNCATE TABLE worker_state, push_subscriptions, email_invites, track_reactions, track_listens, pending_track_votes, pending_tracks, playlist_tracks, playlist_members, playlists, circle_members, circles, users CASCADE`
   );
 }
 

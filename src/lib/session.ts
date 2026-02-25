@@ -18,7 +18,7 @@ export interface SessionData {
 
 export const sessionOptions: SessionOptions = {
   password: process.env.IRON_SESSION_PASSWORD!,
-  cookieName: 'swapify_session',
+  cookieName: 'spinbox_session',
   cookieOptions: {
     secure: process.env.NODE_ENV === 'production',
     httpOnly: true,

@@ -278,7 +278,7 @@ export default function CircleSettingsClient({ circle, isHost }: CircleSettingsC
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...springs.gentle, delay: STAGGER_DELAY * 6 }}
-          className="mt-8 pt-6 border-t border-white/10"
+          className="mt-8 pt-6 border-t border-border"
         >
           {isHost ? (
             <button

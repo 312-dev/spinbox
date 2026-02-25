@@ -82,7 +82,7 @@ export async function POST(
   await sendEmail(
     email,
     `You're invited to "${playlist.name}"`,
-    `${user.displayName} invited you to join their Swaplist "<strong>${playlist.name}</strong>"${playlist.description ? ` — ${playlist.description}` : ''}. Tap below to join and start sharing music together.`,
+    `${user.displayName} invited you to join their playlist "<strong>${playlist.name}</strong>"${playlist.description ? ` — ${playlist.description}` : ''}. Tap below to join and start sharing music together.`,
     inviteUrl
   );
 

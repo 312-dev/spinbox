@@ -15,7 +15,7 @@ import { POST } from '@/app/api/poll/route';
 import { runPollCycle } from '@/lib/polling';
 
 function createRequest(url: string, options?: RequestInit) {
-  return new NextRequest(new URL(url, 'https://test.swapify.app'), options as any);
+  return new NextRequest(new URL(url, 'https://test.spinbox.app'), options as any);
 }
 
 describe('POST /api/poll', () => {

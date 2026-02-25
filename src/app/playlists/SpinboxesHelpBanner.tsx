@@ -5,7 +5,7 @@ import { m, AnimatePresence } from 'motion/react';
 import { springs } from '@/lib/motion';
 import { MusicNoteIcon, XIcon } from '@phosphor-icons/react';
 
-export default function SwaplistsHelpBanner({
+export default function SpinboxesHelpBanner({
   dismissed: initialDismissed,
 }: {
   dismissed: boolean;
@@ -36,7 +36,7 @@ export default function SwaplistsHelpBanner({
               <MusicNoteIcon className="w-4.5 h-4.5 text-brand" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-text-primary">What&apos;s a Swaplist?</p>
+              <p className="text-sm font-medium text-text-primary">what&apos;s a playlist?</p>
               <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
                 Think of it as a shared music inbox. Drop tracks for your friends, listen to theirs,
                 and react. Once everyone&apos;s heard a track it clears out, making room for fresh
@@ -45,7 +45,7 @@ export default function SwaplistsHelpBanner({
             </div>
             <button
               onClick={handleDismiss}
-              className="p-1.5 rounded-full hover:bg-white/10 transition-colors shrink-0"
+              className="p-1.5 rounded-full hover:bg-overlay-subtle transition-colors shrink-0"
               aria-label="Dismiss help banner"
             >
               <XIcon className="w-3.5 h-3.5 text-text-tertiary" />

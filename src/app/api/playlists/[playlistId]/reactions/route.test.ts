@@ -167,7 +167,7 @@ describe('POST /api/playlists/[playlistId]/reactions', () => {
       );
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/reactions', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/reactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spotifyTrackId: 'abc123', reaction: 'thumbs_up' }),
@@ -185,7 +185,7 @@ describe('POST /api/playlists/[playlistId]/reactions', () => {
     await seedBaseData();
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/reactions', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/reactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reaction: 'thumbs_up' }),
@@ -203,7 +203,7 @@ describe('POST /api/playlists/[playlistId]/reactions', () => {
     await seedBaseData();
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/reactions', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/reactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spotifyTrackId: 'abc123' }),
@@ -231,7 +231,7 @@ describe('POST /api/playlists/[playlistId]/reactions', () => {
     });
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/reactions', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/reactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spotifyTrackId: 'own123', reaction: 'thumbs_up' }),
@@ -249,7 +249,7 @@ describe('POST /api/playlists/[playlistId]/reactions', () => {
     await seedBaseData();
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/reactions', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/reactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spotifyTrackId: 'abc123', reaction: 'thumbs_up' }),
@@ -290,7 +290,7 @@ describe('POST /api/playlists/[playlistId]/reactions', () => {
     });
 
     const { POST } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/reactions', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/reactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spotifyTrackId: 'abc123', reaction: 'thumbs_up' }),
@@ -332,7 +332,7 @@ describe('DELETE /api/playlists/[playlistId]/reactions', () => {
     });
 
     const { DELETE } = await import('./route');
-    const request = new Request('https://test.swapify.app/api/playlists/playlist-1/reactions', {
+    const request = new Request('https://test.spinbox.app/api/playlists/playlist-1/reactions', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spotifyTrackId: 'abc123' }),

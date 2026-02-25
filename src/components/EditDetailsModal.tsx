@@ -116,12 +116,12 @@ export default function EditDetailsModal({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton
-        className="bg-[var(--surface-elevated)] border-white/[0.08] backdrop-blur-2xl sm:max-w-md"
+        className="bg-surface-raised border-(--c-border) backdrop-blur-2xl sm:max-w-md"
       >
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-text-primary">Edit details</DialogTitle>
+          <DialogTitle className="text-2xl font-bold text-text-primary">edit details</DialogTitle>
           <DialogDescription className="sr-only">
-            Update the name, description, and cover image for this Swaplist.
+            Update the name, description, and cover image for this playlist.
           </DialogDescription>
         </DialogHeader>
 
@@ -183,7 +183,7 @@ export default function EditDetailsModal({
             disabled={isSaving}
             className="btn-pill btn-pill-primary disabled:opacity-50"
           >
-            {isSaving ? 'Saving...' : 'Save'}
+            {isSaving ? 'saving...' : 'save'}
           </button>
         </div>
       </DialogContent>

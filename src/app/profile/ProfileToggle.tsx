@@ -60,12 +60,12 @@ export function ToggleRow({
         aria-label={label}
         onClick={handleClick}
         className={`relative w-12 h-7 rounded-full transition-all duration-200 shrink-0 ${
-          isOn ? 'bg-accent-lime shadow-[0_0_12px_rgba(196,244,65,0.25)]' : 'bg-white/10'
+          isOn ? 'bg-accent-lime shadow-[0_0_12px_rgba(196,244,65,0.25)]' : 'bg-overlay-hover'
         }`}
       >
         <div
           className={`absolute top-[3px] w-[22px] h-[22px] rounded-full shadow-sm transition-all duration-200 ${
-            isOn ? 'translate-x-[23px] bg-white' : 'translate-x-[3px] bg-white/70'
+            isOn ? 'translate-x-[23px] bg-white' : 'translate-x-[3px] bg-foreground/70'
           }`}
         />
       </button>
@@ -96,15 +96,15 @@ export function MiniToggle({
       }}
       className={`relative w-10 h-[22px] rounded-full transition-all duration-200 ${
         disabled
-          ? 'bg-white/5 cursor-not-allowed'
+          ? 'bg-overlay-subtle cursor-not-allowed'
           : enabled
             ? 'bg-accent-lime shadow-[0_0_8px_rgba(196,244,65,0.2)]'
-            : 'bg-white/10'
+            : 'bg-overlay-hover'
       }`}
     >
       <div
         className={`absolute top-[3px] w-4 h-4 rounded-full shadow-sm transition-all duration-200 ${
-          disabled ? 'bg-white/20' : enabled ? 'bg-white' : 'bg-white/60'
+          disabled ? 'bg-foreground/20' : enabled ? 'bg-white' : 'bg-foreground/60'
         } ${enabled ? 'translate-x-[21px]' : 'translate-x-[3px]'}`}
       />
     </button>

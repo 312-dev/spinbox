@@ -21,7 +21,7 @@ vi.mock('@/lib/auth', () => ({
 
 const mockPlaylist = {
   id: 'playlist-1',
-  name: 'E Swapify',
+  name: 'E Playlist',
   inviteCode: 'valid-code',
   circleId: 'circle-1',
   ownerId: 'user-existing',
@@ -98,7 +98,7 @@ vi.mock('@/lib/spotify-errors', () => ({
 
 vi.mock('@/lib/utils', () => ({
   generateId: vi.fn().mockReturnValue('gen-id'),
-  formatPlaylistName: vi.fn((names: string[]) => names.join('+') + ' Swapify'),
+  formatPlaylistName: vi.fn((names: string[]) => names.join('+') + ' Playlist'),
   getFirstName: vi.fn((name: string) => name.split(' ')[0]),
 }));
 
@@ -113,7 +113,7 @@ vi.mock('@/lib/logger', () => ({
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function makeRequest(body: Record<string, unknown>) {
-  return new NextRequest('https://test.swapify.app/api/playlists/playlist-1/join', {
+  return new NextRequest('https://test.spinbox.app/api/playlists/playlist-1/join', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -329,7 +329,7 @@ describe('POST /api/playlists/[playlistId]/join', () => {
     expect(data.error).toContain('Spotify session has expired');
   });
 
-  it('updates playlist name when current name ends with Swapify', async () => {
+  it('updates playlist name when current name ends with Playlist', async () => {
     const { POST } = await import('../route');
     const response = await POST(makeRequest({ inviteCode: 'valid-code' }), asyncParams);
 
@@ -338,14 +338,14 @@ describe('POST /api/playlists/[playlistId]/join', () => {
     // Verify updatePlaylistDetails was called with the new auto-generated name
     const { updatePlaylistDetails } = await import('@/lib/spotify');
     expect(updatePlaylistDetails).toHaveBeenCalledWith('user-existing', 'circle-1', 'sp-1', {
-      name: 'Existing+Joining Swapify',
+      name: 'Existing+Joining Playlist',
     });
 
     // Verify DB was updated with new name
-    expect(mockUpdateSet).toHaveBeenCalledWith({ name: 'Existing+Joining Swapify' });
+    expect(mockUpdateSet).toHaveBeenCalledWith({ name: 'Existing+Joining Playlist' });
   });
 
-  it('does not update name when current name does not end with Swapify', async () => {
+  it('does not update name when current name does not end with Playlist', async () => {
     const { db } = await import('@/db');
     vi.mocked(db.query.playlists.findFirst).mockResolvedValue({
       ...mockPlaylist,

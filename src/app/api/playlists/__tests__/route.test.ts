@@ -60,6 +60,11 @@ vi.mock('drizzle-orm', () => {
   };
 });
 
+// Mock spotify-playlist (followPlaylist is fire-and-forget on playlist create)
+vi.mock('@/lib/spotify-playlist', () => ({
+  followPlaylist: vi.fn().mockResolvedValue(undefined),
+}));
+
 // Mock Spotify
 vi.mock('@/lib/spotify', () => ({
   createPlaylist: vi.fn(),
@@ -77,7 +82,7 @@ vi.mock('@/lib/utils', () => ({
   generateId: vi.fn().mockReturnValue('test-id'),
   generateInviteCode: vi.fn().mockReturnValue('test-code'),
   getFirstName: vi.fn((name: string) => name.split(' ')[0]),
-  formatPlaylistName: vi.fn((names: string[]) => names.join('+') + ' Swapify'),
+  formatPlaylistName: vi.fn((names: string[]) => names.join('+') + ' Playlist'),
 }));
 
 // Mock notifications and other side effects
@@ -108,7 +113,7 @@ const mockUser = {
 };
 
 function createRequest(url: string, options?: RequestInit) {
-  return new NextRequest(new URL(url, 'https://test.swapify.app'), options as any);
+  return new NextRequest(new URL(url, 'https://test.spinbox.app'), options as any);
 }
 
 describe('POST /api/playlists', () => {
@@ -122,6 +127,7 @@ describe('POST /api/playlists', () => {
       circleId: 'circle-1',
       userId: 'user-1',
     } as any);
+    vi.mocked(db.query.circleMembers.findMany).mockResolvedValue([{ userId: 'user-1' }] as any);
   });
 
   it('returns 400 when no active circle is selected', async () => {

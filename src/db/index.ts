@@ -29,7 +29,7 @@ function createDb(): DrizzleDb {
     const { PGlite } = require('@electric-sql/pglite');
     const { drizzle } = require('drizzle-orm/pglite');
     const { markCleanShutdown, cleanPgliteLock } = require('./pglite-lock');
-    const dataPath = process.env.DATABASE_PATH ?? './data/swapify-pg';
+    const dataPath = process.env.DATABASE_PATH ?? './data/spinbox-pg';
 
     cleanPgliteLock(dataPath);
     const client = new PGlite(dataPath);

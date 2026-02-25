@@ -1,8 +1,8 @@
-# Swapify
+# Spinbox
 
-Spotify collaborative playlist app. Users create shared playlists ("Swaplists"), add tracks, and react to each other's picks via swipe gestures.
+Spotify collaborative playlist app. Users create shared playlists ("Spinboxes"), add tracks, and react to each other's picks via swipe gestures.
 
-**Rebrand history**: JamJar -> Deep Digs -> **Swapify**. Playlists are called **"Swaplists"** in the UI.
+**Rebrand history**: JamJar -> Deep Digs -> **Spinbox**. Playlists are called **"Spinboxes"** in the UI.
 
 ## Tech Stack
 
@@ -19,7 +19,7 @@ Spotify collaborative playlist app. Users create shared playlists ("Swaplists"),
 The app uses **PGlite** (embedded Postgres, file-based) for local dev and **node-postgres** for production. Both speak native Postgres SQL, so migrations work identically on both.
 
 - `DATABASE_URL` env var present -> production Postgres (node-postgres)
-- `DATABASE_URL` absent -> PGlite at `./data/swapify-pg` (or `DATABASE_PATH`)
+- `DATABASE_URL` absent -> PGlite at `./data/spinbox-pg` (or `DATABASE_PATH`)
 - Driver selection in [src/db/index.ts](src/db/index.ts) uses `require()` for dynamic loading
 - Type safety via `import type` from node-postgres (erased at compile time, avoids bundling)
 - **`serverExternalPackages`** in [next.config.ts](next.config.ts) prevents Turbopack from bundling PGlite/pg/pino
@@ -50,7 +50,7 @@ Schema exports use generic camelCase naming: `playlists`, `playlistMembers`, `pl
 |---|---|
 | `/` | Landing / login redirect |
 | `/login` | Spotify OAuth login |
-| `/dashboard` | Swaplist list + Create/Join bottom sheets |
+| `/dashboard` | Spinbox list + Create/Join bottom sheets |
 | `/playlist/[playlistId]` | Playlist detail with swipeable track cards |
 | `/playlist/[playlistId]/settings` | Playlist settings (owner only) |
 | `/playlist/join` | Deep link join flow |
@@ -62,7 +62,7 @@ Schema exports use generic camelCase naming: `playlists`, `playlistMembers`, `pl
 | Component | Purpose |
 |---|---|
 | `LayoutShell` | Wraps all pages: LazyMotion + BottomNav |
-| `BottomNav` | 3 tabs: Swaplists (/dashboard), Activity (/activity), Profile (/profile) |
+| `BottomNav` | 3 tabs: Spinboxes (/dashboard), Activity (/activity), Profile (/profile) |
 | `SwipeableTrackCard` | Swipe-right = thumbs_up, swipe-left = thumbs_down |
 | `GlassDrawer` | Slide-up panel (shadcn Drawer/Vaul) with drag-to-dismiss |
 | `PlaylistCard` | Dashboard playlist card |
@@ -78,7 +78,7 @@ Schema exports use generic camelCase naming: `playlists`, `playlistMembers`, `pl
 | `src/lib/spotify.ts` | All Spotify API calls (uses owner's token for playlist mutations) |
 | `src/lib/polling.ts` | Listen detection via Spotify playback polling |
 | `src/lib/auth.ts` | `getSession()`, `getCurrentUser()`, `requireAuth()` |
-| `src/lib/session.ts` | iron-session config (cookie: `swapify_session`, 30-day expiry) |
+| `src/lib/session.ts` | iron-session config (cookie: `spinbox_session`, 30-day expiry) |
 | `src/lib/spotify-config.ts` | Dev mode config, global API call budget tracker |
 | `src/lib/rate-limit.ts` | In-memory token-bucket rate limiter (dev-mode-aware) |
 | `src/lib/crypto.ts` | AES-256-GCM token encryption (optional via `TOKEN_ENCRYPTION_KEY`) |
@@ -96,11 +96,11 @@ Schema exports use generic camelCase naming: `playlists`, `playlistMembers`, `pl
 - `SPOTIFY_REDIRECT_URI` — OAuth callback URL
 - `IRON_SESSION_PASSWORD` — Min 32 chars, session encryption key
 - `POLL_SECRET` — Min 16 chars, polling endpoint auth
-- `NEXT_PUBLIC_APP_URL` — Full app URL (e.g., `https://swapify.312.dev`)
+- `NEXT_PUBLIC_APP_URL` — Full app URL (e.g., `https://spinbox.312.dev`)
 
 ### Optional
 - `DATABASE_URL` — Production Postgres connection string (absent = PGlite local)
-- `DATABASE_PATH` — Override PGlite data directory (default: `./data/swapify-pg`)
+- `DATABASE_PATH` — Override PGlite data directory (default: `./data/spinbox-pg`)
 - `TOKEN_ENCRYPTION_KEY` — 32-byte base64 key for Spotify token encryption at rest
 - `RESEND_API_KEY` — Email sending via Resend
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` — Web push
@@ -112,12 +112,12 @@ Schema exports use generic camelCase naming: `playlists`, `playlistMembers`, `pl
 - **Spotify mutations always use the playlist owner's token** — non-owners get 403 from Spotify
 - **Polling** runs via `instrumentation.ts` setInterval (30s default) calling `/api/poll`
 - **Dashboard** has Create/Join bottom sheets (not separate pages); `/playlist/new` redirects to `/dashboard`
-- **Playlist naming**: `formatPlaylistName()` — initials for <=3 members, group name for >3, suffix "Swapify"
+- **Playlist naming**: `formatPlaylistName()` — initials for <=3 members, group name for >3, suffix "Spinbox"
 - **No `alert()` calls** — all replaced with `toast.error()` / `toast.info()` (Sonner)
 - **Dark-only theme** — shadcn CSS vars mapped directly in `:root` (no `.dark` class toggle)
 - **Color palette**: "Arctic Aurora" — `--brand: #38BDF8` (sky blue primary), `--brand-hover: #7DD3FC`, `--accent-green: #4ADE80` (aurora green accent). Tailwind classes: `text-brand`, `bg-brand`, etc. Gradient start: `#081420` (deep navy)
 - **Design tokens**: glassmorphism (`glass` class), gradients (`gradient-bg`, `gradient-bg-radial`), `input-glass`, `btn-pill btn-pill-primary/secondary`
-- **Letter-spacing rule**: `tracking-tight` is **logo-only** (the "Swapify" wordmark). All other text uses default tracking or wider (`tracking-wider`, `tracking-widest` for uppercase labels/codes).
+- **Letter-spacing rule**: `tracking-tight` is **logo-only** (the "Spinbox" wordmark). All other text uses default tracking or wider (`tracking-wider`, `tracking-widest` for uppercase labels/codes).
 
 ## Spotify Dev Mode (`SPOTIFY_DEV_MODE`)
 

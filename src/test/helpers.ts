@@ -1,5 +1,5 @@
 /**
- * Test data factories for Swapify.
+ * Test data factories for Spinbox.
  * All IDs use predictable formats for easy assertion.
  */
 

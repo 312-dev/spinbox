@@ -7,7 +7,7 @@ export type ActivityEventType =
   | 'member_joined'
   | 'track_removed'
   | 'track_completed'
-  | 'swaplist_created'
+  | 'spinbox_created'
   | 'circle_joined'
   | 'circle_created';
 
@@ -91,7 +91,7 @@ export function getEventDescription(event: ActivityEvent): string {
       return `removed \u201c${event.data.trackName}\u201d`;
     case 'track_completed':
       return `\u201c${event.data.trackName}\u201d was archived`;
-    case 'swaplist_created':
+    case 'spinbox_created':
       return `created \u201c${event.data.playlistName}\u201d`;
     case 'circle_joined':
       return `joined ${event.data.circleName ?? 'your circle'}`;
@@ -157,7 +157,7 @@ export function getEventSubtext(event: ActivityEvent): string {
     case 'member_joined':
     case 'track_removed':
     case 'track_completed':
-    case 'swaplist_created':
+    case 'spinbox_created':
       return event.data.playlistName ?? '';
     case 'circle_joined':
     case 'circle_created':
@@ -180,7 +180,7 @@ export function getEventRingColor(type: string): string {
       return 'ring-sky-400/50';
     case 'track_removed':
       return 'ring-red-400/30';
-    case 'swaplist_created':
+    case 'spinbox_created':
     case 'circle_created':
       return 'ring-purple-400/50';
     default:
@@ -199,7 +199,7 @@ export function getEventTextColor(type: string): string {
       return 'text-sky-400';
     case 'track_removed':
       return 'text-red-400/70';
-    case 'swaplist_created':
+    case 'spinbox_created':
     case 'circle_created':
       return 'text-purple-400';
     default:
@@ -218,7 +218,7 @@ export function getEventBgAccent(type: string): string {
       return 'bg-sky-400/8';
     case 'track_removed':
       return 'bg-red-400/5';
-    case 'swaplist_created':
+    case 'spinbox_created':
     case 'circle_created':
       return 'bg-purple-400/8';
     default:
@@ -238,7 +238,7 @@ export function getEventLabel(event: ActivityEvent): { emoji: string; text: stri
       return { emoji: '\uD83D\uDC4B', text: 'joined' };
     case 'track_removed':
       return { emoji: '', text: 'removed' };
-    case 'swaplist_created':
+    case 'spinbox_created':
       return { emoji: '\u2728', text: 'new list' };
     case 'circle_joined':
       return { emoji: '\uD83D\uDC4B', text: 'joined' };
@@ -252,15 +252,15 @@ export function getEventLabel(event: ActivityEvent): { emoji: string; text: stri
 export function getDetailDescription(event: ActivityEvent): string {
   switch (event.type) {
     case 'track_added':
-      return `Added a track to ${event.data.playlistName ?? 'a swaplist'}`;
+      return `Added a track to ${event.data.playlistName ?? 'a playlist'}`;
     case 'reaction':
       return `Reacted ${reactionToEmoji(event.data.reaction ?? '')} to \u201c${event.data.trackName}\u201d`;
     case 'member_joined':
-      return `Joined ${event.data.playlistName ?? 'a swaplist'}`;
+      return `Joined ${event.data.playlistName ?? 'a playlist'}`;
     case 'track_removed':
-      return `Removed \u201c${event.data.trackName}\u201d from ${event.data.playlistName ?? 'a swaplist'}`;
-    case 'swaplist_created':
-      return `Created a new swaplist`;
+      return `Removed \u201c${event.data.trackName}\u201d from ${event.data.playlistName ?? 'a playlist'}`;
+    case 'spinbox_created':
+      return `Created a new playlist`;
     case 'circle_joined':
       return `Joined ${event.data.circleName ?? 'your circle'}`;
     case 'circle_created':
@@ -280,7 +280,7 @@ export function getListDescription(event: ActivityEvent): string {
       return `joined ${event.data.playlistName}`;
     case 'track_removed':
       return `removed \u201c${event.data.trackName}\u201d`;
-    case 'swaplist_created':
+    case 'spinbox_created':
       return `created \u201c${event.data.playlistName}\u201d`;
     case 'circle_joined':
       return `joined ${event.data.circleName ?? 'your circle'}`;

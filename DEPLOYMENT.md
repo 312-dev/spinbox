@@ -1,4 +1,4 @@
-# Swapify Deployment
+# Spinbox Deployment
 
 ## Prerequisites
 
@@ -57,8 +57,8 @@ Preview what it would do:
 ### 1. Spotify Developer Dashboard
 
 - [ ] Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
-- [ ] Create a new app (or use existing) — set the app name to "Swapify"
-- [ ] Under **Settings > Redirect URIs**, add: `https://swapify.312.dev/api/auth/callback`
+- [ ] Create a new app (or use existing) — set the app name to "Spinbox"
+- [ ] Under **Settings > Redirect URIs**, add: `https://spinbox.312.dev/api/auth/callback`
 - [ ] Under **Settings > APIs used**, ensure **Web API** and **Web Playback SDK** are checked
 - [ ] Add beta tester emails under **User Management** (max 5 in dev mode)
 - [ ] Set `SPOTIFY_DEV_MODE=true` on Fly (see [Spotify Dev Mode](#spotify-dev-mode) below)
@@ -66,18 +66,18 @@ Preview what it would do:
 
 ### 2. DNS
 
-- [ ] Add a CNAME record: `swapify.312.dev` -> `swapify.fly.dev`
-- [ ] After DNS propagates, provision TLS: `flyctl certs add swapify.312.dev`
+- [ ] Add a CNAME record: `spinbox.312.dev` -> `spinbox.fly.dev`
+- [ ] After DNS propagates, provision TLS: `flyctl certs add spinbox.312.dev`
 
 ### 3. Post-Deploy Smoke Test
 
-- [ ] Visit `https://swapify.312.dev` — landing page loads
+- [ ] Visit `https://spinbox.312.dev` — landing page loads
 - [ ] Login with Spotify — redirects through OAuth and lands on `/dashboard`
-- [ ] Create a Swaplist — Spotify playlist created
+- [ ] Create a Spinbox — Spotify playlist created
 - [ ] Share invite link — second user can join
 - [ ] Add a track — appears in Spotify playlist and in app
 - [ ] Swipe to react — reaction saved
-- [ ] `curl https://swapify.312.dev/api/health` returns `{"status":"ok"}`
+- [ ] `curl https://spinbox.312.dev/api/health` returns `{"status":"ok"}`
 
 ---
 

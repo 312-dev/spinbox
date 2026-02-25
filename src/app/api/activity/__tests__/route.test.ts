@@ -67,7 +67,7 @@ const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
 const threeHoursAgo = new Date(now.getTime() - 3 * 60 * 60 * 1000);
 
 function createRequest(params: Record<string, string> = {}) {
-  const url = new URL('https://test.swapify.app/api/activity');
+  const url = new URL('https://test.spinbox.app/api/activity');
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
   }
@@ -157,7 +157,7 @@ describe('GET /api/activity', () => {
         {
           playlistId: 'playlist-1',
           userId: 'user-1',
-          playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Swaplist' },
+          playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Spinbox' },
         },
       ],
       circleMemberships: [{ circleId: 'circle-1', userId: 'user-1' }],
@@ -178,7 +178,7 @@ describe('GET /api/activity', () => {
           removedAt: null,
           addedByUserId: 'user-2',
           addedBy: { displayName: 'Other User', avatarUrl: 'https://img.example.com/u2.jpg' },
-          playlist: { id: 'playlist-1', name: 'Test Swaplist' },
+          playlist: { id: 'playlist-1', name: 'Test Spinbox' },
         },
       ] as any)
       .mockResolvedValueOnce([] as any); // track_removed: empty
@@ -197,7 +197,7 @@ describe('GET /api/activity', () => {
     expect(event.user.displayName).toBe('Other User');
     expect(event.data.trackName).toBe('Cool Song');
     expect(event.data.artistName).toBe('Cool Artist');
-    expect(event.data.playlistName).toBe('Test Swaplist');
+    expect(event.data.playlistName).toBe('Test Spinbox');
     expect(event.data.playlistId).toBe('playlist-1');
   });
 
@@ -209,7 +209,7 @@ describe('GET /api/activity', () => {
         {
           playlistId: 'playlist-1',
           userId: 'user-1',
-          playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Swaplist' },
+          playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Spinbox' },
         },
       ],
       circleMemberships: [{ circleId: 'circle-1', userId: 'user-1' }],
@@ -225,7 +225,7 @@ describe('GET /api/activity', () => {
         reaction: 'fire',
         createdAt: twoHoursAgo,
         user: { displayName: 'Reactor User', avatarUrl: null },
-        playlist: { id: 'playlist-1', name: 'Test Swaplist' },
+        playlist: { id: 'playlist-1', name: 'Test Spinbox' },
       },
     ] as any);
 
@@ -258,7 +258,7 @@ describe('GET /api/activity', () => {
     expect(event.data.trackName).toBe('Reacted Track');
     expect(event.data.artistName).toBe('Some Artist');
     expect(event.data.albumImageUrl).toBe('https://img.example.com/reacted.jpg');
-    expect(event.data.playlistName).toBe('Test Swaplist');
+    expect(event.data.playlistName).toBe('Test Spinbox');
     expect(event.data.playlistId).toBe('playlist-1');
   });
 
@@ -330,7 +330,7 @@ describe('GET /api/activity', () => {
         {
           playlistId: 'playlist-1',
           userId: 'user-1',
-          playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Swaplist' },
+          playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Spinbox' },
         },
       ],
       circleMemberships: [{ circleId: 'circle-1', userId: 'user-1' }],
@@ -348,7 +348,7 @@ describe('GET /api/activity', () => {
       removedAt: null,
       addedByUserId: 'user-2',
       addedBy: { displayName: 'Friend', avatarUrl: null },
-      playlist: { id: 'playlist-1', name: 'Test Swaplist' },
+      playlist: { id: 'playlist-1', name: 'Test Spinbox' },
     }));
 
     vi.mocked(db.query.playlistTracks.findMany)
@@ -380,7 +380,7 @@ describe('GET /api/activity', () => {
       {
         playlistId: 'playlist-1',
         userId: 'user-1',
-        playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Swaplist' },
+        playlist: { id: 'playlist-1', circleId: 'circle-1', name: 'Test Spinbox' },
       },
     ];
 
@@ -394,7 +394,7 @@ describe('GET /api/activity', () => {
           userId: 'user-3',
           joinedAt: oneHourAgo,
           user: { displayName: 'New Member', avatarUrl: null },
-          playlist: { id: 'playlist-1', name: 'Test Swaplist' },
+          playlist: { id: 'playlist-1', name: 'Test Spinbox' },
         },
       ] as any);
 
@@ -417,12 +417,12 @@ describe('GET /api/activity', () => {
           removedAt: null,
           addedByUserId: 'user-2',
           addedBy: { displayName: 'Friend', avatarUrl: null },
-          playlist: { id: 'playlist-1', name: 'Test Swaplist' },
+          playlist: { id: 'playlist-1', name: 'Test Spinbox' },
         },
       ] as any)
       .mockResolvedValueOnce([] as any);
 
-    // swaplist_created: empty
+    // spinbox_created: empty
     vi.mocked(db.query.playlists.findMany).mockResolvedValue([] as any);
     // circle_created: empty
     vi.mocked(db.query.circles.findMany).mockResolvedValue([] as any);
@@ -437,7 +437,7 @@ describe('GET /api/activity', () => {
         reaction: 'heart',
         createdAt: twoHoursAgo,
         user: { displayName: 'Reactor', avatarUrl: null },
-        playlist: { id: 'playlist-1', name: 'Test Swaplist' },
+        playlist: { id: 'playlist-1', name: 'Test Spinbox' },
       },
     ] as any);
 

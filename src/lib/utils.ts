@@ -15,19 +15,19 @@ export function generateInviteCode(): string {
 }
 
 /**
- * Format a Swapify playlist name.
- * 1-3 members: "J+S Swapify" (first initials)
- * >3 members: requires a groupName (max 15 chars) → "GROUPNAME Swapify"
+ * Format a Spinbox playlist name.
+ * 1-3 members: "J+S Playlist" (first initials)
+ * >3 members: requires a groupName (max 15 chars) → "GROUPNAME Playlist"
  */
 export function formatPlaylistName(memberNames: string[], groupName?: string): string {
-  if (memberNames.length === 0) return 'Swapify';
+  if (memberNames.length === 0) return 'Playlist';
 
   if (groupName) {
-    return `${groupName.slice(0, 15)} Swapify`;
+    return `${groupName.slice(0, 15)} Playlist`;
   }
 
   const initials = memberNames.map((n) => n[0]!.toUpperCase()).join('+');
-  return `${initials} Swapify`;
+  return `${initials} Playlist`;
 }
 
 export function needsGroupName(memberCount: number): boolean {
@@ -92,7 +92,7 @@ export const SORT_MODE_LABELS: Record<SortMode, string> = {
 };
 
 export const SORT_MODE_DESCRIPTIONS: Record<SortMode, string> = {
-  order_added: 'Tracks appear in the order they were added to the Swaplist.',
+  order_added: 'Tracks appear in the order they were added to the Playlist.',
   energy_desc: 'Uses Spotify audio analysis to sort high-energy bangers to the top.',
   energy_asc: 'Uses Spotify audio analysis to sort mellow tracks to the top.',
   round_robin: 'Alternates between contributors so everyone gets equal play time.',

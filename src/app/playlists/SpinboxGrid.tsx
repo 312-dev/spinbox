@@ -5,7 +5,7 @@ import { springs, STAGGER_DELAY } from '@/lib/motion';
 import PlaylistCard from '@/components/PlaylistCard';
 import type { PlaylistData } from '@/components/PlaylistCard';
 
-interface SwaplistGridProps {
+interface SpinboxGridProps {
   playlists: PlaylistData[];
   viewMode: 'grid' | 'list';
   onJoin?: (playlistId: string) => void;
@@ -13,13 +13,13 @@ interface SwaplistGridProps {
   animationDelay?: number;
 }
 
-export default function SwaplistGrid({
+export default function SpinboxGrid({
   playlists,
   viewMode,
   onJoin,
   joiningId,
   animationDelay = 0.1,
-}: SwaplistGridProps) {
+}: SpinboxGridProps) {
   if (playlists.length === 0) return null;
 
   return (

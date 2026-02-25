@@ -16,7 +16,7 @@ export async function sendEmail(
   userId?: string,
   buttonLabel?: string
 ): Promise<void> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://spinbox.312.dev';
   const unsubUrl = userId ? `${baseUrl}/api/email/unsubscribe?uid=${userId}` : null;
 
   const data: TemplateData = {
@@ -39,7 +39,7 @@ export async function sendTypedEmail(
   data: TemplateData,
   userId?: string
 ): Promise<void> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://swapify.312.dev';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://spinbox.312.dev';
   const unsubUrl =
     data.unsubUrl ?? (userId ? `${baseUrl}/api/email/unsubscribe?uid=${userId}` : null);
 
@@ -53,7 +53,7 @@ async function sendRenderedEmail(
   unsubUrl: string | null
 ): Promise<void> {
   if (!resend) {
-    console.warn('[Swapify] Resend not configured, skipping email');
+    console.warn('[Spinbox] Resend not configured, skipping email');
     return;
   }
 
@@ -61,9 +61,9 @@ async function sendRenderedEmail(
 
   try {
     await resend.emails.send({
-      from: 'Swapify <swapify@312.dev>',
+      from: 'Spinbox <spinbox@312.dev>',
       to,
-      subject: `Swapify: ${subject}`,
+      subject: `Spinbox: ${subject}`,
       html,
       ...(unsubUrl
         ? {
@@ -75,7 +75,7 @@ async function sendRenderedEmail(
         : {}),
     });
   } catch (error) {
-    console.error('[Swapify] Email send failed:', error);
+    console.error('[Spinbox] Email send failed:', error);
     throw error;
   }
 }

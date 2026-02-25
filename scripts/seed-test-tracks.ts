@@ -1,11 +1,11 @@
 /**
- * One-off script: seed the "Test" swaplist with real-looking tracks
+ * One-off script: seed the "Test" spinbox with real-looking tracks
  * attributed to a second user. Run with: npx tsx scripts/seed-test-tracks.ts
  */
 import { PGlite } from '@electric-sql/pglite';
 import { nanoid } from 'nanoid';
 
-const db = new PGlite('./data/swapify-pg');
+const db = new PGlite('./data/spinbox-pg');
 
 async function main() {
   // 1. Find the Test playlist

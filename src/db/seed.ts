@@ -9,7 +9,7 @@ if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-const dbPath = path.join(dataDir, 'swapify.db');
+const dbPath = path.join(dataDir, 'spinbox.db');
 
 const sqlite = new Database(dbPath);
 sqlite.pragma('journal_mode = WAL');

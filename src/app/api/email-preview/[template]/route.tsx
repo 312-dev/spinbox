@@ -12,8 +12,8 @@ import {
 } from '@/lib/email/templates';
 import type { TemplateData } from '@/lib/email/types';
 
-const MOCK_URL = 'https://swapify.312.dev/dashboard';
-const MOCK_UNSUB = 'https://swapify.312.dev/api/email/unsubscribe?uid=demo';
+const MOCK_URL = 'https://spinbox.312.dev/dashboard';
+const MOCK_UNSUB = 'https://spinbox.312.dev/api/email/unsubscribe?uid=demo';
 
 const templates: Record<string, () => { subject: string; data: TemplateData }> = {
   'playlist-invite': () => ({
@@ -35,7 +35,7 @@ const templates: Record<string, () => { subject: string; data: TemplateData }> =
     data: emailVerifyData(MOCK_URL),
   }),
   disconnect: () => ({
-    subject: "You've been disconnected from Swapify",
+    subject: "You've been disconnected from Spinbox",
     data: { ...disconnectData(MOCK_URL), unsubUrl: MOCK_UNSUB },
   }),
   'circle-paused-host': () => ({
@@ -63,8 +63,8 @@ const templates: Record<string, () => { subject: string; data: TemplateData }> =
     subject: 'Someone reacted to your track',
     data: {
       ...notificationData(
-        'Someone reacted to<br><span style="color:#38BDF8;">your track</span>',
-        '<strong>Jordan</strong> gave a thumbs up to "Espresso" by Sabrina Carpenter on your Swaplist.',
+        'Someone reacted to<br><span style="color:#386890;">your track</span>',
+        '<strong>Jordan</strong> gave a thumbs up to "Espresso" by Sabrina Carpenter on your playlist.',
         MOCK_URL
       ),
       unsubUrl: MOCK_UNSUB,
@@ -87,14 +87,14 @@ export async function GET(
     const links = Object.keys(templates)
       .map(
         (name) =>
-          `<li style="margin:8px 0;"><a href="/api/email-preview/${name}" style="color:#38BDF8;font-size:16px;">${name}</a></li>`
+          `<li style="margin:8px 0;"><a href="/api/email-preview/${name}" style="color:#386890;font-size:16px;">${name}</a></li>`
       )
       .join('\n');
 
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Email Previews</title></head>
-<body style="background:#081420;color:#e2e8f0;font-family:system-ui,sans-serif;padding:48px;max-width:600px;margin:0 auto;">
+<body style="background:#12171c;color:#e2e8f0;font-family:system-ui,sans-serif;padding:48px;max-width:600px;margin:0 auto;">
   <h1 style="font-size:24px;margin:0 0 8px;">Email Template Previews</h1>
   <p style="color:#64748b;margin:0 0 32px;">Click a template to preview it in the browser.</p>
   <ul style="list-style:none;padding:0;">${links}</ul>
